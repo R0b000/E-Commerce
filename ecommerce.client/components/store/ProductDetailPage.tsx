@@ -184,7 +184,7 @@ export const ProductDetailPage: React.FC = () => {
   if (!product) {
     return (
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center min-h-[60vh] flex flex-col items-center justify-center">
-        <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 text-3xl mb-4">
+        <div className="w-16 h-16 rounded-lg bg-slate-100 flex items-center justify-center text-slate-400 text-3xl mb-4">
           <ShoppingOutlined />
         </div>
         <h2 className="text-2xl font-bold text-slate-800 mb-2">Product Not Found</h2>
@@ -222,7 +222,7 @@ export const ProductDetailPage: React.FC = () => {
       : product.brand || 'Himalaya Official Store';
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-10">
+    <div className="w-[95vw] max-w-[95vw] mx-auto px-2 sm:px-4 py-6 space-y-10">
       {/* Top Breadcrumb & Back Action */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 pb-3">
         <Breadcrumb
@@ -263,7 +263,7 @@ export const ProductDetailPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
         {/* ================= COLUMN 1: Image Gallery (Col 4) ================= */}
         <div className="lg:col-span-4 space-y-3.5">
-          <div className="relative aspect-square rounded-2xl overflow-hidden bg-slate-50 border border-slate-200/80 shadow-xs group">
+          <div className="relative aspect-square rounded-lg overflow-hidden bg-slate-50 border border-slate-200/80 shadow-xs group">
             <img
               src={selectedImage || displayImages[0]}
               alt={product.name}
@@ -273,12 +273,12 @@ export const ProductDetailPage: React.FC = () => {
             {/* Badges Overlay */}
             <div className="absolute top-3 left-3 flex flex-col gap-1.5 pointer-events-none">
               {hasDiscount && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500 text-white text-[11px] font-black uppercase tracking-wider shadow-md">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-rose-500 text-white text-[11px] font-black uppercase tracking-wider shadow-md">
                   <FireOutlined /> {discountPercent}% OFF
                 </span>
               )}
               {product.isFeatured && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[11px] font-bold uppercase tracking-wider shadow-md">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-amber-500 text-slate-950 text-[11px] font-bold uppercase tracking-wider shadow-md">
                   <StarFilled /> Featured Pick
                 </span>
               )}
@@ -307,7 +307,7 @@ export const ProductDetailPage: React.FC = () => {
                 <button
                   key={idx}
                   onClick={() => setSelectedImage(imgUrl)}
-                  className={`w-16 h-16 rounded-xl overflow-hidden border-2 transition-all cursor-pointer shrink-0 bg-slate-50 ${
+                  className={`w-16 h-16 rounded-lg overflow-hidden border-2 transition-all cursor-pointer shrink-0 bg-slate-50 ${
                     (selectedImage || displayImages[0]) === imgUrl
                       ? 'border-amber-500 ring-2 ring-amber-500/20 shadow-sm'
                       : 'border-slate-200 hover:border-slate-300 opacity-70 hover:opacity-100'
@@ -349,7 +349,7 @@ export const ProductDetailPage: React.FC = () => {
             <div className="flex items-center gap-1.5 shrink-0 pt-1">
               <button
                 onClick={handleCopyLink}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
                 title="Share Product"
               >
                 <ShareAltOutlined className="text-sm" />
@@ -358,11 +358,11 @@ export const ProductDetailPage: React.FC = () => {
                 onClick={() => {
                   setIsWishlisted(!isWishlisted);
                   showToast(
-                    isWishlisted ? 'Removed from Wishlist' : 'Saved to Wishlist ❤️',
+                    isWishlisted ? 'Removed from Wishlist' : 'Saved to Wishlist',
                     'success'
                   );
                 }}
-                className={`w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
                   isWishlisted
                     ? 'bg-rose-50 text-rose-500 shadow-xs'
                     : 'bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-rose-500'
@@ -412,9 +412,9 @@ export const ProductDetailPage: React.FC = () => {
           </div>
 
           {/* Promotional Deal Banner (e.g. Flash Deal / Special Promo) */}
-          <div className="w-full rounded-xl bg-gradient-to-r from-purple-900 via-indigo-900 to-rose-900 text-white py-2 px-3.5 flex items-center justify-between shadow-xs">
+          <div className="w-full rounded-lg bg-gradient-to-r from-purple-900 via-indigo-900 to-rose-900 text-white py-2 px-3.5 flex items-center justify-between shadow-xs">
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-black text-[10px] uppercase tracking-wider">
+              <span className="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-black text-[10px] uppercase tracking-wider">
                 SHOP NOW!
               </span>
               <span className="font-bold text-xs uppercase tracking-wide text-amber-200">
@@ -427,7 +427,7 @@ export const ProductDetailPage: React.FC = () => {
           </div>
 
           {/* Price Block */}
-          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1">
             <div className="flex items-baseline gap-3">
               <span className="text-2xl sm:text-3xl font-black text-rose-600">
                 ${effectivePrice.toFixed(2)}
@@ -437,7 +437,7 @@ export const ProductDetailPage: React.FC = () => {
                   <span className="text-sm text-slate-400 line-through font-semibold">
                     ${product.price.toFixed(2)}
                   </span>
-                  <span className="text-xs font-black text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-100">
+                  <span className="text-xs font-black text-rose-600 bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-100">
                     -{discountPercent}%
                   </span>
                 </>
@@ -516,7 +516,7 @@ export const ProductDetailPage: React.FC = () => {
               type="button"
               disabled={isOutOfStock}
               onClick={handleBuyNow}
-              className="w-full py-3.5 px-4 rounded-xl bg-[#00a8e8] hover:bg-[#0096c7] active:scale-[0.98] text-white font-extrabold text-sm transition-all shadow-md shadow-sky-500/20 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3.5 px-4 rounded-lg bg-[#00a8e8] hover:bg-[#0096c7] active:scale-[0.98] text-white font-extrabold text-sm transition-all shadow-md shadow-sky-500/20 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
             >
               <ThunderboltFilled className="text-white text-xs" />
               <span>Buy Now</span>
@@ -526,7 +526,7 @@ export const ProductDetailPage: React.FC = () => {
               type="button"
               disabled={isOutOfStock}
               onClick={() => handleAddToCart(true)}
-              className="w-full py-3.5 px-4 rounded-xl bg-[#f97316] hover:bg-[#ea580c] active:scale-[0.98] text-white font-extrabold text-sm transition-all shadow-md shadow-orange-500/20 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3.5 px-4 rounded-lg bg-[#f97316] hover:bg-[#ea580c] active:scale-[0.98] text-white font-extrabold text-sm transition-all shadow-md shadow-orange-500/20 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
             >
               <ShoppingOutlined className="text-base" />
               <span>Add to Cart</span>
@@ -536,7 +536,7 @@ export const ProductDetailPage: React.FC = () => {
 
         {/* ================= COLUMN 3: Delivery, Return, QR & Seller Sidebar (Col 3) ================= */}
         <div className="lg:col-span-3 space-y-4">
-          <div className="rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 space-y-4 shadow-xs">
+          <div className="rounded-lg border border-slate-200/90 bg-slate-50/70 p-4 space-y-4 shadow-xs">
             {/* Delivery Options */}
             <div>
               <div className="flex items-center justify-between text-xs text-slate-500 font-bold mb-2">
@@ -615,12 +615,12 @@ export const ProductDetailPage: React.FC = () => {
           </div>
 
           {/* Sold by / Seller Card */}
-          <div className="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-2.5">
+          <div className="p-3.5 rounded-lg bg-white border border-slate-200/80 shadow-xs space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 Sold by
               </span>
-              <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">
+              <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-100">
                 Verified Store
               </span>
             </div>
@@ -635,7 +635,7 @@ export const ProductDetailPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsChatModalOpen(true)}
-              className="w-full mt-1 py-1.5 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#0096C7] font-bold text-xs transition-colors flex items-center justify-center gap-1.5 border border-sky-100 cursor-pointer"
+              className="w-full mt-1 py-1.5 px-3 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#0096C7] font-bold text-xs transition-colors flex items-center justify-center gap-1.5 border border-sky-100 cursor-pointer"
             >
               <MessageOutlined />
               <span>Chat with Seller</span>
@@ -645,9 +645,9 @@ export const ProductDetailPage: React.FC = () => {
       </div>
 
       {/* 1. PRODUCT SPECIFICATIONS (AT THE TOP) */}
-      <section id="product-specifications" className="border border-slate-200/80 rounded-3xl bg-white p-6 sm:p-8 space-y-6 shadow-xs">
+      <section id="product-specifications" className="border border-slate-200/80 rounded-lg bg-white p-6 sm:p-8 space-y-6 shadow-xs">
         <div className="flex items-center gap-2.5 pb-3 border-b border-slate-200">
-          <span className="w-1.5 h-5 bg-[#0096C7] rounded-full" />
+          <span className="w-1.5 h-5 bg-[#0096C7]" />
           <h3 className="text-lg font-bold text-slate-900">Specifications & Technical Details</h3>
         </div>
 
@@ -722,9 +722,9 @@ export const ProductDetailPage: React.FC = () => {
       </section>
 
       {/* 2. PRODUCT DESCRIPTION / OVERVIEW (IN THE MIDDLE) */}
-      <section id="product-description" className="border border-slate-200/80 rounded-3xl bg-white p-6 sm:p-8 space-y-6 shadow-xs">
+      <section id="product-description" className="border border-slate-200/80 rounded-lg bg-white p-6 sm:p-8 space-y-6 shadow-xs">
         <div className="flex items-center gap-2.5 pb-3 border-b border-slate-200">
-          <span className="w-1.5 h-5 bg-amber-500 rounded-full" />
+          <span className="w-1.5 h-5 bg-amber-500" />
           <h3 className="text-lg font-bold text-slate-900">Product Overview & Detailed Description</h3>
         </div>
 
@@ -733,7 +733,7 @@ export const ProductDetailPage: React.FC = () => {
             {product.description}
           </p>
 
-          <div className="p-4 rounded-2xl bg-sky-50/60 border border-sky-100 text-xs text-sky-950 space-y-1.5">
+          <div className="p-4 rounded-lg bg-sky-50/60 border border-sky-100 text-xs text-sky-950 space-y-1.5">
             <div className="font-bold flex items-center gap-1.5 text-[#0096C7] text-sm">
               <CheckCircleOutlined /> Direct Artisan Sourcing & Fair Trade Promise
             </div>
@@ -745,10 +745,10 @@ export const ProductDetailPage: React.FC = () => {
       </section>
 
       {/* 3. CUSTOMER REVIEWS & RATINGS (FINALLY AT THE BOTTOM) */}
-      <section id="customer-reviews" className="border border-slate-200/80 rounded-3xl bg-white p-6 sm:p-8 space-y-6 shadow-xs">
+      <section id="customer-reviews" className="border border-slate-200/80 rounded-lg bg-white p-6 sm:p-8 space-y-6 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
           <div className="flex items-center gap-2.5">
-            <span className="w-1.5 h-5 bg-emerald-500 rounded-full" />
+            <span className="w-1.5 h-5 bg-emerald-500" />
             <div>
               <h3 className="text-lg font-bold text-slate-900">
                 Verified Customer Reviews ({reviews.length})
@@ -764,6 +764,7 @@ export const ProductDetailPage: React.FC = () => {
               reviewForm.setFieldsValue({ productId: product._id || product.id });
               setIsReviewModalOpen(true);
             }}
+            className="rounded-lg"
             style={{ backgroundColor: '#0284c7' }}
           >
             Write a Review
@@ -771,7 +772,7 @@ export const ProductDetailPage: React.FC = () => {
         </div>
 
         {/* Rating Breakdown Summary Bar */}
-        <div className="flex flex-col sm:flex-row items-center gap-6 p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+        <div className="flex flex-col sm:flex-row items-center gap-6 p-4 rounded-lg bg-slate-50 border border-slate-200/70">
           <div className="text-center sm:text-left sm:border-r sm:border-slate-200 sm:pr-8">
             <div className="text-4xl font-black text-slate-900">
               {(product.rating || 5.0).toFixed(1)}
@@ -801,7 +802,7 @@ export const ProductDetailPage: React.FC = () => {
             {reviews.map((rev) => (
               <div
                 key={rev._id || rev.id}
-                className="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/50 space-y-2.5 hover:bg-white hover:shadow-xs transition-all"
+                className="p-4 rounded-lg border border-slate-200/80 bg-slate-50/50 space-y-2.5 hover:bg-white hover:shadow-xs transition-all"
               >
                 <div className="flex items-center justify-between">
                   <Rate disabled value={rev.rating} className="text-xs text-amber-500" />
@@ -820,7 +821,7 @@ export const ProductDetailPage: React.FC = () => {
                 <div className="pt-2 flex items-center justify-between text-[11px] text-slate-500 border-t border-slate-100">
                   <span className="font-semibold text-slate-800">{rev.userName}</span>
                   {rev.isVerifiedPurchase && (
-                    <span className="text-emerald-700 font-medium text-[10px] flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                    <span className="text-emerald-700 font-medium text-[10px] flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">
                       <CheckCircleOutlined /> Verified Buyer
                     </span>
                   )}
@@ -851,7 +852,7 @@ export const ProductDetailPage: React.FC = () => {
                 <div
                   key={pId}
                   onClick={() => navigate(`/product/${pId}`)}
-                  className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden hover:shadow-lg transition-all group cursor-pointer flex flex-col justify-between"
+                  className="bg-white rounded-lg border border-slate-200/80 overflow-hidden hover:shadow-lg transition-all group cursor-pointer flex flex-col justify-between"
                 >
                   <div className="aspect-square bg-slate-100 overflow-hidden relative">
                     <img
@@ -860,7 +861,7 @@ export const ProductDetailPage: React.FC = () => {
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                     {p.salePrice && (
-                      <span className="absolute top-2.5 left-2.5 bg-rose-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
+                      <span className="absolute top-2.5 left-2.5 bg-rose-500 text-white text-[10px] font-black px-2 py-0.5 rounded-lg uppercase">
                         Sale
                       </span>
                     )}
@@ -874,7 +875,7 @@ export const ProductDetailPage: React.FC = () => {
                           <span>{(p.rating || 5.0).toFixed(1)}</span>
                         </div>
                         {p.brand && (
-                          <span className="text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-100 uppercase tracking-wider">
+                          <span className="text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-lg border border-sky-100 uppercase tracking-wider">
                             {p.brand}
                           </span>
                         )}
@@ -997,7 +998,7 @@ export const ProductDetailPage: React.FC = () => {
             onChange={(e) => setTempLocation(e.target.value)}
             placeholder="e.g. Bagmati, Kathmandu Metro 22 - Newroad Area"
             prefix={<EnvironmentOutlined className="text-slate-400" />}
-            className="py-2 rounded-xl"
+            className="py-2 rounded-lg"
           />
           <div className="flex flex-wrap gap-2 pt-1">
             <span className="text-[11px] font-semibold text-slate-400">Popular regions:</span>
@@ -1006,7 +1007,7 @@ export const ProductDetailPage: React.FC = () => {
                 key={city}
                 type="button"
                 onClick={() => setTempLocation(`Bagmati, ${city}`)}
-                className="text-[11px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded cursor-pointer transition-colors"
+                className="text-[11px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded-lg cursor-pointer transition-colors"
               >
                 {city}
               </button>
@@ -1050,8 +1051,8 @@ export const ProductDetailPage: React.FC = () => {
         ]}
       >
         <div className="space-y-3 py-2">
-          <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/70">
-            <div className="w-10 h-10 rounded-full bg-sky-100 text-[#0096C7] flex items-center justify-center font-bold text-sm">
+          <div className="flex items-center gap-3 p-3 rounded-lg bg-slate-50 border border-slate-200/70">
+            <div className="w-10 h-10 rounded-lg bg-sky-100 text-[#0096C7] flex items-center justify-center font-bold text-sm">
               {sellerName.charAt(0)}
             </div>
             <div>
@@ -1070,7 +1071,7 @@ export const ProductDetailPage: React.FC = () => {
             value={chatMessage}
             onChange={(e) => setChatMessage(e.target.value)}
             placeholder="Ask about dimensions, authenticity, customization, or shipping..."
-            className="rounded-xl"
+            className="rounded-lg"
           />
         </div>
       </AppModal>

@@ -99,7 +99,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose })
     >
       {orderComplete ? (
         <div className="py-6 text-center space-y-4">
-          <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto text-3xl">
+          <div className="w-16 h-16 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto text-3xl">
             <CheckCircleOutlined />
           </div>
           <h2 className="text-2xl font-bold text-slate-900">Order Placed Successfully!</h2>
@@ -109,7 +109,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose })
             is being processed for dispatch.
           </p>
 
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 max-w-sm mx-auto text-left text-xs space-y-2">
+          <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 max-w-sm mx-auto text-left text-xs space-y-2">
             <div className="flex justify-between text-slate-600">
               <span>Total Paid:</span>
               <span className="font-bold text-[#0096C7]">${orderComplete.totalAmount?.toFixed(2)}</span>
@@ -221,7 +221,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose })
           </div>
 
           {/* Financial Totals */}
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+          <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1.5">
             <div className="flex justify-between text-slate-600">
               <span>Cart Items ({cart.length})</span>
               <span>${cartTotal.toFixed(2)}</span>
