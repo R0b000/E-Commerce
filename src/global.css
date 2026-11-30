@@ -444,4 +444,35 @@ select:focus-visible,
   background: #94a3b8;
 }
 
+/* =========================================================================
+   Customer Storefront Clean 8px Border Radius
+   ========================================================================= */
+.customer-storefront .rounded-none,
+.customer-storefront .rounded,
+.customer-storefront .rounded-lg,
+.customer-storefront .rounded-\[4px\],
+.customer-storefront .rounded-\[8px\],
+.customer-storefront input,
+.customer-storefront select,
+.customer-storefront textarea,
+.customer-storefront button,
+.customer-storefront .ant-input,
+.customer-storefront .ant-input-affix-wrapper,
+.customer-storefront .ant-btn,
+.customer-storefront .ant-select-selector,
+.customer-storefront .ant-tag,
+.customer-storefront .ant-card,
+.customer-storefront .ant-badge,
+.customer-storefront .ant-modal-content,
+.customer-storefront .ant-drawer-content,
+.customer-storefront .ant-popover-inner,
+.customer-storefront .ant-pagination-item {
+  border-radius: 8px !important;
+}
+
+.customer-storefront .color-swatch-circle {
+  border-radius: 9999px !important;
+}
+
+
 

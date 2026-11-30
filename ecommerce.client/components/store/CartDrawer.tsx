@@ -68,7 +68,7 @@ export const CartDrawer: React.FC = () => {
       <div className="space-y-3.5 font-['Nunito_Sans','Poppins',sans-serif]">
         {cart.length === 0 ? (
           <div className="text-center py-20 space-y-3">
-            <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto text-slate-400">
+            <div className="w-16 h-16 rounded-lg bg-slate-100 flex items-center justify-center mx-auto text-slate-400">
               <ShoppingOutlined className="text-2xl" />
             </div>
             <h3 className="text-sm font-semibold text-slate-800">Your bag is empty</h3>
@@ -85,7 +85,7 @@ export const CartDrawer: React.FC = () => {
             return (
               <div
                 key={pId}
-                className="p-3 rounded-xl bg-white border border-slate-200 flex items-center gap-3 shadow-xs"
+                className="p-3 rounded-lg bg-white border border-slate-200 flex items-center gap-3 shadow-xs"
               >
                 <img
                   src={item.product.images?.[0] || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=100'}
@@ -102,7 +102,7 @@ export const CartDrawer: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-2 mt-2">
-                    <div className="flex items-center border border-slate-200 rounded-md bg-slate-50">
+                    <div className="flex items-center border border-slate-200 rounded-lg bg-slate-50">
                       <button
                         onClick={() => updateQuantity(pId, item.quantity - 1)}
                         className="w-5 h-5 flex items-center justify-center text-slate-600 hover:text-slate-900 cursor-pointer"

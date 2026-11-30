@@ -209,8 +209,6 @@ export const StoreHomePage: React.FC = () => {
     }
   };
 
-  const featuredProduct = products.find((p) => p.isFeatured) || products[0];
-
   const handleAddToCart = (product: Product, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     addToCart(product, 1);
@@ -218,229 +216,118 @@ export const StoreHomePage: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 py-8 font-['Nunito_Sans','Poppins',sans-serif]">
-      {/* Hero Banner Section (Original Padded Rounded-3xl Card) */}
+    <div className="w-[95vw] max-w-[95vw] mx-auto px-2 sm:px-4 space-y-12 pt-4 pb-12 font-['Nunito_Sans','Poppins',sans-serif]">
+      {/* Hero Visual Advertisement Slider (100vh Viewport Fit: Top Notice (36px) + Navbar (64px) + Margins (32px) + Hero = 100vh) */}
       {(() => {
         if (loading) {
           return (
-            <section className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#0369a1] via-[#0096c7] to-[#0284c7] text-white p-8 md:p-12 lg:p-16 shadow-xl border border-sky-400/20 animate-pulse">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-7 space-y-5">
-                  <div className="w-48 h-7 rounded-full bg-white/20" />
-                  <div className="space-y-3">
-                    <div className="w-3/4 h-10 bg-white/25 rounded-2xl" />
-                    <div className="w-full h-10 bg-white/25 rounded-2xl" />
-                  </div>
-                  <div className="w-full h-12 bg-white/15 rounded-xl" />
-                  <div className="pt-2 flex gap-3">
-                    <div className="w-36 h-10 rounded-xl bg-white/30" />
-                    <div className="w-32 h-10 rounded-xl bg-white/20" />
-                  </div>
-                </div>
-                <div className="lg:col-span-5 flex justify-center lg:justify-end">
-                  <div className="w-full max-w-sm bg-white/15 rounded-3xl p-4 h-64" />
-                </div>
+            <div className="relative w-full h-[calc(100vh-132px)] min-h-[500px] rounded-lg overflow-hidden bg-slate-100 animate-pulse flex items-center justify-center">
+              <div className="flex flex-col items-center gap-3 text-slate-400">
+                <Spin size="large" />
+                <span className="text-xs font-semibold">Loading promotions...</span>
               </div>
-            </section>
+            </div>
           );
         }
 
         const currentBanner = banners.length > 0 ? banners[currentBannerIndex] : null;
 
+        const handleBannerClick = () => {
+          if (currentBanner?.ctaLink) {
+            if (currentBanner.ctaLink.startsWith('http')) {
+              window.open(currentBanner.ctaLink, '_blank');
+            } else {
+              navigate(currentBanner.ctaLink);
+            }
+          } else {
+            navigate('/products');
+          }
+        };
+
+        const handlePrev = (e: React.MouseEvent) => {
+          e.stopPropagation();
+          setCurrentBannerIndex((prev) => (prev - 1 + banners.length) % banners.length);
+        };
+
+        const handleNext = (e: React.MouseEvent) => {
+          e.stopPropagation();
+          setCurrentBannerIndex((prev) => (prev + 1) % banners.length);
+        };
+
         return (
-          <section className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#0369a1] via-[#0096c7] to-[#0284c7] text-white p-8 md:p-12 lg:p-16 shadow-xl border border-sky-400/20 transition-all duration-700">
-            {/* Background Image & Overlay for dynamic scheduled banner */}
-            {currentBanner?.imageUrl && (
-              <>
-                <img
-                  src={currentBanner.imageUrl}
-                  alt={currentBanner.title}
-                  className="absolute inset-0 w-full h-full object-cover transition-opacity duration-1000"
-                />
-                <div
-                  className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/75 to-slate-900/50"
-                  style={{ opacity: Math.max(0.65, (currentBanner.overlayOpacity ?? 45) / 100) }}
-                />
-              </>
+          <div
+            onClick={handleBannerClick}
+            className="group relative w-full h-[calc(100vh-132px)] min-h-[500px] rounded-lg overflow-hidden shadow-xl border border-slate-200/80 bg-slate-900 cursor-pointer select-none transition-all duration-300 hover:shadow-2xl"
+          >
+            {/* Banner Image */}
+            {currentBanner?.imageUrl ? (
+              <img
+                key={currentBanner._id || currentBannerIndex}
+                src={currentBanner.imageUrl}
+                alt={currentBanner.title || 'Promotional Banner'}
+                className="w-full h-full object-cover transition-all duration-700 group-hover:scale-[1.01]"
+              />
+            ) : (
+              /* Fallback if banner image is missing */
+              <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#0369a1] via-[#0096c7] to-[#0284c7] text-white p-8 text-center">
+                <span className="text-xs font-bold uppercase tracking-widest text-amber-300 mb-2">
+                  Featured Promotion
+                </span>
+                <h2 className="text-3xl sm:text-4xl font-black max-w-xl">
+                  {currentBanner?.title || 'Authentic Himalayan Craftsmanship'}
+                </h2>
+                <span className="mt-4 px-6 py-2.5 rounded-lg bg-white text-sky-700 font-bold text-xs uppercase tracking-wider shadow-md hover:bg-amber-400 hover:text-slate-900 transition-colors">
+                  Shop Now →
+                </span>
+              </div>
             )}
 
-            {/* Ambient decorative glowing orbs */}
-            <div className="absolute top-0 right-0 w-96 h-96 bg-amber-400/20 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none" />
-            <div className="absolute bottom-0 left-0 w-80 h-80 bg-white/15 rounded-full blur-3xl -ml-20 -mb-20 pointer-events-none" />
-            <div className="absolute top-1/2 left-1/3 w-64 h-64 bg-sky-300/10 rounded-full blur-2xl pointer-events-none" />
-
-            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              {/* Left Column: Heading & CTAs */}
-              <div
-                className={`lg:col-span-7 space-y-5 ${
-                  currentBanner?.alignment === 'center'
-                    ? 'text-center mx-auto'
-                    : currentBanner?.alignment === 'right'
-                    ? 'text-right ml-auto'
-                    : 'text-left'
-                }`}
-              >
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/20 backdrop-blur-md text-xs font-bold text-amber-200 border border-white/25 shadow-xs">
-                  <ThunderboltFilled className="text-amber-300" />
-                  <span>
-                    {currentBanner?.badgeText || 'Handcrafted in Nepal • Ethically Sourced'}
-                  </span>
-                </div>
-
-                <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight text-white drop-shadow-sm">
-                  {currentBanner?.title || 'Authentic Himalayan Craftsmanship, Direct to Your Door'}
-                </h1>
-
-                <p className="text-sky-100 text-sm md:text-base leading-relaxed max-w-xl font-normal">
-                  {currentBanner?.subtitle ||
-                    'Explore authentic hand-hammered singing bowls, organic high-altitude teas, pure pashmina shawls, and artisan crafts certified for ethical fair trade.'}
-                </p>
-
-                <div
-                  className={`pt-2 flex flex-wrap items-center gap-3 ${
-                    currentBanner?.alignment === 'center'
-                      ? 'justify-center'
-                      : currentBanner?.alignment === 'right'
-                      ? 'justify-end'
-                      : ''
-                  }`}
-                >
-                  <Link
-                    to="/products"
-                    className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-[0.98] font-bold text-xs uppercase tracking-wider text-slate-950 transition-all shadow-lg shadow-amber-500/25 cursor-pointer flex items-center gap-2"
-                  >
-                    <span>{currentBanner?.ctaText || 'Shop All Catalog'}</span>
-                    <span className="text-sm">→</span>
-                  </Link>
-
-                  {(currentBanner?.secondaryCtaText || !currentBanner) && (
-                    <button
-                      onClick={() => {
-                        const el = document.getElementById('trending-sections');
-                        if (el) el.scrollIntoView({ behavior: 'smooth' });
-                      }}
-                      className="px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs uppercase tracking-wider backdrop-blur-md transition-all border border-white/30 cursor-pointer"
-                    >
-                      {currentBanner?.secondaryCtaText || 'Trending Departments'}
-                    </button>
-                  )}
-                </div>
-
-                {/* Trust Badges */}
-                <div
-                  className={`pt-4 border-t border-white/15 flex flex-wrap items-center gap-6 text-xs text-sky-100 ${
-                    currentBanner?.alignment === 'center'
-                      ? 'justify-center'
-                      : currentBanner?.alignment === 'right'
-                      ? 'justify-end'
-                      : ''
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <CheckCircleOutlined className="text-amber-300" />
-                    <span>100% Artisan Made</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <StarFilled className="text-amber-300" />
-                    <span>4.9 / 5 Customer Rating</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                    <span>Fast Nationwide Delivery</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Column: Featured Product Spotlight Card */}
-              <div className="lg:col-span-5 flex justify-center lg:justify-end">
-                {featuredProduct ? (
-                  <div
-                    onClick={() => navigate(`/product/${featuredProduct._id || featuredProduct.id}`)}
-                    className="w-full max-w-sm bg-white/15 backdrop-blur-md border border-white/25 rounded-3xl p-4 shadow-2xl hover:bg-white/20 transition-all duration-300 cursor-pointer group"
-                  >
-                    <div className="relative aspect-4/3 rounded-2xl overflow-hidden bg-white/20 mb-3.5">
-                      <img
-                        src={
-                          featuredProduct.images?.[0] ||
-                          'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=600&q=80'
-                        }
-                        alt={featuredProduct.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                      <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow-sm">
-                        Staff Spotlight
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <h4 className="text-white font-bold text-base truncate group-hover:text-amber-200 transition-colors">
-                          {featuredProduct.name}
-                        </h4>
-                        <span className="text-amber-300 font-extrabold text-base whitespace-nowrap">
-                          ${(featuredProduct.salePrice ?? featuredProduct.price).toFixed(2)}
-                        </span>
-                      </div>
-                      <p className="text-sky-100 text-xs line-clamp-2 leading-relaxed">
-                        {featuredProduct.description}
-                      </p>
-                      <div className="pt-1 flex items-center justify-between">
-                        <span className="text-[11px] text-sky-200">Click to view details</span>
-                        <button
-                          onClick={(e) => handleAddToCart(featuredProduct, e)}
-                          className="px-3 py-1.5 rounded-lg bg-white text-[#0096C7] hover:bg-amber-400 hover:text-slate-950 font-bold text-xs transition-colors flex items-center gap-1.5 shadow-sm"
-                        >
-                          <ShoppingOutlined /> Add to Bag
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            </div>
-
-            {/* Carousel Navigation Dots & Controls (When multiple banners active) */}
+            {/* Left / Right Floating Chevrons (Show on hover, styled like high-end sliders) */}
             {banners.length > 1 && (
-              <div className="relative z-20 mt-6 pt-4 border-t border-white/15 flex items-center justify-between">
-                <div className="flex items-center gap-2">
+              <>
+                <button
+                  type="button"
+                  onClick={handlePrev}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 z-20 w-12 h-12 rounded-lg bg-black/40 hover:bg-black/70 backdrop-blur-md text-white border border-white/20 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 hover:scale-110 active:scale-95 shadow-xl cursor-pointer"
+                  title="Previous banner"
+                >
+                  <LeftOutlined className="text-lg" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 z-20 w-12 h-12 rounded-lg bg-black/40 hover:bg-black/70 backdrop-blur-md text-white border border-white/20 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 hover:scale-110 active:scale-95 shadow-xl cursor-pointer"
+                  title="Next banner"
+                >
+                  <RightOutlined className="text-lg" />
+                </button>
+
+                {/* Minimalist Bottom Pagination Indicators */}
+                <div
+                  className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1.5 rounded-lg bg-black/40 backdrop-blur-md border border-white/20"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   {banners.map((b, idx) => (
                     <button
                       key={b._id || idx}
-                      onClick={() => setCurrentBannerIndex(idx)}
-                      className={`h-2 rounded-full transition-all cursor-pointer ${
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setCurrentBannerIndex(idx);
+                      }}
+                      className={`h-2 rounded-lg transition-all cursor-pointer ${
                         idx === currentBannerIndex
-                          ? 'w-8 bg-amber-400 shadow-sm'
-                          : 'w-2 bg-white/40 hover:bg-white/70'
+                          ? 'w-7 bg-amber-400 shadow-md'
+                          : 'w-2 bg-white/60 hover:bg-white'
                       }`}
-                      title={b.title}
+                      title={b.title || `Slide ${idx + 1}`}
                     />
                   ))}
-                  <span className="ml-2 text-[11px] text-white/70 font-medium">
-                    Scheduled Promo {currentBannerIndex + 1} of {banners.length}
-                  </span>
                 </div>
-
-                <div className="flex items-center gap-1.5">
-                  <button
-                    onClick={() =>
-                      setCurrentBannerIndex((prev) => (prev - 1 + banners.length) % banners.length)
-                    }
-                    className="p-1.5 rounded-full bg-white/15 hover:bg-white/30 text-white text-xs transition-colors cursor-pointer"
-                    title="Previous banner"
-                  >
-                    <LeftOutlined />
-                  </button>
-                  <button
-                    onClick={() => setCurrentBannerIndex((prev) => (prev + 1) % banners.length)}
-                    className="p-1.5 rounded-full bg-white/15 hover:bg-white/30 text-white text-xs transition-colors cursor-pointer"
-                    title="Next banner"
-                  >
-                    <RightOutlined />
-                  </button>
-                </div>
-              </div>
+              </>
             )}
-          </section>
+          </div>
         );
       })()}
 
@@ -455,18 +342,18 @@ export const StoreHomePage: React.FC = () => {
                 <span>Flash Sale</span>
               </div>
 
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
                 <span className="text-slate-600">Ending in</span>
                 <div className="flex items-center gap-1 font-mono font-black text-white">
-                  <span className="bg-slate-900 px-1.5 py-0.5 rounded text-xs min-w-[22px] text-center">
+                  <span className="bg-slate-900 px-1.5 py-0.5 rounded-lg text-xs min-w-[22px] text-center">
                     {String(flashTime.hours).padStart(2, '0')}
                   </span>
                   <span className="text-slate-800 font-bold">:</span>
-                  <span className="bg-slate-900 px-1.5 py-0.5 rounded text-xs min-w-[22px] text-center">
+                  <span className="bg-slate-900 px-1.5 py-0.5 rounded-lg text-xs min-w-[22px] text-center">
                     {String(flashTime.minutes).padStart(2, '0')}
                   </span>
                   <span className="text-slate-800 font-bold">:</span>
-                  <span className="bg-rose-600 px-1.5 py-0.5 rounded text-xs min-w-[22px] text-center">
+                  <span className="bg-rose-600 px-1.5 py-0.5 rounded-lg text-xs min-w-[22px] text-center">
                     {String(flashTime.seconds).padStart(2, '0')}
                   </span>
                 </div>
@@ -494,7 +381,7 @@ export const StoreHomePage: React.FC = () => {
                 <div
                   key={`flash-${pId}`}
                   onClick={() => navigate(`/product/${pId}`)}
-                  className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col justify-between"
+                  className="bg-white rounded-lg border border-slate-200/90 overflow-hidden hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col justify-between"
                 >
                   <div className="aspect-square bg-slate-100 overflow-hidden relative">
                     <img
@@ -506,7 +393,7 @@ export const StoreHomePage: React.FC = () => {
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                     {/* Discount Badge */}
-                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black uppercase tracking-wider shadow-sm">
+                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-rose-600 text-white text-[10px] font-black uppercase tracking-wider shadow-sm">
                       -{p.discountPercent}%
                     </div>
                   </div>
@@ -534,9 +421,9 @@ export const StoreHomePage: React.FC = () => {
                           <span>{p.itemsSold} Sold</span>
                           <span className="text-rose-600">{p.itemsLeft} Left</span>
                         </div>
-                        <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div className="w-full h-1.5 bg-slate-100 rounded-lg overflow-hidden">
                           <div
-                            className="h-full bg-gradient-to-r from-amber-500 to-rose-600 rounded-full"
+                            className="h-full bg-gradient-to-r from-amber-500 to-rose-600 rounded-lg"
                             style={{ width: `${p.percentSold}%` }}
                           />
                         </div>
@@ -559,20 +446,20 @@ export const StoreHomePage: React.FC = () => {
         {loading ? (
           <section className="space-y-6 animate-pulse">
             <div className="space-y-2">
-              <div className="w-40 h-6 rounded-full bg-slate-200" />
-              <div className="w-72 h-8 rounded-xl bg-slate-200" />
-              <div className="w-96 h-4 rounded bg-slate-200" />
+              <div className="w-40 h-6 rounded-lg bg-slate-200" />
+              <div className="w-72 h-8 rounded-lg bg-slate-200" />
+              <div className="w-96 h-4 rounded-lg bg-slate-200" />
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="aspect-16/10 sm:aspect-4/3 rounded-3xl bg-slate-200/80 p-6 flex flex-col justify-between">
+                <div key={i} className="aspect-16/10 sm:aspect-4/3 rounded-lg bg-slate-200/80 p-6 flex flex-col justify-between">
                   <div className="flex justify-between">
-                    <div className="w-24 h-6 rounded-full bg-slate-300" />
-                    <div className="w-16 h-5 rounded-full bg-slate-300" />
+                    <div className="w-24 h-6 rounded-lg bg-slate-300" />
+                    <div className="w-16 h-5 rounded-lg bg-slate-300" />
                   </div>
                   <div className="space-y-2">
                     <div className="w-3/4 h-6 rounded-lg bg-slate-300" />
-                    <div className="w-full h-4 rounded bg-slate-300" />
+                    <div className="w-full h-4 rounded-lg bg-slate-300" />
                   </div>
                 </div>
               ))}
@@ -582,7 +469,7 @@ export const StoreHomePage: React.FC = () => {
           <section className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 border border-rose-200/80 text-rose-600 text-xs font-bold uppercase tracking-wider mb-2">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-50 border border-rose-200/80 text-rose-600 text-xs font-bold uppercase tracking-wider mb-2">
                   <FireOutlined className="text-rose-500" />
                   <span>Trending Collections</span>
                 </div>
@@ -606,7 +493,7 @@ export const StoreHomePage: React.FC = () => {
                   cat.image ||
                   cat.topProducts[0]?.images?.[0] ||
                   'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80';
-                const rankBadges = ['🔥 #1 Trending', '✨ #2 Most Loved', '⚡ #3 Best Seller'];
+                const rankBadges = ['#1 Trending', '#2 Most Loved', '#3 Best Seller'];
 
                 return (
                   <div
@@ -614,7 +501,7 @@ export const StoreHomePage: React.FC = () => {
                     onClick={() => {
                       navigate(`/products?category=${cId}`);
                     }}
-                    className="relative rounded-3xl overflow-hidden aspect-16/10 sm:aspect-4/3 group cursor-pointer shadow-md hover:shadow-2xl transition-all duration-500 border border-slate-200/60"
+                    className="relative rounded-lg overflow-hidden aspect-16/10 sm:aspect-4/3 group cursor-pointer shadow-md hover:shadow-2xl transition-all duration-500 border border-slate-200/60"
                   >
                     <img
                       src={catImg}
@@ -625,10 +512,10 @@ export const StoreHomePage: React.FC = () => {
 
                     <div className="absolute inset-0 p-6 flex flex-col justify-between text-white z-10">
                       <div className="flex items-center justify-between">
-                        <span className="px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-md text-[11px] font-black uppercase tracking-wider text-amber-300 border border-white/20">
+                        <span className="px-2.5 py-1 rounded-lg bg-white/20 backdrop-blur-md text-[11px] font-black uppercase tracking-wider text-amber-300 border border-white/20">
                           {rankBadges[idx] || 'Trending'}
                         </span>
-                        <span className="px-2.5 py-0.5 rounded-full bg-black/40 text-[11px] font-semibold text-sky-200 backdrop-blur-sm">
+                        <span className="px-2.5 py-0.5 rounded-lg bg-black/40 text-[11px] font-semibold text-sky-200 backdrop-blur-sm">
                           {cat.productCount} Items
                         </span>
                       </div>
@@ -660,7 +547,7 @@ export const StoreHomePage: React.FC = () => {
             <section key={`shelf-${cId}`} className="space-y-4 pt-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-sky-50 text-[#0096C7] flex items-center justify-center font-bold text-sm shrink-0 border border-sky-100">
+                  <div className="w-8 h-8 rounded-lg bg-sky-50 text-[#0096C7] flex items-center justify-center font-bold text-sm shrink-0 border border-sky-100">
                     <AppstoreOutlined />
                   </div>
                   <div>
@@ -690,7 +577,7 @@ export const StoreHomePage: React.FC = () => {
                     <div
                       key={`top-${pId}`}
                       onClick={() => navigate(`/product/${pId}`)}
-                      className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden hover:shadow-lg transition-all group cursor-pointer flex flex-col justify-between"
+                      className="bg-white rounded-lg border border-slate-200/80 overflow-hidden hover:shadow-lg transition-all group cursor-pointer flex flex-col justify-between"
                     >
                       <div className="aspect-square bg-slate-100 overflow-hidden relative">
                         <img
@@ -699,7 +586,7 @@ export const StoreHomePage: React.FC = () => {
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                         {p.salePrice && (
-                          <span className="absolute top-2.5 left-2.5 bg-rose-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
+                          <span className="absolute top-2.5 left-2.5 bg-rose-500 text-white text-[10px] font-black px-2 py-0.5 rounded-lg uppercase">
                             Sale
                           </span>
                         )}
@@ -714,7 +601,7 @@ export const StoreHomePage: React.FC = () => {
                               <span className="text-slate-400 text-[10px]">({p.numReviews || 0})</span>
                             </div>
                             {p.brand && (
-                              <span className="text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-100 uppercase tracking-wider">
+                              <span className="text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-lg border border-sky-100 uppercase tracking-wider">
                                 {p.brand}
                               </span>
                             )}
@@ -744,6 +631,7 @@ export const StoreHomePage: React.FC = () => {
                             type="primary"
                             icon={<PlusOutlined />}
                             onClick={(e) => handleAddToCart(p, e)}
+                            className="rounded-lg"
                             style={{ backgroundColor: '#0284c7' }}
                           >
                             Add
@@ -759,9 +647,9 @@ export const StoreHomePage: React.FC = () => {
         })}
 
         {/* Full Catalog Direct Link Banner */}
-        <section className="mt-8 rounded-3xl bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 border border-slate-800 p-8 sm:p-10 text-white flex flex-col sm:flex-row items-center justify-between gap-6 shadow-xl">
+        <section className="mt-8 rounded-lg bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 border border-slate-800 p-8 sm:p-10 text-white flex flex-col sm:flex-row items-center justify-between gap-6 shadow-xl">
           <div className="space-y-2 text-center sm:text-left">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 text-xs font-bold uppercase tracking-wider border border-sky-400/30">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-500/20 text-sky-300 text-xs font-bold uppercase tracking-wider border border-sky-400/30">
               <AppstoreOutlined />
               <span>Explore Complete Collection</span>
             </div>
@@ -775,7 +663,7 @@ export const StoreHomePage: React.FC = () => {
 
           <Link
             to="/products"
-            className="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-105 active:scale-[0.98] text-slate-950 font-black text-sm uppercase tracking-wider transition-all shadow-lg shadow-amber-500/25 flex items-center gap-2.5 shrink-0"
+            className="px-7 py-3.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-105 active:scale-[0.98] text-slate-950 font-black text-sm uppercase tracking-wider transition-all shadow-lg shadow-amber-500/25 flex items-center gap-2.5 shrink-0"
           >
             <span>Browse All Categories</span>
             <ArrowRightOutlined />
@@ -793,7 +681,7 @@ export const StoreHomePage: React.FC = () => {
           width={650}
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
-            <div className="h-60 sm:h-full rounded-xl overflow-hidden bg-slate-100">
+            <div className="h-60 sm:h-full rounded-lg overflow-hidden bg-slate-100">
               <img
                 src={quickViewProduct.images?.[0]}
                 alt={quickViewProduct.name}
@@ -809,7 +697,7 @@ export const StoreHomePage: React.FC = () => {
                     <span>{quickViewProduct.rating} / 5.0 Rating</span>
                   </div>
                   {quickViewProduct.brand && (
-                    <span className="text-xs font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-100 uppercase tracking-wider">
+                    <span className="text-xs font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-lg border border-sky-100 uppercase tracking-wider">
                       {quickViewProduct.brand}
                     </span>
                   )}
@@ -839,7 +727,7 @@ export const StoreHomePage: React.FC = () => {
                       {quickViewProduct.tags.map((tag) => (
                         <span
                           key={tag}
-                          className="text-xs bg-sky-50 text-sky-800 border border-sky-200 px-2.5 py-0.5 rounded-full font-semibold"
+                          className="text-xs bg-sky-50 text-sky-800 border border-sky-200 px-2.5 py-0.5 rounded-lg font-semibold"
                         >
                           #{tag}
                         </span>
@@ -849,7 +737,7 @@ export const StoreHomePage: React.FC = () => {
                 )}
 
                 <div className="mt-3 flex items-center gap-2">
-                  <span className="inline-block w-2 h-2 rounded-full bg-emerald-500" />
+                  <span className="inline-block w-2 h-2 rounded-lg bg-emerald-500" />
                   <span className="text-xs text-slate-500">
                     In Stock ({quickViewProduct.stock} units available)
                   </span>
