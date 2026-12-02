@@ -1,11 +1,15 @@
 **/node_modules
 **/dist
 .git
+.github
 .gitignore
 .env*
 Dockerfile*
 .dockerignore
 docs
+tts
+deploy
+*.zip
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
