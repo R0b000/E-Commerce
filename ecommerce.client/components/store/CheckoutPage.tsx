@@ -9,7 +9,7 @@ import {
   TagOutlined,
   CloseCircleOutlined,
 } from '@ant-design/icons';
-import { Banknote, Lock, User, Mail, Phone, MapPin, ArrowLeft } from 'lucide-react';
+import { Banknote, Lock, User, Mail, Phone, MapPin, ArrowLeft, Trash2 } from 'lucide-react';
 import { Radio, Spin, Tag, Divider, Breadcrumb } from 'antd';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
@@ -207,7 +207,7 @@ export const CheckoutPage: React.FC = () => {
             Order Confirmed
           </span>
 
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mt-3 mb-2">
+          <h1 className="header-font-size font-black text-slate-900 mt-3 mb-2">
             Thank You for Your Order!
           </h1>
           <p className="text-slate-500 text-sm max-w-md mx-auto">
@@ -262,7 +262,7 @@ export const CheckoutPage: React.FC = () => {
           <div className="w-16 h-16 bg-slate-100 rounded-lg flex items-center justify-center text-slate-400 text-2xl mx-auto mb-4">
             <ShoppingOutlined />
           </div>
-          <h2 className="text-xl font-bold text-slate-800 mb-2">Your Bag is Empty</h2>
+          <h2 className="header-font-size font-bold text-slate-800 mb-2">Your Bag is Empty</h2>
           <p className="text-slate-500 text-xs mb-6 max-w-sm mx-auto">
             Explore authentic Himalayan handicrafts, organic teas, and singing bowls before checkout.
           </p>
@@ -277,9 +277,9 @@ export const CheckoutPage: React.FC = () => {
   }
 
   return (
-    <div className="w-[95vw] max-w-[95vw] mx-auto py-4 sm:py-6 px-2 sm:px-4 font-['Nunito_Sans','Poppins',sans-serif] space-y-5">
+    <div className="w-[98vw] max-w-[98vw] mx-auto py-3 px-2 sm:px-4 font-['Nunito_Sans','Poppins',sans-serif] space-y-3">
       {/* Top Breadcrumb Navigation & Action */}
-      <div className="flex items-center justify-between gap-4 pb-3 border-b border-slate-200/80">
+      <div className="flex items-center justify-between gap-4">
         <Breadcrumb
           items={[
             {
@@ -312,97 +312,115 @@ export const CheckoutPage: React.FC = () => {
       </div>
 
       <form onSubmit={handleSubmit}>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           {/* Left Column: Review Items Table & Checkout Form (8 Columns) */}
-          <div className="lg:col-span-8 space-y-6">
+          <div className="lg:col-span-8 space-y-3.5">
 
-            {/* Top Review Items Table (Matching Reference Layout) */}
-            <div className="bg-white rounded-lg shadow-xs overflow-hidden border border-slate-100">
-              {/* Golden-amber Table Header */}
-              <div className="bg-[#e6a953] text-slate-900 font-bold text-xs uppercase tracking-wider px-4 sm:px-6 py-3.5 grid grid-cols-12 gap-2 items-center">
-                <div className="col-span-6">Product</div>
-                <div className="col-span-2 text-center">Price</div>
-                <div className="col-span-2 text-center">Quantity</div>
-                <div className="col-span-2 text-right">Subtotal</div>
-              </div>
+            {/* Top Review Items Table (App Table Style) */}
+            <div className="bg-white rounded-[4px] shadow-sm overflow-hidden border border-slate-200/80">
+              <div className="overflow-x-auto brand-table-scroll">
+                <table className="kiran-role-table app-table w-full border-collapse">
+                  <thead className="sticky top-0 z-20 shadow-xs">
+                    <tr className="bg-[#0096C7]">
+                      <th className="!bg-[#0096C7] !text-white py-2.5 px-4 font-semibold text-[12px] whitespace-nowrap text-left">
+                        Product
+                      </th>
+                      <th className="!bg-[#0096C7] !text-white py-2.5 px-4 font-semibold text-[12px] whitespace-nowrap text-center">
+                        Price
+                      </th>
+                      <th className="!bg-[#0096C7] !text-white py-2.5 px-4 font-semibold text-[12px] whitespace-nowrap text-center">
+                        Quantity
+                      </th>
+                      <th className="!bg-[#0096C7] !text-white py-2.5 px-4 font-semibold text-[12px] whitespace-nowrap text-right">
+                        Subtotal
+                      </th>
+                      <th className="!bg-[#0096C7] !text-white py-2.5 px-4 font-semibold text-[12px] whitespace-nowrap text-center">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {cart.map((item) => {
+                      const pId = (item.product._id || item.product.id) as string;
+                      const unitPrice = item.product.salePrice ?? item.product.price;
+                      const categoryName =
+                        typeof item.product.category === 'object'
+                          ? item.product.category?.name
+                          : item.product.category || 'Collection';
+                      return (
+                        <tr key={pId} className="hover:bg-sky-50/40 transition-colors">
+                          <td className="py-2.5 px-4">
+                            <div className="flex items-center gap-3 min-w-[200px]">
+                              <div className="w-11 h-11 rounded-lg overflow-hidden bg-slate-100 border border-slate-200/80 shrink-0">
+                                <img
+                                  src={
+                                    item.product.images?.[0] ||
+                                    'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=160'
+                                  }
+                                  alt={item.product.name}
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <h4 className="font-bold text-slate-900 text-xs sm:text-sm truncate max-w-[260px]">
+                                  {item.product.name}
+                                </h4>
+                                <div className="text-[11px] text-slate-500 font-medium truncate">
+                                  {item.product.brand ? `Brand: ${item.product.brand}` : categoryName}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
 
-              {/* Items List */}
-              <div className="divide-y divide-slate-100">
-                {cart.map((item) => {
-                  const pId = (item.product._id || item.product.id) as string;
-                  const unitPrice = item.product.salePrice ?? item.product.price;
-                  const categoryName = typeof item.product.category === 'object' ? item.product.category?.name : (item.product.category || 'Collection');
-                  return (
-                    <div
-                      key={pId}
-                      className="p-4 sm:px-6 grid grid-cols-12 gap-2 items-center hover:bg-slate-50/50 transition-colors"
-                    >
-                      {/* Product Column: Remove Button, Image, Name & Subtitle */}
-                      <div className="col-span-6 flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-                        <button
-                          type="button"
-                          onClick={() => removeFromCart(pId)}
-                          className="text-slate-400 hover:text-rose-500 text-lg font-bold transition-colors cursor-pointer p-1 shrink-0"
-                          title="Remove item"
-                        >
-                          ✕
-                        </button>
-                        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden bg-slate-100 border border-slate-200/80 shrink-0">
-                          <img
-                            src={item.product.images?.[0] || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=160'}
-                            alt={item.product.name}
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <h4 className="font-bold text-slate-900 text-xs sm:text-sm truncate">
-                            {item.product.name}
-                          </h4>
-                          <p className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
-                            {item.product.brand ? `Brand: ${item.product.brand}` : categoryName}
-                          </p>
-                        </div>
-                      </div>
+                          <td className="py-2.5 px-4 text-center font-bold text-xs sm:text-sm text-slate-700 whitespace-nowrap">
+                            ${unitPrice.toFixed(2)}
+                          </td>
 
-                      {/* Unit Price */}
-                      <div className="col-span-2 text-center font-bold text-xs sm:text-sm text-slate-700">
-                        ${unitPrice.toFixed(2)}
-                      </div>
+                          <td className="py-2.5 px-4 text-center">
+                            <div className="inline-flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white shadow-2xs">
+                              <button
+                                type="button"
+                                onClick={() => updateQuantity(pId, item.quantity - 1)}
+                                className="px-2.5 py-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900 font-bold text-xs transition-colors cursor-pointer"
+                              >
+                                −
+                              </button>
+                              <span className="px-2.5 py-1 text-xs font-bold text-slate-800 min-w-[26px] text-center">
+                                {item.quantity}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => updateQuantity(pId, item.quantity + 1)}
+                                className="px-2.5 py-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900 font-bold text-xs transition-colors cursor-pointer"
+                              >
+                                +
+                              </button>
+                            </div>
+                          </td>
 
-                      {/* Quantity Stepper */}
-                      <div className="col-span-2 flex justify-center">
-                        <div className="inline-flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white shadow-2xs">
-                          <button
-                            type="button"
-                            onClick={() => updateQuantity(pId, item.quantity - 1)}
-                            className="px-2 sm:px-2.5 py-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900 font-bold text-xs transition-colors cursor-pointer"
-                          >
-                            −
-                          </button>
-                          <span className="px-2 sm:px-2.5 py-1 text-xs font-bold text-slate-800 min-w-[24px] text-center">
-                            {item.quantity}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => updateQuantity(pId, item.quantity + 1)}
-                            className="px-2 sm:px-2.5 py-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900 font-bold text-xs transition-colors cursor-pointer"
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
+                          <td className="py-2.5 px-4 text-right font-black text-xs sm:text-sm text-slate-900 whitespace-nowrap">
+                            ${(unitPrice * item.quantity).toFixed(2)}
+                          </td>
 
-                      {/* Subtotal */}
-                      <div className="col-span-2 text-right font-black text-xs sm:text-sm text-slate-900">
-                        ${(unitPrice * item.quantity).toFixed(2)}
-                      </div>
-                    </div>
-                  );
-                })}
+                          <td className="py-2.5 px-4 text-center">
+                            <button
+                              type="button"
+                              onClick={() => removeFromCart(pId)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                              title="Remove item"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
 
               {/* Bottom Actions Bar: Coupon Input & Clear Cart */}
-              <div className="p-4 sm:px-6 bg-slate-50/70 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="px-4 py-2.5 bg-slate-50/70 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2.5">
                 <div className="flex gap-2 w-full sm:w-auto">
                   <input
                     type="text"
@@ -438,20 +456,20 @@ export const CheckoutPage: React.FC = () => {
             </div>
 
             {/* Unified Contact Information & Delivery Address (Single Seamless Borderless Card) */}
-            <div className="bg-white rounded-lg p-5 sm:p-7 shadow-xs space-y-6">
+            <div className="bg-white rounded-lg p-4 shadow-xs space-y-4">
               {/* Step 1: Contact Information */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between pb-1">
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-sky-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="header-font-size font-black text-slate-900 flex items-center gap-2">
+                    <span className="text-[#0284c7] font-black">1.</span>
                     <span>Contact Information</span>
                   </h3>
-                  <span className="text-xs text-slate-400 font-medium">Order updates sent here</span>
+                  <span className="text-xs text-slate-400 font-bold">Order updates sent here</span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-800 mb-1">
                       Full Name <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
@@ -461,14 +479,14 @@ export const CheckoutPage: React.FC = () => {
                         placeholder="e.g. Dorje Tenzing"
                         value={customer.name}
                         onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-sm font-semibold text-slate-900 placeholder:text-slate-500 placeholder:font-normal transition-all shadow-2xs"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
                       />
-                      <User className="w-4 h-4 text-slate-400 absolute right-3.5 top-3 pointer-events-none" />
+                      <User className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-2.5 pointer-events-none" />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-800 mb-1">
                       Email Address <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
@@ -478,14 +496,14 @@ export const CheckoutPage: React.FC = () => {
                         placeholder="you@example.com"
                         value={customer.email}
                         onChange={(e) => setCustomer({ ...customer, email: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-sm font-semibold text-slate-900 placeholder:text-slate-500 placeholder:font-normal transition-all shadow-2xs"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
                       />
-                      <Mail className="w-4 h-4 text-slate-400 absolute right-3.5 top-3 pointer-events-none" />
+                      <Mail className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-2.5 pointer-events-none" />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-800 mb-1">
                       Phone Number
                     </label>
                     <div className="relative">
@@ -494,46 +512,46 @@ export const CheckoutPage: React.FC = () => {
                         placeholder="+977 984-1234567"
                         value={customer.phone}
                         onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-sm font-semibold text-slate-900 placeholder:text-slate-500 placeholder:font-normal transition-all shadow-2xs"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
                       />
-                      <Phone className="w-4 h-4 text-slate-400 absolute right-3.5 top-3 pointer-events-none" />
+                      <Phone className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-2.5 pointer-events-none" />
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Step 2: Shipping Destination (Clean Flow, No Underlines or Borders) */}
-              <div className="space-y-4 pt-3">
-                <div className="flex items-center justify-between pb-1">
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-sky-600 text-white text-xs font-bold flex items-center justify-center">2</span>
+              {/* Step 2: Shipping Destination */}
+              <div className="space-y-3 pt-1">
+                <div className="flex items-center justify-between">
+                  <h3 className="header-font-size font-black text-slate-900 flex items-center gap-2">
+                    <span className="text-[#0284c7] font-black">2.</span>
                     <span>Delivery Address</span>
                   </h3>
-                  <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg">
+                  <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">
                     {cartTotal > 150 ? 'Free Nationwide Delivery' : 'Standard Delivery'}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-800 mb-1">
                       Street Address & Landmark <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
                       <input
                         type="text"
                         required
-                        placeholder="e.g. Thamel Marg, Ward 26, near Garden of Dreams"
+                        placeholder="e.g. Thamel Marg, Ward 26"
                         value={shipping.street}
                         onChange={(e) => setShipping({ ...shipping, street: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-sm font-semibold text-slate-900 placeholder:text-slate-500 placeholder:font-normal transition-all shadow-2xs"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
                       />
-                      <MapPin className="w-4 h-4 text-slate-400 absolute right-3.5 top-3 pointer-events-none" />
+                      <MapPin className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-2.5 pointer-events-none" />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-800 mb-1">
                       City <span className="text-rose-500">*</span>
                     </label>
                     <input
@@ -542,12 +560,12 @@ export const CheckoutPage: React.FC = () => {
                       placeholder="e.g. Kathmandu"
                       value={shipping.city}
                       onChange={(e) => setShipping({ ...shipping, city: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-sm font-semibold text-slate-900 placeholder:text-slate-500 placeholder:font-normal transition-all shadow-2xs"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-800 mb-1">
                       Province / State
                     </label>
                     <input
@@ -555,12 +573,12 @@ export const CheckoutPage: React.FC = () => {
                       placeholder="e.g. Bagmati Province"
                       value={shipping.state}
                       onChange={(e) => setShipping({ ...shipping, state: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-sm font-semibold text-slate-900 placeholder:text-slate-500 placeholder:font-normal transition-all shadow-2xs"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-800 mb-1">
                       Postal Code <span className="text-rose-500">*</span>
                     </label>
                     <input
@@ -569,61 +587,61 @@ export const CheckoutPage: React.FC = () => {
                       placeholder="e.g. 44600"
                       value={shipping.zipCode}
                       onChange={(e) => setShipping({ ...shipping, zipCode: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-sm font-semibold text-slate-900 placeholder:text-slate-500 placeholder:font-normal transition-all shadow-2xs"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
                     />
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Step 3: Payment Method Options (Borderless Card) */}
-            <div className="bg-white rounded-lg p-5 sm:p-6 shadow-xs space-y-4">
-              <div className="flex items-center justify-between pb-1">
-                <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-lg bg-sky-600 text-white text-xs font-bold flex items-center justify-center">3</span>
+            {/* Step 3: Payment Method Options */}
+            <div className="bg-white rounded-lg p-4 shadow-xs space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="header-font-size font-black text-slate-900 flex items-center gap-2">
+                  <span className="text-[#0284c7] font-black">3.</span>
                   <span>Payment Method</span>
                 </h3>
-                <span className="text-xs text-slate-500 font-medium">All transactions are encrypted</span>
+                <span className="text-xs text-slate-500 font-bold">All transactions are encrypted</span>
               </div>
 
               {/* Payment Method Cards Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {/* Card 1: Cash on Delivery */}
                 <div
                   onClick={() => setPaymentMethod('cash_on_delivery')}
-                  className={`p-4 rounded-lg border-2 cursor-pointer transition-all flex flex-col justify-between min-h-[115px] ${
+                  className={`p-3 rounded-lg border-2 cursor-pointer transition-all flex flex-col justify-between min-h-[84px] ${
                     paymentMethod === 'cash_on_delivery'
                       ? 'border-sky-600 bg-sky-50/50 shadow-xs ring-1 ring-sky-600/30'
                       : 'border-slate-200 hover:border-slate-300 bg-white'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
-                      <Banknote className="w-5 h-5 text-emerald-600" />
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
+                      <Banknote className="w-4 h-4 text-emerald-600" />
                     </div>
                     <Radio checked={paymentMethod === 'cash_on_delivery'} />
                   </div>
                   <div>
-                    <div className="font-bold text-slate-900 text-sm">Cash on Delivery</div>
-                    <div className="text-[11px] text-slate-500 font-medium mt-0.5">Pay at your doorstep</div>
+                    <div className="font-black text-slate-900 text-font-size">Cash on Delivery</div>
+                    <div className="text-[11px] text-slate-600 font-extrabold">Pay at your doorstep</div>
                   </div>
                 </div>
 
                 {/* Card 2: Khalti Digital Wallet */}
                 <div
                   onClick={() => setPaymentMethod('khalti')}
-                  className={`p-4 rounded-lg border-2 cursor-pointer transition-all flex flex-col justify-between min-h-[115px] ${
+                  className={`p-3 rounded-lg border-2 cursor-pointer transition-all flex flex-col justify-between min-h-[84px] ${
                     paymentMethod === 'khalti'
                       ? 'border-[#5c2d91] bg-purple-50/50 shadow-xs ring-1 ring-[#5c2d91]/30'
                       : 'border-slate-200 hover:border-purple-300 bg-white'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="h-10 px-2.5 rounded-lg bg-purple-50/70 flex items-center justify-center border border-purple-100">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="h-8 px-2 rounded-lg bg-purple-50/70 flex items-center justify-center border border-purple-100">
                       <img
                         src="/images/khalti-logo.png"
                         alt="Khalti"
-                        className="h-6 w-auto object-contain"
+                        className="h-5 w-auto object-contain"
                         onError={(e) => {
                           (e.currentTarget as HTMLImageElement).src = 'https://dao578ztqooau.cloudfront.net/static/img/logo1.png';
                         }}
@@ -632,26 +650,26 @@ export const CheckoutPage: React.FC = () => {
                     <Radio checked={paymentMethod === 'khalti'} />
                   </div>
                   <div>
-                    <div className="font-bold text-[#5c2d91] text-sm">Khalti Wallet</div>
-                    <div className="text-[11px] text-slate-500 font-medium mt-0.5">Instant digital pay</div>
+                    <div className="font-black text-[#5c2d91] text-font-size">Khalti Wallet</div>
+                    <div className="text-[11px] text-slate-600 font-extrabold">Instant digital pay</div>
                   </div>
                 </div>
 
                 {/* Card 3: eSewa Mobile Wallet */}
                 <div
                   onClick={() => setPaymentMethod('esewa')}
-                  className={`p-4 rounded-lg border-2 cursor-pointer transition-all flex flex-col justify-between min-h-[115px] ${
+                  className={`p-3 rounded-lg border-2 cursor-pointer transition-all flex flex-col justify-between min-h-[84px] ${
                     paymentMethod === 'esewa'
                       ? 'border-[#60bb46] bg-emerald-50/50 shadow-xs ring-1 ring-[#60bb46]/30'
                       : 'border-slate-200 hover:border-emerald-300 bg-white'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="h-10 px-2.5 rounded-lg bg-emerald-50/70 flex items-center justify-center border border-emerald-100">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="h-8 px-2 rounded-lg bg-emerald-50/70 flex items-center justify-center border border-emerald-100">
                       <img
                         src="/images/esewa-logo.png"
                         alt="eSewa"
-                        className="h-5 w-auto object-contain"
+                        className="h-4 w-auto object-contain"
                         onError={(e) => {
                           (e.currentTarget as HTMLImageElement).src = 'https://cdn.esewa.com.np/ui/images/logos/esewa_logo.png';
                         }}
@@ -660,14 +678,14 @@ export const CheckoutPage: React.FC = () => {
                     <Radio checked={paymentMethod === 'esewa'} />
                   </div>
                   <div>
-                    <div className="font-bold text-[#2d6f1a] text-sm">eSewa FastPay</div>
-                    <div className="text-[11px] text-slate-500 font-medium mt-0.5">Mobile wallet & MPIN</div>
+                    <div className="font-black text-[#2d6f1a] text-font-size">eSewa FastPay</div>
+                    <div className="text-[11px] text-slate-600 font-extrabold">Mobile wallet & MPIN</div>
                   </div>
                 </div>
               </div>
 
               {/* Dynamic Note Based on Selection */}
-              <div className="p-3 rounded-lg bg-slate-50 border border-slate-100 text-xs text-slate-600 flex items-center gap-2">
+              <div className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-100 text-xs font-extrabold text-slate-700 flex items-center gap-2">
                 <span className="w-1.5 h-1.5 bg-sky-500 shrink-0"></span>
                 <span>
                   {paymentMethod === 'cash_on_delivery' && 'Inspect items upon arrival and pay cash directly to the courier.'}
@@ -680,13 +698,13 @@ export const CheckoutPage: React.FC = () => {
           </div>
 
           {/* Right Column: Order Summary (Matching Reference Layout) */}
-          <div className="lg:col-span-4 sticky top-20 space-y-4">
-            <div className="bg-white rounded-lg p-6 shadow-xs border border-slate-100 space-y-4">
-              <h3 className="text-base font-bold text-slate-900 pb-3 border-b border-slate-100">
+          <div className="lg:col-span-4 sticky top-20 space-y-3">
+            <div className="bg-slate-100/80 rounded-lg p-4 space-y-3">
+              <h3 className="header-font-size font-bold text-slate-900 pb-2 border-b border-slate-200/80">
                 Order Summary
               </h3>
 
-              <div className="space-y-3 text-xs">
+              <div className="space-y-2 text-xs">
                 <div className="flex justify-between text-slate-500">
                   <span>Items</span>
                   <span className="font-bold text-slate-800">{cartCount}</span>
@@ -716,9 +734,9 @@ export const CheckoutPage: React.FC = () => {
                   </div>
                 )}
 
-                <div className="pt-3 border-t border-slate-100 flex items-baseline justify-between text-sm">
+                <div className="pt-2 border-t border-slate-100 flex items-baseline justify-between text-sm">
                   <span className="font-bold text-slate-900">Total</span>
-                  <span className="text-xl sm:text-2xl font-black text-slate-950">
+                  <span className="text-lg font-black text-slate-950">
                     ${grandTotal.toFixed(2)}
                   </span>
                 </div>
@@ -728,7 +746,7 @@ export const CheckoutPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={submitting}
-                className={`w-full py-3.5 px-4 rounded-lg text-white font-bold text-xs sm:text-sm uppercase tracking-wider transition-all shadow-md hover:brightness-105 active:scale-[0.99] disabled:opacity-60 cursor-pointer flex items-center justify-center gap-2 ${
+                className={`w-full py-2.5 px-4 rounded-lg text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md hover:brightness-105 active:scale-[0.99] disabled:opacity-60 cursor-pointer flex items-center justify-center gap-2 ${
                   paymentMethod === 'khalti'
                     ? 'bg-gradient-to-r from-[#5c2d91] to-[#7b3dbd] shadow-purple-900/20'
                     : paymentMethod === 'esewa'

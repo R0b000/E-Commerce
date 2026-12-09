@@ -94,7 +94,7 @@ export const PaymentVerificationPage: React.FC = () => {
   const brandColor = isKhalti ? '#5c2d91' : '#60bb46'; // Khalti Purple vs eSewa Green
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center py-12 px-4 font-['Nunito_Sans','Poppins',sans-serif]">
+    <div className="min-h-[55vh] flex items-center justify-center py-6 px-4 font-['Nunito_Sans','Poppins',sans-serif]">
       <div className="w-full max-w-lg bg-white rounded-lg border border-slate-200/90 shadow-xl overflow-hidden">
         {/* Gateway Brand Top Bar */}
         <div
@@ -111,7 +111,7 @@ export const PaymentVerificationPage: React.FC = () => {
               >
                 <LoadingOutlined spin />
               </div>
-              <h2 className="text-xl font-bold text-slate-900 tracking-tight">
+              <h2 className="header-font-size font-bold text-slate-900 tracking-tight">
                 Verifying {isKhalti ? 'Khalti' : 'eSewa'} Payment...
               </h2>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
@@ -128,7 +128,7 @@ export const PaymentVerificationPage: React.FC = () => {
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800 mb-2">
                   <SafetyCertificateOutlined /> Payment Confirmed & Verified
                 </span>
-                <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+                <h2 className="header-font-size font-black text-slate-900 tracking-tight">
                   Thank You for Your Order!
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
@@ -204,7 +204,7 @@ export const PaymentVerificationPage: React.FC = () => {
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold bg-rose-100 text-rose-700 mb-2">
                   Verification Failed
                 </span>
-                <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+                <h2 className="header-font-size font-black text-slate-900 tracking-tight">
                   Payment Not Completed
                 </h2>
                 <p className="text-xs text-rose-600 mt-2 font-medium bg-rose-50 p-3 rounded-lg border border-rose-200">

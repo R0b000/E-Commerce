@@ -17,20 +17,7 @@ import { ecommerceService } from '../../services/EcommerceAPIService';
 import { Product, Category } from '../../types/ecommerce.types';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
-import { CardSkeleton } from 'shared-components';
-
-const COLOR_SWATCHES = [
-  { name: 'Black', hex: '#1e293b' },
-  { name: 'Grey', hex: '#94a3b8' },
-  { name: 'Green', hex: '#10b981' },
-  { name: 'Red', hex: '#ef4444' },
-  { name: 'Orange', hex: '#f97316' },
-  { name: 'Blue', hex: '#3b82f6' },
-  { name: 'Pink', hex: '#ec4899' },
-  { name: 'White', hex: '#ffffff' },
-];
-
-const SIZE_OPTIONS = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
+import { CardSkeleton, AutoCompleteSelect } from 'shared-components';
 
 export const CategoryProductsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -48,10 +35,15 @@ export const CategoryProductsPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>(queryCategory);
   const [searchQuery, setSearchQuery] = useState<string>(querySearch);
   const [sortBy, setSortBy] = useState<string>('default');
-  const [selectedColor, setSelectedColor] = useState<string | null>(null);
-  const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 500]);
-  const [wishlist, setWishlist] = useState<Set<string>>(new Set());
+  const [wishlist, setWishlist] = useState<Set<string>>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('ecommerce_wishlist') || '[]');
+      return new Set(saved.map((item: { _id: string }) => item._id));
+    } catch {
+      return new Set();
+    }
+  });
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
   const { addToCart } = useCart();
@@ -98,19 +90,41 @@ export const CategoryProductsPage: React.FC = () => {
     showToast(`Added ${product.name} to your bag`, 'success');
   };
 
-  const toggleWishlist = (productId: string, e?: React.MouseEvent) => {
+  const toggleWishlist = (product: Product, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
+    const productId = (product._id || product.id) as string;
+    const isCurrentlySaved = wishlist.has(productId);
+
     setWishlist((prev) => {
       const next = new Set(prev);
-      if (next.has(productId)) {
+      if (isCurrentlySaved) {
         next.delete(productId);
-        showToast('Removed from wishlist', 'info');
       } else {
         next.add(productId);
-        showToast('Saved to wishlist', 'success');
       }
       return next;
     });
+
+    try {
+      const current = JSON.parse(localStorage.getItem('ecommerce_wishlist') || '[]');
+      const updated = isCurrentlySaved
+        ? current.filter((item: { _id: string }) => item._id !== productId)
+        : [
+            ...current.filter((item: { _id: string }) => item._id !== productId),
+            {
+              _id: productId,
+              name: product.name,
+              price: product.salePrice ?? product.price,
+              image: product.images?.[0],
+            },
+          ];
+      localStorage.setItem('ecommerce_wishlist', JSON.stringify(updated));
+      window.dispatchEvent(new Event('wishlist-updated'));
+    } catch {
+      // Ignore
+    }
+
+    showToast(isCurrentlySaved ? 'Removed from wishlist' : 'Saved to wishlist', isCurrentlySaved ? 'info' : 'success');
   };
 
   const handleCategoryChange = (catId: string) => {
@@ -137,8 +151,6 @@ export const CategoryProductsPage: React.FC = () => {
 
   const handleClearAllFilters = () => {
     setSelectedCategory('all');
-    setSelectedColor(null);
-    setSelectedSize(null);
     setSearchQuery('');
     const highest = Math.max(500, ...products.map((p) => p.salePrice ?? p.price));
     setPriceRange([0, Math.ceil(highest)]);
@@ -184,21 +196,7 @@ export const CategoryProductsPage: React.FC = () => {
       // Price matching
       const matchesPrice = effectivePrice >= priceRange[0] && effectivePrice <= priceRange[1];
 
-      // Color matching (checks tags, name or description)
-      const matchesColor =
-        !selectedColor ||
-        p.name.toLowerCase().includes(selectedColor) ||
-        p.description.toLowerCase().includes(selectedColor) ||
-        (p.tags && p.tags.some((t) => t.toLowerCase().includes(selectedColor)));
-
-      // Size matching (checks tags or description)
-      const matchesSize =
-        !selectedSize ||
-        (p.tags && p.tags.some((t) => t.toUpperCase() === selectedSize)) ||
-        p.description.toUpperCase().includes(`SIZE ${selectedSize}`) ||
-        p.name.toUpperCase().includes(selectedSize);
-
-      return matchesSearch && matchesCategory && matchesPrice && matchesColor && matchesSize;
+      return matchesSearch && matchesCategory && matchesPrice;
     }).sort((a, b) => {
       if (sortBy === 'price-low') {
         return (a.salePrice ?? a.price) - (b.salePrice ?? b.price);
@@ -214,7 +212,7 @@ export const CategoryProductsPage: React.FC = () => {
       }
       return (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0);
     });
-  }, [products, searchQuery, selectedCategory, priceRange, selectedColor, selectedSize, sortBy]);
+  }, [products, searchQuery, selectedCategory, priceRange, sortBy]);
 
   const activeCategoryObj = useMemo(() => {
     if (selectedCategory === 'all') return null;
@@ -223,16 +221,14 @@ export const CategoryProductsPage: React.FC = () => {
 
   const hasActiveFilters =
     selectedCategory !== 'all' ||
-    selectedColor !== null ||
-    selectedSize !== null ||
     searchQuery.trim() !== '' ||
     priceRange[0] > 0 ||
     priceRange[1] < maxProductPrice;
 
   return (
-    <div className="w-[95vw] max-w-[95vw] mx-auto px-2 sm:px-4 py-6 space-y-6 font-['Nunito_Sans','Poppins',sans-serif]">
+    <div className="w-[98vw] max-w-[98vw] mx-auto px-2 sm:px-4 py-3 space-y-4 font-['Nunito_Sans','Poppins',sans-serif]">
       {/* Top Breadcrumb & Live Search Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <Breadcrumb
           items={[
             {
@@ -264,18 +260,6 @@ export const CategoryProductsPage: React.FC = () => {
         />
 
         <div className="flex items-center gap-3">
-          <div className="relative w-full sm:w-64">
-            <Input
-              size="middle"
-              prefix={<Search className="w-3.5 h-3.5 text-slate-400 mr-1.5" />}
-              placeholder="Search in catalog..."
-              value={searchQuery}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              allowClear
-              className="rounded-lg border-slate-300 text-xs font-semibold shadow-2xs"
-            />
-          </div>
-
           <button
             type="button"
             onClick={() => setMobileFilterOpen(!mobileFilterOpen)}
@@ -288,15 +272,15 @@ export const CategoryProductsPage: React.FC = () => {
       </div>
 
       {/* Main 2-Column Layout Grid (Left: Filter Options 3 cols, Right: Products 9 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Column: Filter Options Sidebar */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left Column: Filter Options Sidebar (Sticky + Own Scroll) */}
         <aside
-          className={`lg:col-span-3 space-y-6 bg-white rounded-lg p-6 shadow-xs border border-slate-100/90 ${
+          className={`lg:col-span-3 lg:sticky lg:top-20 lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto custom-scrollbar space-y-4 bg-white rounded-lg p-4 shadow-sm ${
             mobileFilterOpen ? 'block' : 'hidden lg:block'
           }`}
         >
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <h3 className="text-base font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+            <h3 className="header-font-size font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
               <SlidersHorizontal className="w-4 h-4 text-slate-700" />
               <span>Filter Options</span>
             </h3>
@@ -320,10 +304,10 @@ export const CategoryProductsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleCategoryChange('all')}
-                className={`w-full flex items-center justify-between text-xs py-1.5 px-2 rounded-lg transition-colors cursor-pointer ${
+                className={`w-full flex items-center justify-between text-xs font-bold py-1.5 px-2 rounded-lg transition-colors cursor-pointer ${
                   selectedCategory === 'all'
-                    ? 'font-bold text-slate-950 bg-amber-50/70 border border-amber-200/60'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                    ? 'text-slate-950 bg-amber-50/70'
+                    : 'text-slate-700 hover:text-slate-900 hover:bg-slate-50'
                 }`}
               >
                 <div className="flex items-center gap-2">
@@ -352,10 +336,10 @@ export const CategoryProductsPage: React.FC = () => {
                     key={cId}
                     type="button"
                     onClick={() => handleCategoryChange(cId)}
-                    className={`w-full flex items-center justify-between text-xs py-1.5 px-2 rounded-lg transition-colors cursor-pointer ${
+                    className={`w-full flex items-center justify-between text-xs font-bold py-1.5 px-2 rounded-lg transition-colors cursor-pointer ${
                       isSelected
-                        ? 'font-bold text-slate-950 bg-amber-50/70 border border-amber-200/60'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                        ? 'text-slate-950 bg-amber-50/70'
+                        : 'text-slate-700 hover:text-slate-900 hover:bg-slate-50'
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
@@ -402,64 +386,6 @@ export const CategoryProductsPage: React.FC = () => {
               ]}
             />
           </div>
-
-          {/* Section 3: Color Swatches */}
-          <div className="space-y-3 pt-4 border-t border-slate-100">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-              Color
-            </h4>
-            <div className="space-y-1.5">
-              {COLOR_SWATCHES.map((c) => {
-                const isSelected = selectedColor === c.name.toLowerCase();
-                return (
-                  <button
-                    key={c.name}
-                    type="button"
-                    onClick={() =>
-                      setSelectedColor(isSelected ? null : c.name.toLowerCase())
-                    }
-                    className={`w-full flex items-center gap-2.5 text-xs py-1.5 px-2 rounded-lg transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'font-bold text-slate-950 bg-amber-50/70 border border-amber-200/60'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                    }`}
-                  >
-                    <span
-                      className="w-3.5 h-3.5 rounded-lg-full color-swatch-circle shrink-0 border border-slate-300 shadow-2xs"
-                      style={{ backgroundColor: c.hex }}
-                    />
-                    <span>{c.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Section 4: Size */}
-          <div className="space-y-3 pt-4 border-t border-slate-100">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-              Size
-            </h4>
-            <div className="grid grid-cols-3 gap-2">
-              {SIZE_OPTIONS.map((s) => {
-                const isSelected = selectedSize === s;
-                return (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setSelectedSize(isSelected ? null : s)}
-                    className={`py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer text-center ${
-                      isSelected
-                        ? 'bg-[#2d1b0e] text-white border-[#2d1b0e] shadow-xs'
-                        : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                    }`}
-                  >
-                    {s}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
         </aside>
 
         {/* Right Column: Catalog Grid Area (9 columns) */}
@@ -471,12 +397,13 @@ export const CategoryProductsPage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2 self-end sm:self-auto">
-              <span className="text-slate-500 font-medium">Sort by:</span>
-              <Select
-                size="middle"
+              <span className="text-slate-500 font-medium whitespace-nowrap shrink-0">Sort by:</span>
+              <AutoCompleteSelect
                 value={sortBy}
-                onChange={setSortBy}
-                className="w-44 text-xs font-bold"
+                onChange={(val) => setSortBy(val || 'default')}
+                className="w-48"
+                theme="cyan"
+                placeholder="Sort by"
                 options={[
                   { value: 'default', label: 'Default Sorting' },
                   { value: 'price-low', label: 'Price: Low to High' },
@@ -500,34 +427,6 @@ export const CategoryProductsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleCategoryChange('all')}
-                    className="hover:text-rose-700 cursor-pointer"
-                  >
-                    ✕
-                  </button>
-                </span>
-              )}
-
-              {/* Color Pill */}
-              {selectedColor && (
-                <span className="inline-flex items-center gap-1.5 bg-[#f5d996] text-amber-950 font-bold px-3 py-1 rounded-lg text-xs shadow-2xs capitalize">
-                  <span>{selectedColor}</span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedColor(null)}
-                    className="hover:text-rose-700 cursor-pointer"
-                  >
-                    ✕
-                  </button>
-                </span>
-              )}
-
-              {/* Size Pill */}
-              {selectedSize && (
-                <span className="inline-flex items-center gap-1.5 bg-[#f5d996] text-amber-950 font-bold px-3 py-1 rounded-lg text-xs shadow-2xs">
-                  <span>Size: {selectedSize}</span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedSize(null)}
                     className="hover:text-rose-700 cursor-pointer"
                   >
                     ✕
@@ -574,15 +473,15 @@ export const CategoryProductsPage: React.FC = () => {
             </div>
           )}
 
-          {/* Product Cards Grid: Exactly 3 Columns on Desktop */}
+          {/* Product Cards Grid: 4 Columns on Desktop */}
           {loading ? (
-            <CardSkeleton count={9} columns={3} />
+            <CardSkeleton count={8} columns={4} />
           ) : filteredProducts.length === 0 ? (
             <div className="py-20 text-center bg-white rounded-lg border border-slate-100 p-8 shadow-xs">
               <Empty
                 description={
                   <div className="space-y-2 mt-4">
-                    <h3 className="text-base font-bold text-slate-900">
+                    <h3 className="header-font-size font-bold text-slate-900">
                       No products match your filter criteria
                     </h3>
                     <p className="text-xs text-slate-500 max-w-sm mx-auto">
@@ -600,7 +499,7 @@ export const CategoryProductsPage: React.FC = () => {
               />
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {filteredProducts.map((p) => {
                 const pId = (p._id || p.id) as string;
                 const finalPrice = p.salePrice ?? p.price;
@@ -618,94 +517,75 @@ export const CategoryProductsPage: React.FC = () => {
                   <div
                     key={pId}
                     onClick={() => navigate(`/product/${pId}`)}
-                    className="group bg-white rounded-lg border border-slate-100 hover:shadow-xl transition-all duration-300 cursor-pointer overflow-hidden flex flex-col justify-between"
+                    className="bg-white rounded-lg shadow-sm overflow-hidden cursor-pointer flex flex-col justify-between"
                   >
-                    {/* Portrait Image Container */}
-                    <div className="aspect-[3/4] relative bg-slate-50 overflow-hidden">
+                    <div className="aspect-square bg-slate-100 overflow-hidden relative">
                       <img
                         src={
                           p.images?.[0] ||
                           'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=600&q=80'
                         }
                         alt={p.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        className="w-full h-full object-cover"
                       />
-
-                      {/* Top Left Discount Pill (Mint Green from reference) */}
                       {hasDiscount && (
-                        <span className="absolute top-3 left-3 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold px-2 py-0.5 rounded-lg shadow-2xs">
-                          {discountPercent}% off
+                        <span className="absolute top-2.5 left-2.5 bg-rose-500 text-white text-[10px] font-black px-2 py-0.5 rounded-lg uppercase">
+                          Sale
                         </span>
                       )}
-
-                      {/* Top Right Floating Action Icons */}
-                      <div className="absolute top-3 right-3 flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 transition-all duration-300">
-                        <button
-                          type="button"
-                          onClick={(e) => toggleWishlist(pId, e)}
-                          className={`w-8 h-8 rounded-lg bg-white/95 shadow-md flex items-center justify-center transition-transform hover:scale-110 cursor-pointer ${
-                            isWishlisted
-                              ? 'text-rose-500'
-                              : 'text-slate-600 hover:text-rose-500'
-                          }`}
-                          title="Save to wishlist"
-                        >
-                          <Heart
-                            className={`w-4 h-4 ${isWishlisted ? 'fill-rose-500' : ''}`}
-                          />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate(`/product/${pId}`);
-                          }}
-                          className="w-8 h-8 rounded-lg bg-white/95 text-slate-600 hover:text-sky-600 shadow-md flex items-center justify-center transition-transform hover:scale-110 cursor-pointer"
-                          title="Quick View"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={(e) => handleAddToCart(p, e)}
-                          className="w-8 h-8 rounded-lg bg-white/95 text-slate-600 hover:text-emerald-700 shadow-md flex items-center justify-center transition-transform hover:scale-110 cursor-pointer"
-                          title="Add to Shopping Bag"
-                        >
-                          <ShoppingBag className="w-4 h-4" />
-                        </button>
-                      </div>
                     </div>
 
-                    {/* Card Information */}
-                    <div className="p-4 space-y-1.5">
-                      {/* Category & Star Rating */}
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-slate-400 font-medium truncate max-w-[150px]">
-                          {categoryName}
-                        </span>
-                        <div className="flex items-center gap-1 font-bold text-amber-500 shrink-0">
-                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                          <span>{(p.rating || 4.8).toFixed(1)}</span>
+                    <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
+                      <div>
+                        <div className="flex items-center justify-between gap-1 text-xs mb-1">
+                          <div className="flex items-center gap-1 text-amber-500 font-semibold">
+                            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                            <span>{(p.rating || 4.8).toFixed(1)}</span>
+                            <span className="text-slate-400 text-[10px]">({p.numReviews || 0})</span>
+                          </div>
                         </div>
+                        <h4 className="font-bold text-slate-900 text-sm line-clamp-1">
+                          {p.name}
+                        </h4>
+                        <p className="text-xs text-slate-500 line-clamp-2 mt-1">
+                          {p.description}
+                        </p>
                       </div>
 
-                      {/* Product Title */}
-                      <h4 className="font-bold text-slate-900 text-sm group-hover:text-sky-600 transition-colors line-clamp-1">
-                        {p.name}
-                      </h4>
+                      <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                        <div>
+                          <div className="font-extrabold text-slate-900 text-base">
+                            ${finalPrice.toFixed(2)}
+                          </div>
+                          {hasDiscount && (
+                            <div className="text-[10px] text-slate-400 line-through">
+                              ${p.price.toFixed(2)}
+                            </div>
+                          )}
+                        </div>
 
-                      {/* Price Line */}
-                      <div className="flex items-baseline gap-2 pt-0.5">
-                        <span className="text-sm sm:text-base font-extrabold text-slate-950">
-                          ${finalPrice.toFixed(2)}
-                        </span>
-                        {hasDiscount && (
-                          <span className="text-xs text-slate-400 line-through font-semibold">
-                            ${p.price.toFixed(2)}
-                          </span>
-                        )}
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(e) => toggleWishlist(p, e)}
+                            className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                              isWishlisted
+                                ? 'text-rose-500'
+                                : 'text-slate-600 hover:text-rose-500'
+                            }`}
+                            title="Save to Wishlist"
+                          >
+                            <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-rose-500' : ''}`} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => handleAddToCart(p, e)}
+                            className="p-2 rounded-lg text-[#0284c7] hover:text-[#0369a1] transition-colors cursor-pointer"
+                            title="Add to Cart"
+                          >
+                            <ShoppingBag className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>

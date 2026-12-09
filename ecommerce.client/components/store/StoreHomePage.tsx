@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ShoppingOutlined,
@@ -21,12 +21,29 @@ import {
   SafetyCertificateOutlined,
 } from '@ant-design/icons';
 import { Tag, Spin, Input, Rate, Form, Select } from 'antd';
+import {
+  Laptop,
+  Shirt,
+  Home,
+  Sparkles,
+  Dumbbell,
+  Gamepad2,
+  BookOpen,
+  PawPrint,
+  Watch,
+  Headphones,
+  ShoppingBag,
+  LayoutGrid,
+  Award,
+  Heart,
+} from 'lucide-react';
 import { ecommerceService } from '../../services/EcommerceAPIService';
 import { Product, Category, BannerItem } from '../../types/ecommerce.types';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
 import { AppCard, AppButton, AppModal, CardSkeleton } from 'shared-components';
 import { ProductQrModal } from '../admin/products/ProductQrModal';
+import { INITIAL_POPULAR_BRANDS } from '../admin/brands/BrandManagement';
 
 export const StoreHomePage: React.FC = () => {
   const navigate = useNavigate();
@@ -38,12 +55,66 @@ export const StoreHomePage: React.FC = () => {
   const [qrModalProduct, setQrModalProduct] = useState<Product | null>(null);
   const [banners, setBanners] = useState<BannerItem[]>([]);
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
+  const dragStartX = useRef<number | null>(null);
+  const didDrag = useRef(false);
 
   const [searchParams] = useSearchParams();
   const productParam = searchParams.get('product') || searchParams.get('viewProduct');
 
   const { addToCart } = useCart();
   const { showToast } = useToast();
+  const [wishlist, setWishlist] = useState<Set<string>>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('ecommerce_wishlist') || '[]');
+      return new Set(saved.map((item: { _id: string }) => item._id));
+    } catch {
+      return new Set();
+    }
+  });
+
+  useEffect(() => {
+    const sync = () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('ecommerce_wishlist') || '[]');
+        setWishlist(new Set(saved.map((item: { _id: string }) => item._id)));
+      } catch {
+        setWishlist(new Set());
+      }
+    };
+    window.addEventListener('wishlist-updated', sync);
+    return () => window.removeEventListener('wishlist-updated', sync);
+  }, []);
+
+  const toggleWishlist = (product: Product, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    const productId = (product._id || product.id) as string;
+    const isSaved = wishlist.has(productId);
+    setWishlist((prev) => {
+      const next = new Set(prev);
+      if (isSaved) next.delete(productId);
+      else next.add(productId);
+      return next;
+    });
+    try {
+      const current = JSON.parse(localStorage.getItem('ecommerce_wishlist') || '[]');
+      const updated = isSaved
+        ? current.filter((item: { _id: string }) => item._id !== productId)
+        : [
+            ...current.filter((item: { _id: string }) => item._id !== productId),
+            {
+              _id: productId,
+              name: product.name,
+              price: product.salePrice ?? product.price,
+              image: product.images?.[0],
+            },
+          ];
+      localStorage.setItem('ecommerce_wishlist', JSON.stringify(updated));
+      window.dispatchEvent(new Event('wishlist-updated'));
+    } catch {
+      // Ignore
+    }
+    showToast(isSaved ? 'Removed from wishlist' : 'Saved to wishlist', isSaved ? 'info' : 'success');
+  };
 
   // Daraz-style Flash Sale real-time Countdown Timer
   const [flashTime, setFlashTime] = useState({
@@ -122,7 +193,7 @@ export const StoreHomePage: React.FC = () => {
         return {
           ...cat,
           productCount: info.count,
-          topProducts: info.products.slice(0, 4),
+          topProducts: info.products.slice(0, 5),
         };
       })
       .filter((cat) => cat.productCount > 0)
@@ -130,12 +201,100 @@ export const StoreHomePage: React.FC = () => {
       .slice(0, 3);
   }, [categories, products]);
 
+  // Top Brands ranked by purchase / popularity score using the real Brand Management registry + products
+  const topBrands = useMemo(() => {
+    if (!products.length) return [];
+
+    type BrandEntry = {
+      name: string;
+      description: string;
+      score: number;
+      productCount: number;
+      image: string;
+      isActive: boolean;
+    };
+
+    const brandMap = new Map<string, BrandEntry>();
+
+    // 1. Seed from BrandManagement's INITIAL_POPULAR_BRANDS
+    INITIAL_POPULAR_BRANDS.forEach((b) => {
+      brandMap.set(b.name.toLowerCase(), {
+        name: b.name,
+        description: b.desc,
+        score: 0,
+        productCount: 0,
+        image: b.logo,
+        isActive: true,
+      });
+    });
+
+    // 2. Merge custom / edited brands from BrandManagement localStorage
+    try {
+      const saved = localStorage.getItem('ecommerce_custom_brands');
+      if (saved) {
+        const customBrands: Array<{
+          name: string;
+          description?: string;
+          logo?: string;
+          isActive?: boolean;
+        }> = JSON.parse(saved);
+        customBrands.forEach((cb) => {
+          const key = (cb.name || '').trim().toLowerCase();
+          if (!key) return;
+          const existing = brandMap.get(key);
+          brandMap.set(key, {
+            name: cb.name,
+            description: cb.description || existing?.description || '',
+            score: existing?.score || 0,
+            productCount: existing?.productCount || 0,
+            image: cb.logo || existing?.image || '',
+            isActive: cb.isActive !== undefined ? cb.isActive : true,
+          });
+        });
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
+    // 3. Aggregate real product & purchase counts from catalog
+    products.forEach((p) => {
+      const rawBrand = (p.brand || '').trim();
+      if (!rawBrand) return;
+      const key = rawBrand.toLowerCase();
+      const productScore =
+        (p as Product & { soldCount?: number; totalSold?: number }).soldCount ??
+        (p as Product & { totalSold?: number }).totalSold ??
+        (p.numReviews > 0 ? p.numReviews : p.isFeatured ? 5 : 1);
+
+      const existing = brandMap.get(key) || {
+        name: rawBrand,
+        description: p.shortDescription || '',
+        score: 0,
+        productCount: 0,
+        image: p.images?.[0] || '',
+        isActive: true,
+      };
+
+      existing.score += productScore;
+      existing.productCount += 1;
+      if (!existing.image && p.images?.[0]) {
+        existing.image = p.images[0];
+      }
+      brandMap.set(key, existing);
+    });
+
+    return Array.from(brandMap.values())
+      .filter((b) => b.isActive)
+      .sort((a, b) => b.score - a.score || b.productCount - a.productCount)
+      .slice(0, 3);
+  }, [products]);
+
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
       try {
         const [prodRes, catRes, bannerRes] = await Promise.all([
-          ecommerceService.getProducts({ limit: 50, status: 'active' }),
+          ecommerceService.getProducts({ limit: 100, status: 'active' }),
           ecommerceService.getCategories(),
           ecommerceService.getActiveBanners({ position: 'hero_main' }),
         ]);
@@ -215,57 +374,90 @@ export const StoreHomePage: React.FC = () => {
     showToast(`Added ${product.name} to your bag`, 'success');
   };
 
+  const getCategoryIcon = (name: string) => {
+    const lower = name.toLowerCase();
+    const cls = 'w-5 h-5 stroke-[2.25]';
+    if (lower.includes('electron') || lower.includes('tech') || lower.includes('computer') || lower.includes('laptop')) return <Laptop className={cls} />;
+    if (lower.includes('audio') || lower.includes('headphone') || lower.includes('sound') || lower.includes('music')) return <Headphones className={cls} />;
+    if (lower.includes('fashion') || lower.includes('cloth') || lower.includes('apparel') || lower.includes('wear')) return <Shirt className={cls} />;
+    if (lower.includes('watch') || lower.includes('accessor') || lower.includes('jewel')) return <Watch className={cls} />;
+    if (lower.includes('home') || lower.includes('living') || lower.includes('furniture') || lower.includes('decor')) return <Home className={cls} />;
+    if (lower.includes('beauty') || lower.includes('health') || lower.includes('skin') || lower.includes('care')) return <Sparkles className={cls} />;
+    if (lower.includes('sport') || lower.includes('fit') || lower.includes('outdoor') || lower.includes('trek')) return <Dumbbell className={cls} />;
+    if (lower.includes('toy') || lower.includes('kid') || lower.includes('game')) return <Gamepad2 className={cls} />;
+    if (lower.includes('book') || lower.includes('stationery') || lower.includes('office')) return <BookOpen className={cls} />;
+    if (lower.includes('pet') || lower.includes('animal')) return <PawPrint className={cls} />;
+    return <ShoppingBag className={cls} />;
+  };
+
   return (
-    <div className="w-[95vw] max-w-[95vw] mx-auto px-2 sm:px-4 space-y-12 pt-4 pb-12 font-['Nunito_Sans','Poppins',sans-serif]">
-      {/* Hero Visual Advertisement Slider (100vh Viewport Fit: Top Notice (36px) + Navbar (64px) + Margins (32px) + Hero = 100vh) */}
-      {(() => {
-        if (loading) {
-          return (
-            <div className="relative w-full h-[calc(100vh-132px)] min-h-[500px] rounded-lg overflow-hidden bg-slate-100 animate-pulse flex items-center justify-center">
-              <div className="flex flex-col items-center gap-3 text-slate-400">
-                <Spin size="large" />
-                <span className="text-xs font-semibold">Loading promotions...</span>
-              </div>
-            </div>
-          );
-        }
-
-        const currentBanner = banners.length > 0 ? banners[currentBannerIndex] : null;
-
-        const handleBannerClick = () => {
-          if (currentBanner?.ctaLink) {
-            if (currentBanner.ctaLink.startsWith('http')) {
-              window.open(currentBanner.ctaLink, '_blank');
-            } else {
-              navigate(currentBanner.ctaLink);
-            }
-          } else {
-            navigate('/products');
+    <div className="w-[98vw] max-w-[98vw] mx-auto px-2 sm:px-4 space-y-6 pt-3 pb-8 font-['Nunito_Sans','Poppins',sans-serif]">
+      {/* Above-the-fold Hero + Categories Strip: Combined Header (100px) + Hero + Categories = 95vh on Laptop+ (lg) */}
+      <div className="flex flex-col gap-4 lg:h-[calc(95vh-112px)] lg:min-h-[520px]">
+        {/* Hero Visual Advertisement Slider */}
+        {(() => {
+          if (loading) {
+            return (
+              <div className="relative w-full h-[320px] sm:h-[400px] lg:h-auto lg:flex-1 lg:min-h-0 rounded-lg overflow-hidden bg-slate-200/80 animate-pulse" />
+            );
           }
-        };
 
-        const handlePrev = (e: React.MouseEvent) => {
-          e.stopPropagation();
-          setCurrentBannerIndex((prev) => (prev - 1 + banners.length) % banners.length);
-        };
+          const currentBanner = banners.length > 0 ? banners[currentBannerIndex] : null;
 
-        const handleNext = (e: React.MouseEvent) => {
-          e.stopPropagation();
-          setCurrentBannerIndex((prev) => (prev + 1) % banners.length);
-        };
+          const handleBannerClick = () => {
+            if (didDrag.current) {
+              didDrag.current = false;
+              return;
+            }
+            if (currentBanner?.ctaLink) {
+              if (currentBanner.ctaLink.startsWith('http')) {
+                window.open(currentBanner.ctaLink, '_blank');
+              } else {
+                navigate(currentBanner.ctaLink);
+              }
+            } else {
+              navigate('/products');
+            }
+          };
 
-        return (
-          <div
-            onClick={handleBannerClick}
-            className="group relative w-full h-[calc(100vh-132px)] min-h-[500px] rounded-lg overflow-hidden shadow-xl border border-slate-200/80 bg-slate-900 cursor-pointer select-none transition-all duration-300 hover:shadow-2xl"
-          >
+          const handlePointerDown = (e: React.PointerEvent) => {
+            dragStartX.current = e.clientX;
+            didDrag.current = false;
+          };
+
+          const handlePointerUp = (e: React.PointerEvent) => {
+            if (dragStartX.current === null || banners.length <= 1) {
+              dragStartX.current = null;
+              return;
+            }
+            const deltaX = e.clientX - dragStartX.current;
+            dragStartX.current = null;
+            if (Math.abs(deltaX) > 40) {
+              didDrag.current = true;
+              if (deltaX < 0) {
+                setCurrentBannerIndex((prev) => (prev + 1) % banners.length);
+              } else {
+                setCurrentBannerIndex((prev) => (prev - 1 + banners.length) % banners.length);
+              }
+            }
+          };
+
+          return (
+            <div
+              onClick={handleBannerClick}
+              onPointerDown={handlePointerDown}
+              onPointerUp={handlePointerUp}
+              onPointerLeave={() => { dragStartX.current = null; }}
+              className="group relative w-full h-[320px] sm:h-[400px] lg:h-auto lg:flex-1 lg:min-h-0 rounded-lg overflow-hidden shadow-sm bg-slate-900 cursor-grab active:cursor-grabbing select-none touch-pan-y"
+            >
             {/* Banner Image */}
             {currentBanner?.imageUrl ? (
               <img
                 key={currentBanner._id || currentBannerIndex}
                 src={currentBanner.imageUrl}
                 alt={currentBanner.title || 'Promotional Banner'}
-                className="w-full h-full object-cover transition-all duration-700 group-hover:scale-[1.01]"
+                draggable={false}
+                className="w-full h-full object-cover pointer-events-none"
               />
             ) : (
               /* Fallback if banner image is missing */
@@ -273,7 +465,7 @@ export const StoreHomePage: React.FC = () => {
                 <span className="text-xs font-bold uppercase tracking-widest text-amber-300 mb-2">
                   Featured Promotion
                 </span>
-                <h2 className="text-3xl sm:text-4xl font-black max-w-xl">
+                <h2 className="header-font-size font-black max-w-xl">
                   {currentBanner?.title || 'Authentic Himalayan Craftsmanship'}
                 </h2>
                 <span className="mt-4 px-6 py-2.5 rounded-lg bg-white text-sky-700 font-bold text-xs uppercase tracking-wider shadow-md hover:bg-amber-400 hover:text-slate-900 transition-colors">
@@ -282,78 +474,119 @@ export const StoreHomePage: React.FC = () => {
               </div>
             )}
 
-            {/* Left / Right Floating Chevrons (Show on hover, styled like high-end sliders) */}
+            {/* Clean Bottom Pagination Indicators (No Background) */}
             {banners.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={handlePrev}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 z-20 w-12 h-12 rounded-lg bg-black/40 hover:bg-black/70 backdrop-blur-md text-white border border-white/20 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 hover:scale-110 active:scale-95 shadow-xl cursor-pointer"
-                  title="Previous banner"
-                >
-                  <LeftOutlined className="text-lg" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleNext}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 z-20 w-12 h-12 rounded-lg bg-black/40 hover:bg-black/70 backdrop-blur-md text-white border border-white/20 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 hover:scale-110 active:scale-95 shadow-xl cursor-pointer"
-                  title="Next banner"
-                >
-                  <RightOutlined className="text-lg" />
-                </button>
-
-                {/* Minimalist Bottom Pagination Indicators */}
-                <div
-                  className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1.5 rounded-lg bg-black/40 backdrop-blur-md border border-white/20"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {banners.map((b, idx) => (
-                    <button
-                      key={b._id || idx}
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setCurrentBannerIndex(idx);
-                      }}
-                      className={`h-2 rounded-lg transition-all cursor-pointer ${
-                        idx === currentBannerIndex
-                          ? 'w-7 bg-amber-400 shadow-md'
-                          : 'w-2 bg-white/60 hover:bg-white'
-                      }`}
-                      title={b.title || `Slide ${idx + 1}`}
-                    />
-                  ))}
-                </div>
-              </>
+              <div
+                className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2"
+                onClick={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                {banners.map((b, idx) => (
+                  <button
+                    key={b._id || idx}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setCurrentBannerIndex(idx);
+                    }}
+                    className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer drop-shadow ${
+                      idx === currentBannerIndex
+                        ? 'w-7 bg-[#f97316]'
+                        : 'w-2.5 bg-white/60 hover:bg-white'
+                    }`}
+                    title={b.title || `Slide ${idx + 1}`}
+                  />
+                ))}
+              </div>
             )}
           </div>
         );
       })()}
 
-      <div id="trending-sections" className="space-y-12">
-        {/* Daraz-Style Flash Sale Section */}
+      {/* Quick Categories Strip (Real Data, Orange & Blue Theme) */}
+      <section aria-label="Shop by Category" className="shrink-0 py-1">
+        {loading ? (
+          <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-7 py-1">
+            {Array.from({ length: 9 }).map((_, idx) => (
+              <div key={idx} className="flex flex-col items-center gap-1.5 shrink-0 w-20 animate-pulse">
+                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-slate-100" />
+                <div className="w-14 h-3 rounded bg-slate-100" />
+              </div>
+            ))}
+          </div>
+        ) : categories.length > 0 ? (
+          <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-7 py-1">
+            {categories.slice(0, 8).map((cat, idx) => {
+              const cId = (cat._id || cat.id || '') as string;
+              const isOrange = idx % 2 === 1;
+              return (
+                <button
+                  key={`quick-cat-${cId}`}
+                  type="button"
+                  onClick={() => navigate(`/products?category=${cId}`)}
+                  className="group flex flex-col items-center gap-1.5 shrink-0 w-20 sm:w-24 cursor-pointer focus:outline-none"
+                >
+                  <div
+                    className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center shadow-sm transition-colors duration-200 ${
+                      isOrange
+                        ? 'bg-orange-50/90 text-[#f97316] group-hover:bg-[#f97316] group-hover:text-white'
+                        : 'bg-sky-50/90 text-[#0284c7] group-hover:bg-[#0284c7] group-hover:text-white'
+                    }`}
+                  >
+                    {getCategoryIcon(cat.name)}
+                  </div>
+                  <span
+                    className={`text-font-size font-bold text-slate-700 text-center line-clamp-2 leading-tight w-full transition-colors ${
+                      isOrange ? 'group-hover:text-[#ea580c]' : 'group-hover:text-[#0284c7]'
+                    }`}
+                  >
+                    {cat.name}
+                  </span>
+                </button>
+              );
+            })}
+
+            {/* View All Categories */}
+            <button
+              type="button"
+              onClick={() => navigate('/categories')}
+              className="group flex flex-col items-center gap-1.5 shrink-0 w-20 sm:w-24 cursor-pointer focus:outline-none"
+            >
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center bg-slate-50 shadow-sm text-slate-700 transition-colors duration-200 group-hover:bg-[#0284c7] group-hover:text-white">
+                <LayoutGrid className="w-5 h-5 stroke-[2.25]" />
+              </div>
+              <span className="text-font-size font-bold text-slate-700 group-hover:text-[#0284c7] text-center line-clamp-2 leading-tight transition-colors">
+                View All
+              </span>
+            </button>
+          </div>
+        ) : null}
+      </section>
+      </div>
+
+      <div id="trending-sections" className="space-y-8">
+        {/* Flash Sale Section */}
         <section id="flash-sale-section" className="space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-slate-200">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             {/* Left: Title & Live Countdown Timer */}
             <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-              <div className="flex items-center gap-2 text-rose-600 font-black text-xl sm:text-2xl tracking-tight">
-                <ThunderboltFilled className="text-amber-500 text-2xl" />
+              <div className="flex items-center gap-2 text-slate-900 font-black header-font-size tracking-tight">
+                <ThunderboltFilled className="text-[#f97316] header-font-size" />
                 <span>Flash Sale</span>
               </div>
 
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+              <div className="flex items-center gap-1.5 text-font-size font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-lg">
                 <span className="text-slate-600">Ending in</span>
-                <div className="flex items-center gap-1 font-mono font-black text-white">
-                  <span className="bg-slate-900 px-1.5 py-0.5 rounded-lg text-xs min-w-[22px] text-center">
+                <div className="flex items-center gap-1 font-mono font-black">
+                  <span className="text-[#0284c7] text-xs min-w-[18px] text-center">
                     {String(flashTime.hours).padStart(2, '0')}
                   </span>
-                  <span className="text-slate-800 font-bold">:</span>
-                  <span className="bg-slate-900 px-1.5 py-0.5 rounded-lg text-xs min-w-[22px] text-center">
+                  <span className="text-slate-400 font-bold">:</span>
+                  <span className="text-[#0284c7] text-xs min-w-[18px] text-center">
                     {String(flashTime.minutes).padStart(2, '0')}
                   </span>
-                  <span className="text-slate-800 font-bold">:</span>
-                  <span className="bg-rose-600 px-1.5 py-0.5 rounded-lg text-xs min-w-[22px] text-center">
+                  <span className="text-slate-400 font-bold">:</span>
+                  <span className="text-[#f97316] text-xs min-w-[18px] text-center">
                     {String(flashTime.seconds).padStart(2, '0')}
                   </span>
                 </div>
@@ -366,7 +599,7 @@ export const StoreHomePage: React.FC = () => {
                 const el = document.getElementById('catalog-grid');
                 if (el) el.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="text-xs sm:text-sm font-extrabold text-[#0284c7] hover:text-sky-700 transition-colors flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
+              className="text-font-size font-extrabold text-[#0284c7] hover:text-[#0369a1] transition-colors flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
             >
               <span>SHOP MORE DEALS</span>
               <ArrowRightOutlined className="text-xs" />
@@ -375,13 +608,28 @@ export const StoreHomePage: React.FC = () => {
 
           {/* Flash Sale Cards Grid (6 Items) */}
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-            {flashSaleProducts.map((p) => {
+            {loading
+              ? Array.from({ length: 6 }).map((_, idx) => (
+                  <div
+                    key={`flash-skeleton-${idx}`}
+                    className="bg-white rounded-lg shadow-sm overflow-hidden animate-pulse flex flex-col justify-between"
+                  >
+                    <div className="aspect-square bg-slate-200" />
+                    <div className="p-3 space-y-2.5">
+                      <div className="h-3.5 w-4/5 rounded bg-slate-200" />
+                      <div className="h-4 w-1/2 rounded bg-slate-200" />
+                      <div className="h-1.5 w-full rounded bg-slate-200" />
+                      <div className="h-7 w-full rounded-lg bg-slate-200" />
+                    </div>
+                  </div>
+                ))
+              : flashSaleProducts.map((p) => {
               const pId = p._id || p.id;
               return (
                 <div
                   key={`flash-${pId}`}
                   onClick={() => navigate(`/product/${pId}`)}
-                  className="bg-white rounded-lg border border-slate-200/90 overflow-hidden hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col justify-between"
+                  className="bg-white rounded-lg shadow-sm overflow-hidden group cursor-pointer flex flex-col justify-between"
                 >
                   <div className="aspect-square bg-slate-100 overflow-hidden relative">
                     <img
@@ -390,25 +638,25 @@ export const StoreHomePage: React.FC = () => {
                         'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=400&q=80'
                       }
                       alt={p.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      className="w-full h-full object-cover"
                     />
                     {/* Discount Badge */}
-                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-rose-600 text-white text-[10px] font-black uppercase tracking-wider shadow-sm">
+                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-[#f97316] text-white text-[10px] font-black uppercase tracking-wider shadow-sm">
                       -{p.discountPercent}%
                     </div>
                   </div>
 
                   <div className="p-3 space-y-2 flex-1 flex flex-col justify-between">
                     <div>
-                      <h4 className="font-bold text-slate-900 text-xs group-hover:text-rose-600 transition-colors line-clamp-2 leading-snug">
+                      <h4 className="font-bold text-slate-900 text-font-size line-clamp-2 leading-snug">
                         {p.name}
                       </h4>
 
                       <div className="mt-1.5 flex items-baseline gap-1.5 flex-wrap">
-                        <span className="font-black text-rose-600 text-sm sm:text-base">
+                        <span className="font-black text-emerald-600 text-sm sm:text-base">
                           ${p.finalSalePrice.toFixed(2)}
                         </span>
-                        <span className="text-[10px] text-slate-400 line-through">
+                        <span className="text-[10px] text-orange-500 line-through">
                           ${p.price.toFixed(2)}
                         </span>
                       </div>
@@ -419,22 +667,38 @@ export const StoreHomePage: React.FC = () => {
                       <div>
                         <div className="flex items-center justify-between text-[9px] font-bold text-slate-500 mb-0.5">
                           <span>{p.itemsSold} Sold</span>
-                          <span className="text-rose-600">{p.itemsLeft} Left</span>
+                          <span className="text-[#ea580c]">{p.itemsLeft} Left</span>
                         </div>
                         <div className="w-full h-1.5 bg-slate-100 rounded-lg overflow-hidden">
                           <div
-                            className="h-full bg-gradient-to-r from-amber-500 to-rose-600 rounded-lg"
+                            className="h-full bg-gradient-to-r from-amber-400 to-amber-500 rounded-lg"
                             style={{ width: `${p.percentSold}%` }}
                           />
                         </div>
                       </div>
 
-                      <button
-                        onClick={(e) => handleAddToCart(p, e)}
-                        className="w-full py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white font-extrabold text-[11px] transition-colors cursor-pointer flex items-center justify-center gap-1 border border-rose-200"
-                      >
-                        <ShoppingOutlined /> Add
-                      </button>
+                      <div className="flex items-center justify-end gap-1.5 pt-1">
+                        <button
+                          type="button"
+                          onClick={(e) => toggleWishlist(p, e)}
+                          className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                            wishlist.has(pId as string)
+                              ? 'text-rose-500'
+                              : 'text-slate-600 hover:text-rose-500'
+                          }`}
+                          title="Save to Wishlist"
+                        >
+                          <Heart className={`w-4 h-4 ${wishlist.has(pId as string) ? 'fill-rose-500' : ''}`} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => handleAddToCart(p, e)}
+                          className="p-2 rounded-lg text-[#0284c7] hover:text-[#0369a1] transition-colors cursor-pointer"
+                          title="Add to Cart"
+                        >
+                          <ShoppingBag className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -442,120 +706,53 @@ export const StoreHomePage: React.FC = () => {
             })}
           </div>
         </section>
-        {/* Trending Categories Spotlight (Top 2-3 Departments) */}
+
+        {/* Section Header: Trending Category (After Flash Sale) */}
+        {trendingCategories.length > 0 && (
+          <div className="pt-2">
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+              Trending Category
+            </h2>
+          </div>
+        )}
+
+        {/* Curated Product Shelves for the Top Trending Categories */}
         {loading ? (
-          <section className="space-y-6 animate-pulse">
-            <div className="space-y-2">
-              <div className="w-40 h-6 rounded-lg bg-slate-200" />
-              <div className="w-72 h-8 rounded-lg bg-slate-200" />
-              <div className="w-96 h-4 rounded-lg bg-slate-200" />
+          <section className="space-y-4 pt-2 animate-pulse">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-slate-200" />
+                <div className="h-5 w-44 rounded bg-slate-200" />
+              </div>
+              <div className="h-4 w-16 rounded bg-slate-200" />
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="aspect-16/10 sm:aspect-4/3 rounded-lg bg-slate-200/80 p-6 flex flex-col justify-between">
-                  <div className="flex justify-between">
-                    <div className="w-24 h-6 rounded-lg bg-slate-300" />
-                    <div className="w-16 h-5 rounded-lg bg-slate-300" />
-                  </div>
-                  <div className="space-y-2">
-                    <div className="w-3/4 h-6 rounded-lg bg-slate-300" />
-                    <div className="w-full h-4 rounded-lg bg-slate-300" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5">
+              {Array.from({ length: 5 }).map((_, idx) => (
+                <div key={`shelf-skel-${idx}`} className="bg-white rounded-lg shadow-sm overflow-hidden">
+                  <div className="aspect-square bg-slate-200" />
+                  <div className="p-4 space-y-2.5">
+                    <div className="h-3.5 w-16 rounded bg-slate-200" />
+                    <div className="h-4 w-4/5 rounded bg-slate-200" />
+                    <div className="h-3 w-full rounded bg-slate-200" />
+                    <div className="pt-2 flex items-center justify-between">
+                      <div className="h-5 w-14 rounded bg-slate-200" />
+                      <div className="h-7 w-16 rounded-lg bg-slate-200" />
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
           </section>
-        ) : trendingCategories.length > 0 && (
-          <section className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-              <div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-50 border border-rose-200/80 text-rose-600 text-xs font-bold uppercase tracking-wider mb-2">
-                  <FireOutlined className="text-rose-500" />
-                  <span>Trending Collections</span>
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  Most Popular Departments
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                  Explore our highest-rated categories handpicked by verified shoppers.
-                </p>
-              </div>
-              <span className="text-xs font-semibold text-slate-400">
-                {trendingCategories.length} Trending Collections
-              </span>
-            </div>
-
-            {/* 3 Trending Category Feature Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {trendingCategories.map((cat, idx) => {
-                const cId = (cat._id || cat.id || '') as string;
-                const catImg =
-                  cat.image ||
-                  cat.topProducts[0]?.images?.[0] ||
-                  'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80';
-                const rankBadges = ['#1 Trending', '#2 Most Loved', '#3 Best Seller'];
-
-                return (
-                  <div
-                    key={`trending-card-${cId}`}
-                    onClick={() => {
-                      navigate(`/products?category=${cId}`);
-                    }}
-                    className="relative rounded-lg overflow-hidden aspect-16/10 sm:aspect-4/3 group cursor-pointer shadow-md hover:shadow-2xl transition-all duration-500 border border-slate-200/60"
-                  >
-                    <img
-                      src={catImg}
-                      alt={cat.name}
-                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/60 to-transparent transition-opacity duration-300 group-hover:from-slate-950" />
-
-                    <div className="absolute inset-0 p-6 flex flex-col justify-between text-white z-10">
-                      <div className="flex items-center justify-between">
-                        <span className="px-2.5 py-1 rounded-lg bg-white/20 backdrop-blur-md text-[11px] font-black uppercase tracking-wider text-amber-300 border border-white/20">
-                          {rankBadges[idx] || 'Trending'}
-                        </span>
-                        <span className="px-2.5 py-0.5 rounded-lg bg-black/40 text-[11px] font-semibold text-sky-200 backdrop-blur-sm">
-                          {cat.productCount} Items
-                        </span>
-                      </div>
-
-                      <div className="space-y-2">
-                        <h3 className="text-xl font-black text-white group-hover:text-amber-300 transition-colors">
-                          {cat.name}
-                        </h3>
-                        <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed">
-                          {cat.description || `Handcrafted premium products in ${cat.name}.`}
-                        </p>
-                        <div className="pt-2 flex items-center gap-1.5 text-xs font-bold text-amber-400 group-hover:translate-x-1 transition-transform">
-                          <span>Explore Department</span>
-                          <ArrowRightOutlined className="text-xs" />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        {/* Curated Product Shelves for the Top Trending Categories */}
-        {trendingCategories.map((cat) => {
+        ) : trendingCategories.map((cat) => {
           const cId = (cat._id || cat.id || '') as string;
           return (
             <section key={`shelf-${cId}`} className="space-y-4 pt-2">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-sky-50 text-[#0096C7] flex items-center justify-center font-bold text-sm shrink-0 border border-sky-100">
-                    <AppstoreOutlined />
+                  <div className="w-9 h-9 rounded-lg bg-sky-50 text-[#0284c7] flex items-center justify-center shrink-0">
+                    {getCategoryIcon(cat.name)}
                   </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-slate-900">{cat.name}</h3>
-                    <p className="text-xs text-slate-500">
-                      {cat.description || `Top verified selections in ${cat.name}`}
-                    </p>
-                  </div>
+                  <h3 className="header-font-size font-bold text-slate-900">{cat.name}</h3>
                 </div>
 
                 <button
@@ -564,26 +761,26 @@ export const StoreHomePage: React.FC = () => {
                   }}
                   className="text-xs font-bold text-[#0096C7] hover:text-sky-700 transition-colors flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
                 >
-                  <span>View All in {cat.name} ({cat.productCount})</span>
+                  <span>View All</span>
                   <ArrowRightOutlined className="text-[10px]" />
                 </button>
               </div>
 
-              {/* 4 Products in this Trending Category */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+              {/* 5 Products in this Trending Category */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5">
                 {cat.topProducts.map((p) => {
-                  const pId = p._id || p.id;
+                  const pId = (p._id || p.id || '') as string;
                   return (
                     <div
                       key={`top-${pId}`}
                       onClick={() => navigate(`/product/${pId}`)}
-                      className="bg-white rounded-lg border border-slate-200/80 overflow-hidden hover:shadow-lg transition-all group cursor-pointer flex flex-col justify-between"
+                      className="bg-white rounded-lg shadow-sm overflow-hidden group cursor-pointer flex flex-col justify-between"
                     >
                       <div className="aspect-square bg-slate-100 overflow-hidden relative">
                         <img
                           src={p.images?.[0] || 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=600&q=80'}
                           alt={p.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          className="w-full h-full object-cover"
                         />
                         {p.salePrice && (
                           <span className="absolute top-2.5 left-2.5 bg-rose-500 text-white text-[10px] font-black px-2 py-0.5 rounded-lg uppercase">
@@ -600,13 +797,8 @@ export const StoreHomePage: React.FC = () => {
                               <span>{(p.rating || 5.0).toFixed(1)}</span>
                               <span className="text-slate-400 text-[10px]">({p.numReviews || 0})</span>
                             </div>
-                            {p.brand && (
-                              <span className="text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-lg border border-sky-100 uppercase tracking-wider">
-                                {p.brand}
-                              </span>
-                            )}
                           </div>
-                          <h4 className="font-bold text-slate-900 text-sm group-hover:text-[#0284c7] transition-colors line-clamp-1">
+                          <h4 className="font-bold text-slate-900 text-sm line-clamp-1">
                             {p.name}
                           </h4>
                           <p className="text-xs text-slate-500 line-clamp-2 mt-1">
@@ -626,16 +818,28 @@ export const StoreHomePage: React.FC = () => {
                             )}
                           </div>
 
-                          <AppButton
-                            size="small"
-                            type="primary"
-                            icon={<PlusOutlined />}
-                            onClick={(e) => handleAddToCart(p, e)}
-                            className="rounded-lg"
-                            style={{ backgroundColor: '#0284c7' }}
-                          >
-                            Add
-                          </AppButton>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={(e) => toggleWishlist(p, e)}
+                              className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                                wishlist.has(pId)
+                                  ? 'text-rose-500'
+                                  : 'text-slate-600 hover:text-rose-500'
+                              }`}
+                              title="Save to Wishlist"
+                            >
+                              <Heart className={`w-4 h-4 ${wishlist.has(pId) ? 'fill-rose-500' : ''}`} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => handleAddToCart(p, e)}
+                              className="p-2 rounded-lg text-[#0284c7] hover:text-[#0369a1] transition-colors cursor-pointer"
+                              title="Add to Cart"
+                            >
+                              <ShoppingBag className="w-4 h-4" />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -646,29 +850,69 @@ export const StoreHomePage: React.FC = () => {
           );
         })}
 
-        {/* Full Catalog Direct Link Banner */}
-        <section className="mt-8 rounded-lg bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 border border-slate-800 p-8 sm:p-10 text-white flex flex-col sm:flex-row items-center justify-between gap-6 shadow-xl">
-          <div className="space-y-2 text-center sm:text-left">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-500/20 text-sky-300 text-xs font-bold uppercase tracking-wider border border-sky-400/30">
-              <AppstoreOutlined />
-              <span>Explore Complete Collection</span>
+        {/* Top Brands by Purchase Spotlight */}
+        {!loading && topBrands.length > 0 && (
+          <section aria-label="Top Brands by Purchase" className="space-y-4 pt-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-sky-50 text-[#0284c7] flex items-center justify-center shrink-0">
+                  <Award className="w-5 h-5 stroke-[2.25]" />
+                </div>
+                <h2 className="header-font-size font-black text-slate-900 tracking-tight">
+                  Top Brands
+                </h2>
+              </div>
             </div>
-            <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-              Looking for something specific?
-            </h3>
-            <p className="text-sky-200 text-xs sm:text-sm max-w-xl">
-              Browse our full catalog organized category-wise with instant search, price filters, and artisan collections.
-            </p>
-          </div>
 
-          <Link
-            to="/products"
-            className="px-7 py-3.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-105 active:scale-[0.98] text-slate-950 font-black text-sm uppercase tracking-wider transition-all shadow-lg shadow-amber-500/25 flex items-center gap-2.5 shrink-0"
-          >
-            <span>Browse All Categories</span>
-            <ArrowRightOutlined />
-          </Link>
-        </section>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {topBrands.map((brand, idx) => {
+              const cardThemes = [
+                'bg-emerald-50/80',
+                'bg-orange-50/90',
+                'bg-sky-50/90',
+              ];
+              const rankLabels = ['#1 Top Purchased Brand', '#2 Customer Favorite', '#3 Trending Brand'];
+
+              return (
+                <div
+                  key={`top-brand-${brand.name}`}
+                  onClick={() => navigate(`/products?q=${encodeURIComponent(brand.name)}`)}
+                  className={`h-28 sm:h-32 rounded-xl shadow-sm flex items-stretch justify-between overflow-hidden group cursor-pointer ${
+                    cardThemes[idx % cardThemes.length]
+                  }`}
+                >
+                  <div className="px-5 py-3.5 flex-1 min-w-0 flex flex-col justify-center space-y-1">
+                    <span className="block text-font-size font-semibold text-slate-600 truncate">
+                      {idx < 3 && brand.score > 0
+                        ? rankLabels[idx]
+                        : brand.productCount > 0
+                        ? `${brand.productCount} ${brand.productCount === 1 ? 'Product' : 'Products'}`
+                        : 'Featured Brand'}
+                    </span>
+                    <h3 className="header-font-size font-black text-slate-900 leading-tight line-clamp-1">
+                      {brand.name}
+                    </h3>
+                    <div className="pt-0.5 inline-flex items-center gap-1.5 text-font-size font-bold text-slate-900 group-hover:text-[#0284c7] transition-colors">
+                      <span>Shop Now</span>
+                      <ArrowRightOutlined className="text-xs" />
+                    </div>
+                  </div>
+
+                  {brand.image && (
+                    <div className="w-28 sm:w-32 h-full shrink-0">
+                      <img
+                        src={brand.image}
+                        alt={brand.name}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            </div>
+          </section>
+        )}
       </div>
 
       {/* Quick View Modal */}
@@ -703,7 +947,7 @@ export const StoreHomePage: React.FC = () => {
                   )}
                 </div>
 
-                <h2 className="text-xl font-bold text-slate-900">{quickViewProduct.name}</h2>
+                <h2 className="header-font-size font-bold text-slate-900">{quickViewProduct.name}</h2>
 
                 <div className="mt-2 text-2xl font-black text-slate-900">
                   ${quickViewProduct.salePrice ? quickViewProduct.salePrice.toFixed(2) : quickViewProduct.price.toFixed(2)}

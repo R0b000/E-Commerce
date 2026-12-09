@@ -6,6 +6,7 @@ import { ProductDetailPage } from '../components/store/ProductDetailPage';
 import { CategoryProductsPage } from '../components/store/CategoryProductsPage';
 import { CheckoutPage } from '../components/store/CheckoutPage';
 import { PaymentVerificationPage } from '../components/store/PaymentVerificationPage';
+import { AboutPage } from '../components/store/AboutPage';
 
 // Direct component imports from dedicated feature folders
 import { AuthorizedLayout } from '../components/admin/layout/AuthorizedLayout';
@@ -46,6 +47,7 @@ export const EcommerceRoutes: RouteConfig = {
         { path: 'product/:id', element: ProductDetailPage },
         { path: 'products/:id', element: ProductDetailPage },
         { path: 'checkout', element: CheckoutPage },
+        { path: 'about', element: AboutPage },
         { path: 'payment/verify/:gateway', element: PaymentVerificationPage },
         { path: 'payment/verify', element: PaymentVerificationPage },
         { path: 'payment/success', element: PaymentVerificationPage },

@@ -102,7 +102,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose })
           <div className="w-16 h-16 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto text-3xl">
             <CheckCircleOutlined />
           </div>
-          <h2 className="text-2xl font-bold text-slate-900">Order Placed Successfully!</h2>
+          <h2 className="header-font-size font-bold text-slate-900">Order Placed Successfully!</h2>
           <p className="text-slate-600 text-xs max-w-md mx-auto">
             Thank you for shopping with Himalaya Online Shop. Your order{' '}
             <span className="font-mono text-[#0096C7] font-bold">{orderComplete.orderNumber}</span>{' '}

@@ -30,7 +30,7 @@ import {
 } from 'shared-components';
 import { BrandItem, BrandManagementProps } from './BrandManagement.types';
 
-const INITIAL_POPULAR_BRANDS = [
+export const INITIAL_POPULAR_BRANDS = [
   {
     name: 'AeroPulse Audio',
     tag: 'AeroPulse Audio',
