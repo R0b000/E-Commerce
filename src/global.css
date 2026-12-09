@@ -33,23 +33,24 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-family: var(--font-sans);
-    font-size: 13px;
+    font-size: var(--text-font-size);
     font-weight: 600;
     line-height: 1.5;
   }
 
   table th {
-    font-size: 13px;
+    font-size: var(--text-font-size);
     font-weight: 600;
   }
 
   table td {
-    font-size: 13px;
+    font-size: var(--text-font-size);
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-sans);
     color: var(--text-main);
+    font-size: var(--header-font-size);
     font-weight: 700;
   }
 
@@ -57,6 +58,23 @@
     background-color: var(--color-accent);
     color: #ffffff;
   }
+}
+
+.header-font-size {
+  font-size: var(--header-font-size) !important;
+}
+
+.text-font-size {
+  font-size: var(--text-font-size) !important;
+}
+
+.search-transparent-drawer .ant-drawer-content,
+.search-transparent-drawer .ant-drawer-section,
+.search-transparent-drawer .ant-drawer-wrapper-body,
+.search-transparent-drawer .ant-drawer-body {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
 }
 
 /* Standard default scrollbar for Customer POV & Main Document */

@@ -34,25 +34,25 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto w-full px-4 py-3 rounded-2xl shadow-2xl border text-xs sm:text-sm font-semibold transition-all duration-300 transform flex items-center justify-between gap-3 animate-toast-slide-down ${
+            className={`pointer-events-auto w-full px-4 py-3 rounded-xl bg-white/95 backdrop-blur-md shadow-lg border text-xs sm:text-sm font-semibold transition-all duration-300 transform flex items-center justify-between gap-3 animate-toast-slide-down ${
               t.type === 'success'
-                ? 'bg-slate-900/95 backdrop-blur-md text-white border-emerald-500/40 shadow-[0_10px_30px_rgba(16,185,129,0.2)]'
+                ? 'border-emerald-200 text-slate-900'
                 : t.type === 'error'
-                ? 'bg-slate-900/95 backdrop-blur-md text-white border-rose-500/40 shadow-[0_10px_30px_rgba(244,63,94,0.2)]'
-                : 'bg-slate-900/95 backdrop-blur-md text-white border-sky-500/40 shadow-[0_10px_30px_rgba(2,132,199,0.2)]'
+                ? 'border-rose-200 text-slate-900'
+                : 'border-sky-200 text-slate-900'
             }`}
           >
             <div className="flex items-center gap-3 min-w-0">
               <div className="shrink-0">
-                {t.type === 'success' && <CheckCircle2 className="w-5 h-5 text-emerald-400" />}
-                {t.type === 'error' && <AlertCircle className="w-5 h-5 text-rose-400" />}
-                {t.type === 'info' && <Info className="w-5 h-5 text-sky-400" />}
+                {t.type === 'success' && <CheckCircle2 className="w-5 h-5 text-emerald-600" />}
+                {t.type === 'error' && <AlertCircle className="w-5 h-5 text-rose-600" />}
+                {t.type === 'info' && <Info className="w-5 h-5 text-[#0284c7]" />}
               </div>
-              <span className="text-slate-100 truncate">{t.message}</span>
+              <span className="text-slate-800 truncate">{t.message}</span>
             </div>
             <button
               onClick={() => setToasts((prev) => prev.filter((toast) => toast.id !== t.id))}
-              className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
+              className="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
               title="Dismiss"
             >
               <X className="w-4 h-4" />

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import {
   ShoppingOutlined,
@@ -10,8 +10,24 @@ import {
   CheckCircleOutlined,
   ThunderboltFilled,
 } from '@ant-design/icons';
-import { Truck, ShieldCheck, RotateCcw, Headphones } from 'lucide-react';
-import { Badge, Avatar, Modal, Tag, Spin, Popover } from 'antd';
+import {
+  Truck,
+  RotateCcw,
+  Headphones,
+  Mail,
+  Phone,
+  MapPin,
+  ArrowRight,
+  CheckCircle2,
+  Search,
+  Heart,
+  X,
+  Trash2,
+  Clock,
+  TrendingUp,
+  ShoppingBag,
+} from 'lucide-react';
+import { Badge, Avatar, Modal, Drawer, Tag, Spin, Popover } from 'antd';
 import { useCart } from '../../context/CartContext';
 import { CartDrawer } from './CartDrawer';
 import { useAuth } from 'auth-client/hooks/useAuth';
@@ -33,6 +49,96 @@ export const PublicLayout: React.FC = () => {
   const [isOrdersModalOpen, setIsOrdersModalOpen] = useState(false);
   const [customerOrders, setCustomerOrders] = useState<Order[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
+
+  // Navbar Search Drawer & Wishlist
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [navSearchQuery, setNavSearchQuery] = useState('');
+  const [recentSearches, setRecentSearches] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('ecommerce_recent_searches');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const popularSearches = [
+    'Singing Bowl',
+    'Trekking Poles',
+    'Smartwatch',
+    'Shilajit',
+    'Mechanical Keyboard',
+    'Sleeping Bag',
+  ];
+
+  const [isWishlistModalOpen, setIsWishlistModalOpen] = useState(false);
+  const [wishlistItems, setWishlistItems] = useState<
+    Array<{ _id: string; name: string; price: number; image?: string }>
+  >([]);
+
+  const syncWishlist = () => {
+    try {
+      const raw = localStorage.getItem('ecommerce_wishlist');
+      setWishlistItems(raw ? JSON.parse(raw) : []);
+    } catch {
+      setWishlistItems([]);
+    }
+  };
+
+  useEffect(() => {
+    syncWishlist();
+    window.addEventListener('wishlist-updated', syncWishlist);
+    window.addEventListener('storage', syncWishlist);
+    return () => {
+      window.removeEventListener('wishlist-updated', syncWishlist);
+      window.removeEventListener('storage', syncWishlist);
+    };
+  }, []);
+
+  const removeFromWishlist = (id: string) => {
+    const next = wishlistItems.filter((item) => item._id !== id);
+    setWishlistItems(next);
+    try {
+      localStorage.setItem('ecommerce_wishlist', JSON.stringify(next));
+      window.dispatchEvent(new Event('wishlist-updated'));
+    } catch {
+      // Ignore
+    }
+  };
+
+  const saveRecentSearch = (term: string) => {
+    const clean = term.trim();
+    if (!clean) return;
+    const next = [clean, ...recentSearches.filter((t) => t.toLowerCase() !== clean.toLowerCase())].slice(0, 6);
+    setRecentSearches(next);
+    try {
+      localStorage.setItem('ecommerce_recent_searches', JSON.stringify(next));
+    } catch {
+      // Ignore
+    }
+  };
+
+  const executeSearch = (term: string) => {
+    const q = term.trim();
+    if (q) saveRecentSearch(q);
+    navigate(q ? `/products?q=${encodeURIComponent(q)}` : '/products');
+    setIsSearchOpen(false);
+  };
+
+  const handleNavSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    executeSearch(navSearchQuery);
+  };
+
+  // Newsletter state
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
+
+  const handleNewsletterSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newsletterEmail.trim()) return;
+    setNewsletterSubscribed(true);
+    setNewsletterEmail('');
+  };
 
   const openMyOrders = async () => {
     setIsOrdersModalOpen(true);
@@ -59,7 +165,7 @@ export const PublicLayout: React.FC = () => {
 
       {/* Main Navbar (Height: 64px) */}
       <header className="h-16 sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs shrink-0">
-        <div className="w-full px-4 h-full flex items-center justify-between gap-4">
+        <div className="w-[98vw] max-w-[98vw] mx-auto px-2 sm:px-4 h-full flex items-center justify-between gap-4">
           {/* Brand */}
           <Link to="/" className="flex items-center gap-2.5 shrink-0 group">
             <img
@@ -79,25 +185,54 @@ export const PublicLayout: React.FC = () => {
             </Link>
             <Link
               to="/products"
-              className="px-3.5 py-1.5 rounded-lg text-xs font-black text-slate-800 hover:text-[#0096C7] hover:bg-sky-50/70 transition-colors flex items-center gap-1.5 border border-transparent hover:border-sky-200"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-black text-slate-800 hover:text-[#0096C7] hover:bg-sky-50/70 transition-colors flex items-center gap-1.5"
             >
               <AppstoreOutlined className="text-sky-600" />
               <span>Catalog & Categories</span>
             </Link>
+            <Link
+              to="/about"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-[#0096C7] hover:bg-slate-50 transition-colors"
+            >
+              About Us
+            </Link>
           </nav>
 
           {/* Right Actions */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Search Drawer Trigger */}
+            <button
+              type="button"
+              onClick={() => setIsSearchOpen(true)}
+              className="w-9 h-9 inline-flex items-center justify-center text-slate-700 hover:text-[#0096C7] rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+              title="Search Products"
+            >
+              <Search className="w-5 h-5" />
+            </button>
+
+            {/* Wishlist Trigger */}
+            <button
+              type="button"
+              onClick={() => setIsWishlistModalOpen(true)}
+              className="relative w-9 h-9 inline-flex items-center justify-center text-slate-700 hover:text-rose-500 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+              title="Wishlist"
+            >
+              <Badge count={wishlistItems.length} size="small" offset={[2, -2]} className="flex items-center justify-center">
+                <Heart className="w-5 h-5" />
+              </Badge>
+            </button>
+
             {isAuthenticated ? (
               <>
                 {/* Shopping Bag Trigger */}
                 <button
+                  type="button"
                   onClick={() => setIsCartOpen(true)}
-                  className="relative p-2.5 text-slate-700 hover:text-[#0096C7] rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="relative w-9 h-9 inline-flex items-center justify-center text-slate-700 hover:text-[#0096C7] rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
                   title="Shopping Cart"
                 >
-                  <Badge count={cartCount} size="small" offset={[2, -2]}>
-                    <ShoppingOutlined className="text-xl" />
+                  <Badge count={cartCount} size="small" offset={[2, -2]} className="flex items-center justify-center">
+                    <ShoppingBag className="w-5 h-5" />
                   </Badge>
                 </button>
 
@@ -109,10 +244,10 @@ export const PublicLayout: React.FC = () => {
                     <div className="w-56 p-1 space-y-2 select-none">
                       <div className="p-2 border-b border-slate-100 flex items-center gap-2.5">
                         <Avatar
+                          shape="circle"
                           style={{
                             backgroundColor: isSeller ? '#f97316' : '#0284c7',
                             color: '#fff',
-                            borderRadius: '0px',
                           }}
                           icon={<UserOutlined />}
                           size="middle"
@@ -169,14 +304,14 @@ export const PublicLayout: React.FC = () => {
                 >
                   <button
                     type="button"
-                    className="flex items-center justify-center p-0.5 rounded-lg hover:ring-2 hover:ring-[#0096C7]/30 transition-all cursor-pointer"
+                    className="flex items-center justify-center p-0.5 rounded-full hover:ring-2 hover:ring-[#0096C7]/30 transition-all cursor-pointer"
                     title={`Account: ${user?.firstName} (${user?.role}) • Session Expiry: ${formattedExpiry || '24h'}`}
                   >
                     <Avatar
+                      shape="circle"
                       style={{
                         backgroundColor: isSeller ? '#f97316' : '#0284c7',
                         color: '#fff',
-                        borderRadius: '0px',
                       }}
                       icon={<UserOutlined />}
                       size="default"
@@ -190,12 +325,13 @@ export const PublicLayout: React.FC = () => {
               <>
                 {/* Shopping Bag Trigger */}
                 <button
+                  type="button"
                   onClick={() => setIsCartOpen(true)}
-                  className="relative p-2.5 text-slate-700 hover:text-[#0096C7] rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="relative w-9 h-9 inline-flex items-center justify-center text-slate-700 hover:text-[#0096C7] rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
                   title="Shopping Cart"
                 >
-                  <Badge count={cartCount} size="small" offset={[2, -2]}>
-                    <ShoppingOutlined className="text-xl" />
+                  <Badge count={cartCount} size="small" offset={[2, -2]} className="flex items-center justify-center">
+                    <ShoppingBag className="w-5 h-5" />
                   </Badge>
                 </button>
 
@@ -213,6 +349,196 @@ export const PublicLayout: React.FC = () => {
 
       {/* Cart Drawer */}
       <CartDrawer />
+
+      {/* Search Drawer (Bottom-to-Top, Transparent Black) */}
+      <Drawer
+        open={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        placement="bottom"
+        height="90vh"
+        closable={false}
+        rootClassName="search-transparent-drawer"
+        styles={{
+          mask: { backgroundColor: 'rgba(15, 23, 42, 0.84)', backdropFilter: 'blur(8px)' },
+          wrapper: { boxShadow: 'none' },
+          content: { backgroundColor: 'transparent', boxShadow: 'none' },
+          body: { padding: '24px 16px', backgroundColor: 'transparent' },
+        }}
+      >
+        <div className="w-[98vw] max-w-3xl mx-auto space-y-6 pt-2">
+          {/* Top Header & Close */}
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-widest text-white">
+              Search Store
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsSearchOpen(false)}
+              className="p-2 rounded-full text-white hover:text-slate-300 transition-colors cursor-pointer"
+              title="Close"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Solid Search Input Row */}
+          <form onSubmit={handleNavSearchSubmit} className="flex items-center gap-2.5">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                autoFocus
+                value={navSearchQuery}
+                onChange={(e) => setNavSearchQuery(e.target.value)}
+                placeholder="Search products, brands, or categories..."
+                className="w-full pl-11 pr-10 py-3 rounded-xl bg-white text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0284c7]"
+              />
+              {navSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setNavSearchQuery('')}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  title="Clear"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+            <button
+              type="submit"
+              className="px-6 py-3 rounded-xl bg-[#0284c7] hover:bg-[#0096C7] text-white font-bold text-xs transition-colors cursor-pointer shrink-0"
+            >
+              Search
+            </button>
+          </form>
+
+          {/* Recent Searches (Transparent Pills, Solid Text) */}
+          {recentSearches.length > 0 && (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-white">
+                  <Clock className="w-3.5 h-3.5 text-[#38bdf8]" />
+                  <span>Recent Searches</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRecentSearches([]);
+                    try {
+                      localStorage.removeItem('ecommerce_recent_searches');
+                    } catch {
+                      // Ignore
+                    }
+                  }}
+                  className="text-[11px] font-semibold text-slate-300 hover:text-rose-400 cursor-pointer"
+                >
+                  Clear All
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                {recentSearches.map((term) => (
+                  <button
+                    key={`recent-${term}`}
+                    type="button"
+                    onClick={() => {
+                      setNavSearchQuery(term);
+                      executeSearch(term);
+                    }}
+                    className="inline-flex items-center gap-1.5 py-1 text-xs font-semibold text-white hover:text-[#38bdf8] transition-colors cursor-pointer"
+                  >
+                    <Clock className="w-3.5 h-3.5 text-slate-300" />
+                    <span>{term}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Popular Searches (Transparent, Solid Text) */}
+          <div className="space-y-2.5">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-white">
+              <TrendingUp className="w-3.5 h-3.5 text-[#f97316]" />
+              <span>Popular Searches</span>
+            </div>
+            <div className="flex flex-wrap gap-4">
+              {popularSearches.map((term) => (
+                <button
+                  key={`pop-${term}`}
+                  type="button"
+                  onClick={() => {
+                    setNavSearchQuery(term);
+                    executeSearch(term);
+                  }}
+                  className="inline-flex items-center gap-1.5 py-1 text-xs font-semibold text-white hover:text-[#f97316] transition-colors cursor-pointer"
+                >
+                  <span>{term}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </Drawer>
+
+      {/* Wishlist Modal */}
+      <Modal
+        open={isWishlistModalOpen}
+        onCancel={() => setIsWishlistModalOpen(false)}
+        footer={null}
+        title={
+          <div className="flex items-center gap-2 font-bold text-slate-900 text-base">
+            <Heart className="w-4 h-4 text-rose-500 fill-rose-500" />
+            <span>My Wishlist ({wishlistItems.length})</span>
+          </div>
+        }
+        width={520}
+      >
+        <div className="py-2">
+          {wishlistItems.length === 0 ? (
+            <div className="py-10 text-center text-slate-400">
+              <Heart className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+              <p className="text-sm font-medium text-slate-600">Your wishlist is empty</p>
+              <p className="text-xs text-slate-400 mt-1">
+                Tap the heart icon on any product to save it for later.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
+              {wishlistItems.map((item) => (
+                <div
+                  key={item._id}
+                  className="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-slate-50"
+                >
+                  <Link
+                    to={`/product/${item._id}`}
+                    onClick={() => setIsWishlistModalOpen(false)}
+                    className="flex items-center gap-3 min-w-0 flex-1"
+                  >
+                    <img
+                      src={item.image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=80'}
+                      alt={item.name}
+                      className="w-12 h-12 rounded-lg object-cover shrink-0 bg-white"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="font-bold text-slate-900 text-xs truncate">{item.name}</div>
+                      <div className="text-xs font-extrabold text-[#0284c7] mt-0.5">
+                        ${Number(item.price || 0).toFixed(2)}
+                      </div>
+                    </div>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => removeFromWishlist(item._id)}
+                    className="p-2 text-slate-400 hover:text-rose-500 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
+                    title="Remove from wishlist"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </Modal>
 
       {/* Customer Orders Modal */}
       <Modal
@@ -324,75 +650,179 @@ export const PublicLayout: React.FC = () => {
         <Outlet />
       </main>
 
-      {/* Features Bar */}
-      <div className="border-t border-b border-slate-200 bg-white py-8">
-        <div className="w-full px-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-lg bg-sky-50 border border-sky-100 flex items-center justify-center text-[#0096C7] shrink-0">
-              <Truck className="w-5 h-5 text-[#0096C7]" />
-            </div>
-            <div>
-              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Fast & Free Shipping</h4>
-              <p className="text-xs text-slate-500">On all qualifying orders over $150</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
-              <ShieldCheck className="w-5 h-5 text-emerald-600" />
-            </div>
-            <div>
-              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Secure Checkout</h4>
-              <p className="text-xs text-slate-500">256-bit SSL encrypted transactions</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
-              <RotateCcw className="w-5 h-5 text-indigo-600" />
-            </div>
-            <div>
-              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">30-Day Hassle Free Returns</h4>
-              <p className="text-xs text-slate-500">Full money-back satisfaction guarantee</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-lg bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 shrink-0">
-              <Headphones className="w-5 h-5 text-amber-600" />
-            </div>
-            <div>
-              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">24/7 Priority Support</h4>
-              <p className="text-xs text-slate-500">Dedicated assistance for all shoppers</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-10 text-slate-500 text-xs">
-        <div className="w-full px-4 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <img
-              src="/images/logo.png"
-              alt="Himalaya Online Shop"
-              className="h-7 w-auto max-w-[140px] object-contain"
-            />
-            <span className="text-slate-300">|</span>
-            <span>Enterprise E-Commerce Platform</span>
+      <footer className="bg-white text-slate-600 border-t border-slate-200 font-semibold">
+        <div className="w-[98vw] max-w-[98vw] mx-auto px-2 sm:px-4 py-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 pb-6 border-b border-slate-200">
+            {/* Brand & Contact */}
+            <div className="lg:col-span-4 space-y-4">
+              <Link to="/" className="inline-flex items-center">
+                <img
+                  src="/images/logo.png"
+                  alt="Himalaya Online Shop"
+                  className="h-14 w-auto max-w-[240px] object-contain"
+                />
+              </Link>
+              <p className="text-[12px] leading-relaxed text-slate-500 max-w-sm">
+                Your trusted destination for curated products, transparent pricing, and reliable nationwide delivery.
+              </p>
+              <div className="space-y-2 text-[12px] text-slate-500">
+                <div className="flex items-center gap-2.5">
+                  <Mail className="w-4 h-4 text-[#0096C7] shrink-0" />
+                  <span>support@himalayaonlineshop.com</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <Phone className="w-4 h-4 text-[#0096C7] shrink-0" />
+                  <span>+1 (800) 555-0199</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <MapPin className="w-4 h-4 text-[#0096C7] shrink-0" />
+                  <span>Fast Nationwide &amp; Express Delivery</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Shop Links */}
+            <div className="lg:col-span-2 space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+                Shop
+              </h3>
+              <ul className="space-y-2 text-[12px]">
+                <li>
+                  <Link to="/" className="text-slate-500 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
+                    Home
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/products" className="text-slate-500 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
+                    All Products
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/categories" className="text-slate-500 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
+                    Categories
+                  </Link>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setIsCartOpen(true)}
+                    className="text-slate-500 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    Shopping Cart
+                  </button>
+                </li>
+                <li>
+                  <Link to="/checkout" className="text-slate-500 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
+                    Checkout
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/about" className="text-slate-500 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
+                    About Us
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Account Links */}
+            <div className="lg:col-span-2 space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+                Account
+              </h3>
+              <ul className="space-y-2 text-[12px]">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => (isAuthenticated ? openMyOrders() : navigate('/login'))}
+                    className="text-slate-500 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    My Orders
+                  </button>
+                </li>
+                {!isAuthenticated ? (
+                  <>
+                    <li>
+                      <Link to="/login" className="text-slate-500 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
+                        Sign In
+                      </Link>
+                    </li>
+                    <li>
+                      <Link to="/register" className="text-slate-500 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
+                        Create Account
+                      </Link>
+                    </li>
+                  </>
+                ) : (
+                  (isSeller || isAdmin) && (
+                    <li>
+                      <Link to="/admin" className="text-slate-500 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
+                        {isSeller ? 'Seller Dashboard' : 'Admin Dashboard'}
+                      </Link>
+                    </li>
+                  )
+                )}
+              </ul>
+            </div>
+
+            {/* Newsletter & Trust */}
+            <div className="lg:col-span-4 space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+                Stay in the Loop
+              </h3>
+              <p className="text-[12px] text-slate-500 leading-relaxed">
+                Get updates on new arrivals, seasonal offers, and exclusive deals.
+              </p>
+
+              {newsletterSubscribed ? (
+                <div className="flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-700">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>Thanks for subscribing! We&apos;ll keep you updated.</span>
+                </div>
+              ) : (
+                <form onSubmit={handleNewsletterSubmit} className="flex items-center gap-2">
+                  <input
+                    type="email"
+                    required
+                    value={newsletterEmail}
+                    onChange={(e) => setNewsletterEmail(e.target.value)}
+                    placeholder="Enter your email"
+                    aria-label="Email address for newsletter"
+                    className="flex-1 min-w-0 rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#0096C7] focus:ring-1 focus:ring-[#0096C7] transition-colors"
+                  />
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#0096C7] hover:bg-[#007ea8] text-white font-semibold text-xs px-4 py-2 transition-colors shrink-0 cursor-pointer"
+                  >
+                    <span>Subscribe</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </form>
+              )}
+            </div>
           </div>
 
-          <div className="flex items-center gap-6">
-            <Link to="/login" className="hover:text-[#0096C7] transition-colors">
-              Sign In
-            </Link>
-            <Link to="/register" className="hover:text-[#0096C7] transition-colors">
-              Register Account
-            </Link>
-          </div>
-
-          <div>
-            &copy; {new Date().getFullYear()} Himalaya Online Shop. All rights reserved.
+          {/* Bottom Bar */}
+          <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
+            <p>
+              &copy; {new Date().getFullYear()} Himalaya Online Shop. All rights reserved.
+            </p>
+            <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
+              <span className="inline-flex items-center gap-1.5">
+                <Truck className="w-3.5 h-3.5 text-[#0096C7]" />
+                <span>Free Shipping over $150</span>
+              </span>
+              <span className="text-slate-300">&bull;</span>
+              <span className="inline-flex items-center gap-1.5">
+                <RotateCcw className="w-3.5 h-3.5 text-[#f97316]" />
+                <span>30-Day Returns</span>
+              </span>
+              <span className="text-slate-300">&bull;</span>
+              <span className="inline-flex items-center gap-1.5">
+                <Headphones className="w-3.5 h-3.5 text-[#0096C7]" />
+                <span>24/7 Support</span>
+              </span>
+            </div>
           </div>
         </div>
       </footer>
