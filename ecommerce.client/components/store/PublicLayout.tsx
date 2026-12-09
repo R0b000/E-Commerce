@@ -651,7 +651,7 @@ export const PublicLayout: React.FC = () => {
       </main>
 
       {/* Footer */}
-      <footer className="bg-white text-slate-600 border-t border-slate-200 font-semibold">
+      <footer className="mt-4 bg-white text-slate-600 border-t border-slate-200 font-semibold">
         <div className="w-[98vw] max-w-[98vw] mx-auto px-2 sm:px-4 py-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 pb-6 border-b border-slate-200">
             {/* Brand & Contact */}
