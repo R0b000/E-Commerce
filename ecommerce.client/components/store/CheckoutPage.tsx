@@ -9,7 +9,7 @@ import {
   TagOutlined,
   CloseCircleOutlined,
 } from '@ant-design/icons';
-import { Banknote, Lock, User, Mail, Phone, MapPin, ArrowLeft, Trash2 } from 'lucide-react';
+import { User, Mail, Phone, MapPin, ArrowLeft, Trash2 } from 'lucide-react';
 import { Radio, Spin, Tag, Divider, Breadcrumb } from 'antd';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
@@ -277,9 +277,9 @@ export const CheckoutPage: React.FC = () => {
   }
 
   return (
-    <div className="w-[98vw] max-w-[98vw] mx-auto py-3 px-2 sm:px-4 font-['Nunito_Sans','Poppins',sans-serif] space-y-3">
+    <div className="py-3 font-['Nunito_Sans','Poppins',sans-serif] space-y-3">
       {/* Top Breadcrumb Navigation & Action */}
-      <div className="flex items-center justify-between gap-4">
+      <div className="w-[97vw] max-w-[97vw] mx-auto px-2 sm:px-4 flex items-center justify-between gap-4">
         <Breadcrumb
           items={[
             {
@@ -311,7 +311,7 @@ export const CheckoutPage: React.FC = () => {
         </Link>
       </div>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} className="w-full lg:w-[80vw] max-w-7xl mx-auto px-2 sm:px-4">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           {/* Left Column: Review Items Table & Checkout Form (8 Columns) */}
           <div className="lg:col-span-8 space-y-3.5">
@@ -418,41 +418,6 @@ export const CheckoutPage: React.FC = () => {
                   </tbody>
                 </table>
               </div>
-
-              {/* Bottom Actions Bar: Coupon Input & Clear Cart */}
-              <div className="px-4 py-2.5 bg-slate-50/70 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2.5">
-                <div className="flex gap-2 w-full sm:w-auto">
-                  <input
-                    type="text"
-                    placeholder="Coupon Code"
-                    value={couponCode}
-                    onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleApplyCoupon();
-                      }
-                    }}
-                    className="flex-1 sm:w-44 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-xs font-semibold text-slate-900 placeholder:text-slate-400 uppercase"
-                  />
-                  <button
-                    type="button"
-                    disabled={validatingCoupon || !couponCode.trim()}
-                    onClick={handleApplyCoupon}
-                    className="px-4 py-2 rounded-lg bg-[#2d1b0e] hover:bg-black text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 shrink-0"
-                  >
-                    {validatingCoupon ? <Spin size="small" /> : 'Apply Coupon'}
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={clearCart}
-                  className="text-xs font-bold text-slate-500 hover:text-rose-600 underline transition-colors cursor-pointer self-end sm:self-auto"
-                >
-                  Clear Shopping Cart
-                </button>
-              </div>
             </div>
 
             {/* Unified Contact Information & Delivery Address (Single Seamless Borderless Card) */}
@@ -460,8 +425,8 @@ export const CheckoutPage: React.FC = () => {
               {/* Step 1: Contact Information */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="header-font-size font-black text-slate-900 flex items-center gap-2">
-                    <span className="text-[#0284c7] font-black">1.</span>
+                  <h3 className="header-font-size font-semibold text-slate-900 flex items-center gap-2">
+                    <span className="text-[#0284c7] font-semibold">1.</span>
                     <span>Contact Information</span>
                   </h3>
                   <span className="text-xs text-slate-400 font-bold">Order updates sent here</span>
@@ -479,9 +444,9 @@ export const CheckoutPage: React.FC = () => {
                         placeholder="e.g. Dorje Tenzing"
                         value={customer.name}
                         onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
+                        className="w-full h-9 pl-3 pr-8 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
                       />
-                      <User className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-2.5 pointer-events-none" />
+                      <User className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
                   </div>
 
@@ -496,9 +461,9 @@ export const CheckoutPage: React.FC = () => {
                         placeholder="you@example.com"
                         value={customer.email}
                         onChange={(e) => setCustomer({ ...customer, email: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
+                        className="w-full h-9 pl-3 pr-8 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
                       />
-                      <Mail className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-2.5 pointer-events-none" />
+                      <Mail className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
                   </div>
 
@@ -512,9 +477,9 @@ export const CheckoutPage: React.FC = () => {
                         placeholder="+977 984-1234567"
                         value={customer.phone}
                         onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
+                        className="w-full h-9 pl-3 pr-8 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
                       />
-                      <Phone className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-2.5 pointer-events-none" />
+                      <Phone className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
                   </div>
                 </div>
@@ -523,8 +488,8 @@ export const CheckoutPage: React.FC = () => {
               {/* Step 2: Shipping Destination */}
               <div className="space-y-3 pt-1">
                 <div className="flex items-center justify-between">
-                  <h3 className="header-font-size font-black text-slate-900 flex items-center gap-2">
-                    <span className="text-[#0284c7] font-black">2.</span>
+                  <h3 className="header-font-size font-semibold text-slate-900 flex items-center gap-2">
+                    <span className="text-[#0284c7] font-semibold">2.</span>
                     <span>Delivery Address</span>
                   </h3>
                   <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">
@@ -544,9 +509,9 @@ export const CheckoutPage: React.FC = () => {
                         placeholder="e.g. Thamel Marg, Ward 26"
                         value={shipping.street}
                         onChange={(e) => setShipping({ ...shipping, street: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
+                        className="w-full h-9 pl-3 pr-8 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
                       />
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-2.5 pointer-events-none" />
+                      <MapPin className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
                   </div>
 
@@ -560,7 +525,7 @@ export const CheckoutPage: React.FC = () => {
                       placeholder="e.g. Kathmandu"
                       value={shipping.city}
                       onChange={(e) => setShipping({ ...shipping, city: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
+                      className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
                     />
                   </div>
 
@@ -573,7 +538,7 @@ export const CheckoutPage: React.FC = () => {
                       placeholder="e.g. Bagmati Province"
                       value={shipping.state}
                       onChange={(e) => setShipping({ ...shipping, state: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
+                      className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
                     />
                   </div>
 
@@ -587,7 +552,7 @@ export const CheckoutPage: React.FC = () => {
                       placeholder="e.g. 44600"
                       value={shipping.zipCode}
                       onChange={(e) => setShipping({ ...shipping, zipCode: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
+                      className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-extrabold text-slate-900 placeholder:text-slate-500 placeholder:font-bold transition-all shadow-2xs"
                     />
                   </div>
                 </div>
@@ -597,89 +562,152 @@ export const CheckoutPage: React.FC = () => {
             {/* Step 3: Payment Method Options */}
             <div className="bg-white rounded-lg p-4 shadow-xs space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="header-font-size font-black text-slate-900 flex items-center gap-2">
-                  <span className="text-[#0284c7] font-black">3.</span>
+                <h3 className="header-font-size font-semibold text-slate-900 flex items-center gap-2">
+                  <span className="text-[#0284c7] font-semibold">3.</span>
                   <span>Payment Method</span>
                 </h3>
                 <span className="text-xs text-slate-500 font-bold">All transactions are encrypted</span>
               </div>
 
               {/* Payment Method Cards Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="flex flex-wrap gap-3">
                 {/* Card 1: Cash on Delivery */}
                 <div
                   onClick={() => setPaymentMethod('cash_on_delivery')}
-                  className={`p-3 rounded-lg border-2 cursor-pointer transition-all flex flex-col justify-between min-h-[84px] ${
+                  className={`relative w-32 h-32 p-2.5 rounded-xl cursor-pointer transition-all flex flex-col items-center justify-center text-center gap-1.5 ${
                     paymentMethod === 'cash_on_delivery'
-                      ? 'border-sky-600 bg-sky-50/50 shadow-xs ring-1 ring-sky-600/30'
-                      : 'border-slate-200 hover:border-slate-300 bg-white'
+                      ? 'bg-sky-50/60 border-2 border-sky-600'
+                      : 'bg-slate-50/80 hover:bg-slate-100 border-2 border-transparent'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
-                      <Banknote className="w-4 h-4 text-emerald-600" />
-                    </div>
-                    <Radio checked={paymentMethod === 'cash_on_delivery'} />
+                  <span
+                    className={`absolute top-2 right-2 w-4 h-4 rounded-full flex items-center justify-center text-[9px] transition-colors ${
+                      paymentMethod === 'cash_on_delivery'
+                        ? 'bg-sky-600 text-white'
+                        : 'text-transparent'
+                    }`}
+                  >
+                    <CheckOutlined />
+                  </span>
+                  <div className="w-10 h-10 flex items-center justify-center">
+                    <svg
+                      viewBox="0 0 48 48"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="w-9 h-9 drop-shadow-sm"
+                      aria-hidden="true"
+                    >
+                      {/* Back stacked banknote */}
+                      <rect x="6" y="10" width="32" height="20" rx="3" fill="#15803D" />
+                      <rect x="8.5" y="12.5" width="27" height="15" rx="1.5" stroke="#86EFAC" strokeWidth="1" strokeOpacity="0.6" />
+                      {/* Front banknote */}
+                      <rect x="4" y="15" width="34" height="21" rx="3" fill="#22C55E" stroke="#166534" strokeWidth="1.2" />
+                      <rect x="7" y="18" width="28" height="15" rx="1.5" fill="#DCFCE7" stroke="#16A34A" strokeWidth="1" />
+                      {/* Currency band */}
+                      <rect x="17" y="15" width="8" height="21" fill="#FDE047" fillOpacity="0.85" />
+                      <circle cx="21" cy="25.5" r="4.2" fill="#16A34A" />
+                      <text
+                        x="21"
+                        y="27.8"
+                        textAnchor="middle"
+                        fill="#FFFFFF"
+                        fontSize="7"
+                        fontWeight="800"
+                        fontFamily="sans-serif"
+                      >
+                        $
+                      </text>
+                      {/* Corner dots */}
+                      <circle cx="10.5" cy="21" r="1" fill="#16A34A" />
+                      <circle cx="31.5" cy="21" r="1" fill="#16A34A" />
+                      <circle cx="10.5" cy="30" r="1" fill="#16A34A" />
+                      {/* Overlapping gold coin */}
+                      <circle cx="36" cy="33" r="8" fill="#F59E0B" stroke="#B45309" strokeWidth="1.2" />
+                      <circle cx="36" cy="33" r="5.5" fill="#FBBF24" stroke="#D97706" strokeWidth="0.9" />
+                      <text
+                        x="36"
+                        y="35.6"
+                        textAnchor="middle"
+                        fill="#92400E"
+                        fontSize="7.5"
+                        fontWeight="800"
+                        fontFamily="sans-serif"
+                      >
+                        $
+                      </text>
+                    </svg>
                   </div>
                   <div>
-                    <div className="font-black text-slate-900 text-font-size">Cash on Delivery</div>
-                    <div className="text-[11px] text-slate-600 font-extrabold">Pay at your doorstep</div>
+                    <div className="font-black text-slate-900 text-xs leading-tight">Cash on Delivery</div>
+                    <div className="text-[10px] text-slate-500 font-bold leading-tight mt-0.5">Pay at doorstep</div>
                   </div>
                 </div>
 
                 {/* Card 2: Khalti Digital Wallet */}
                 <div
                   onClick={() => setPaymentMethod('khalti')}
-                  className={`p-3 rounded-lg border-2 cursor-pointer transition-all flex flex-col justify-between min-h-[84px] ${
+                  className={`relative w-32 h-32 p-2.5 rounded-xl cursor-pointer transition-all flex flex-col items-center justify-center text-center gap-1.5 ${
                     paymentMethod === 'khalti'
-                      ? 'border-[#5c2d91] bg-purple-50/50 shadow-xs ring-1 ring-[#5c2d91]/30'
-                      : 'border-slate-200 hover:border-purple-300 bg-white'
+                      ? 'bg-purple-50/60 border-2 border-[#5c2d91]'
+                      : 'bg-slate-50/80 hover:bg-slate-100 border-2 border-transparent'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="h-8 px-2 rounded-lg bg-purple-50/70 flex items-center justify-center border border-purple-100">
-                      <img
-                        src="/images/khalti-logo.png"
-                        alt="Khalti"
-                        className="h-5 w-auto object-contain"
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).src = 'https://dao578ztqooau.cloudfront.net/static/img/logo1.png';
-                        }}
-                      />
-                    </div>
-                    <Radio checked={paymentMethod === 'khalti'} />
+                  <span
+                    className={`absolute top-2 right-2 w-4 h-4 rounded-full flex items-center justify-center text-[9px] transition-colors ${
+                      paymentMethod === 'khalti'
+                        ? 'bg-[#5c2d91] text-white'
+                        : 'text-transparent'
+                    }`}
+                  >
+                    <CheckOutlined />
+                  </span>
+                  <div className="h-10 flex items-center justify-center">
+                    <img
+                      src="/images/khalti-logo.png"
+                      alt="Khalti"
+                      className="h-7 w-auto object-contain"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLImageElement).src = 'https://dao578ztqooau.cloudfront.net/static/img/logo1.png';
+                      }}
+                    />
                   </div>
                   <div>
-                    <div className="font-black text-[#5c2d91] text-font-size">Khalti Wallet</div>
-                    <div className="text-[11px] text-slate-600 font-extrabold">Instant digital pay</div>
+                    <div className="font-black text-[#5c2d91] text-xs leading-tight">Khalti Wallet</div>
+                    <div className="text-[10px] text-slate-500 font-bold leading-tight mt-0.5">Instant digital pay</div>
                   </div>
                 </div>
 
                 {/* Card 3: eSewa Mobile Wallet */}
                 <div
                   onClick={() => setPaymentMethod('esewa')}
-                  className={`p-3 rounded-lg border-2 cursor-pointer transition-all flex flex-col justify-between min-h-[84px] ${
+                  className={`relative w-32 h-32 p-2.5 rounded-xl cursor-pointer transition-all flex flex-col items-center justify-center text-center gap-1.5 ${
                     paymentMethod === 'esewa'
-                      ? 'border-[#60bb46] bg-emerald-50/50 shadow-xs ring-1 ring-[#60bb46]/30'
-                      : 'border-slate-200 hover:border-emerald-300 bg-white'
+                      ? 'bg-emerald-50/60 border-2 border-[#60bb46]'
+                      : 'bg-slate-50/80 hover:bg-slate-100 border-2 border-transparent'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="h-8 px-2 rounded-lg bg-emerald-50/70 flex items-center justify-center border border-emerald-100">
-                      <img
-                        src="/images/esewa-logo.png"
-                        alt="eSewa"
-                        className="h-4 w-auto object-contain"
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).src = 'https://cdn.esewa.com.np/ui/images/logos/esewa_logo.png';
-                        }}
-                      />
-                    </div>
-                    <Radio checked={paymentMethod === 'esewa'} />
+                  <span
+                    className={`absolute top-2 right-2 w-4 h-4 rounded-full flex items-center justify-center text-[9px] transition-colors ${
+                      paymentMethod === 'esewa'
+                        ? 'bg-[#60bb46] text-white'
+                        : 'text-transparent'
+                    }`}
+                  >
+                    <CheckOutlined />
+                  </span>
+                  <div className="h-10 px-2.5 rounded-lg bg-[#0f2942] flex items-center justify-center">
+                    <img
+                      src="/images/esewa-logo.png"
+                      alt="eSewa"
+                      className="h-6 w-auto object-contain"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLImageElement).src = 'https://cdn.esewa.com.np/ui/images/logos/esewa_logo.png';
+                      }}
+                    />
                   </div>
                   <div>
-                    <div className="font-black text-[#2d6f1a] text-font-size">eSewa FastPay</div>
-                    <div className="text-[11px] text-slate-600 font-extrabold">Mobile wallet & MPIN</div>
+                    <div className="font-black text-[#2d6f1a] text-xs leading-tight">eSewa FastPay</div>
+                    <div className="text-[10px] text-slate-500 font-bold leading-tight mt-0.5">Mobile wallet</div>
                   </div>
                 </div>
               </div>
@@ -699,7 +727,7 @@ export const CheckoutPage: React.FC = () => {
 
           {/* Right Column: Order Summary (Matching Reference Layout) */}
           <div className="lg:col-span-4 sticky top-20 space-y-3">
-            <div className="bg-slate-100/80 rounded-lg p-4 space-y-3">
+            <div className="bg-white border border-slate-200/80 shadow-sm rounded-lg p-4 space-y-3">
               <h3 className="header-font-size font-bold text-slate-900 pb-2 border-b border-slate-200/80">
                 Order Summary
               </h3>
@@ -734,7 +762,32 @@ export const CheckoutPage: React.FC = () => {
                   </div>
                 )}
 
-                <div className="pt-2 border-t border-slate-100 flex items-baseline justify-between text-sm">
+                {/* Coupon Code Input */}
+                <div className="pt-2 border-t border-slate-200/80 flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="Coupon Code"
+                    value={couponCode}
+                    onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleApplyCoupon();
+                      }
+                    }}
+                    className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-xs font-semibold text-slate-900 placeholder:text-slate-400 uppercase"
+                  />
+                  <button
+                    type="button"
+                    disabled={validatingCoupon || !couponCode.trim()}
+                    onClick={handleApplyCoupon}
+                    className="px-3 py-1.5 rounded-lg bg-[#2d1b0e] hover:bg-black text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                  >
+                    {validatingCoupon ? <Spin size="small" /> : 'Apply Coupon'}
+                  </button>
+                </div>
+
+                <div className="pt-2 border-t border-slate-200/80 flex items-baseline justify-between text-sm">
                   <span className="font-bold text-slate-900">Total</span>
                   <span className="text-lg font-black text-slate-950">
                     ${grandTotal.toFixed(2)}
@@ -766,18 +819,25 @@ export const CheckoutPage: React.FC = () => {
                     </span>
                   </>
                 ) : (
-                  <>
-                    <Lock className="w-4 h-4" />
-                    <span>
-                      {paymentMethod === 'khalti'
-                        ? `Pay with Khalti ($${grandTotal.toFixed(2)})`
-                        : paymentMethod === 'esewa'
-                        ? `Pay with eSewa ($${grandTotal.toFixed(2)})`
-                        : 'Proceed to Checkout'}
-                    </span>
-                  </>
+                  <span>
+                    {paymentMethod === 'khalti'
+                      ? `Pay with Khalti ($${grandTotal.toFixed(2)})`
+                      : paymentMethod === 'esewa'
+                      ? `Pay with eSewa ($${grandTotal.toFixed(2)})`
+                      : 'Proceed to Checkout'}
+                  </span>
                 )}
               </button>
+
+              <div className="pt-1 text-center">
+                <button
+                  type="button"
+                  onClick={clearCart}
+                  className="text-xs font-bold text-slate-500 hover:text-rose-600 underline transition-colors cursor-pointer"
+                >
+                  Clear Shopping Cart
+                </button>
+              </div>
             </div>
           </div>
         </div>
