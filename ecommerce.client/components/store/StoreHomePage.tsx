@@ -648,7 +648,7 @@ export const StoreHomePage: React.FC = () => {
 
                   <div className="p-3 space-y-2 flex-1 flex flex-col justify-between">
                     <div>
-                      <h4 className="font-bold text-slate-900 text-font-size line-clamp-2 leading-snug">
+                      <h4 className="font-medium text-slate-900 text-[13px] line-clamp-2 leading-snug">
                         {p.name}
                       </h4>
 
@@ -710,7 +710,7 @@ export const StoreHomePage: React.FC = () => {
         {/* Section Header: Trending Category (After Flash Sale) */}
         {trendingCategories.length > 0 && (
           <div className="pt-2">
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight">
               Trending Category
             </h2>
           </div>
@@ -798,7 +798,7 @@ export const StoreHomePage: React.FC = () => {
                               <span className="text-slate-400 text-[10px]">({p.numReviews || 0})</span>
                             </div>
                           </div>
-                          <h4 className="font-bold text-slate-900 text-sm line-clamp-1">
+                          <h4 className="font-medium text-slate-900 text-[13px] line-clamp-1">
                             {p.name}
                           </h4>
                           <p className="text-xs text-slate-500 line-clamp-2 mt-1">
@@ -858,7 +858,7 @@ export const StoreHomePage: React.FC = () => {
                 <div className="w-9 h-9 rounded-lg bg-sky-50 text-[#0284c7] flex items-center justify-center shrink-0">
                   <Award className="w-5 h-5 stroke-[2.25]" />
                 </div>
-                <h2 className="header-font-size font-black text-slate-900 tracking-tight">
+                <h2 className="header-font-size font-semibold text-slate-900 tracking-tight">
                   Top Brands
                 </h2>
               </div>
@@ -882,17 +882,17 @@ export const StoreHomePage: React.FC = () => {
                   }`}
                 >
                   <div className="px-5 py-3.5 flex-1 min-w-0 flex flex-col justify-center space-y-1">
-                    <span className="block text-font-size font-semibold text-slate-600 truncate">
+                    <span className="block text-font-size font-medium text-slate-600 truncate">
                       {idx < 3 && brand.score > 0
                         ? rankLabels[idx]
                         : brand.productCount > 0
                         ? `${brand.productCount} ${brand.productCount === 1 ? 'Product' : 'Products'}`
                         : 'Featured Brand'}
                     </span>
-                    <h3 className="header-font-size font-black text-slate-900 leading-tight line-clamp-1">
+                    <h3 className="header-font-size font-semibold text-slate-900 leading-tight line-clamp-1">
                       {brand.name}
                     </h3>
-                    <div className="pt-0.5 inline-flex items-center gap-1.5 text-font-size font-bold text-slate-900 group-hover:text-[#0284c7] transition-colors">
+                    <div className="pt-0.5 inline-flex items-center gap-1.5 text-font-size font-medium text-slate-900 group-hover:text-[#0284c7] transition-colors">
                       <span>Shop Now</span>
                       <ArrowRightOutlined className="text-xs" />
                     </div>

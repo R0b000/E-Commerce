@@ -179,20 +179,20 @@ export const PublicLayout: React.FC = () => {
           <nav className="hidden sm:flex items-center gap-2">
             <Link
               to="/"
-              className="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-[#0096C7] hover:bg-slate-50 transition-colors"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:text-[#0096C7] hover:bg-slate-50 transition-colors"
             >
               Home
             </Link>
             <Link
               to="/products"
-              className="px-3.5 py-1.5 rounded-lg text-xs font-black text-slate-800 hover:text-[#0096C7] hover:bg-sky-50/70 transition-colors flex items-center gap-1.5"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-800 hover:text-[#0096C7] hover:bg-sky-50/70 transition-colors flex items-center gap-1.5"
             >
               <AppstoreOutlined className="text-sky-600" />
               <span>Catalog & Categories</span>
             </Link>
             <Link
               to="/about"
-              className="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-[#0096C7] hover:bg-slate-50 transition-colors"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:text-[#0096C7] hover:bg-slate-50 transition-colors"
             >
               About Us
             </Link>
@@ -519,8 +519,8 @@ export const PublicLayout: React.FC = () => {
                       className="w-12 h-12 rounded-lg object-cover shrink-0 bg-white"
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="font-bold text-slate-900 text-xs truncate">{item.name}</div>
-                      <div className="text-xs font-extrabold text-[#0284c7] mt-0.5">
+                      <div className="font-medium text-slate-900 text-[13px] truncate">{item.name}</div>
+                      <div className="text-xs font-semibold text-[#0284c7] mt-0.5">
                         ${Number(item.price || 0).toFixed(2)}
                       </div>
                     </div>
@@ -651,7 +651,7 @@ export const PublicLayout: React.FC = () => {
       </main>
 
       {/* Footer */}
-      <footer className="mt-4 bg-white text-slate-600 border-t border-slate-200 font-semibold">
+      <footer className="mt-4 bg-white text-slate-700 border-t border-slate-200 font-normal font-['Inter','Poppins',system-ui,sans-serif] subpixel-antialiased [text-rendering:optimizeLegibility]">
         <div className="w-[98vw] max-w-[98vw] mx-auto px-2 sm:px-4 py-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 pb-6 border-b border-slate-200">
             {/* Brand & Contact */}
@@ -663,10 +663,10 @@ export const PublicLayout: React.FC = () => {
                   className="h-14 w-auto max-w-[240px] object-contain"
                 />
               </Link>
-              <p className="text-[12px] leading-relaxed text-slate-500 max-w-sm">
+              <p className="text-[12px] leading-relaxed text-slate-700 max-w-sm">
                 Your trusted destination for curated products, transparent pricing, and reliable nationwide delivery.
               </p>
-              <div className="space-y-2 text-[12px] text-slate-500">
+              <div className="space-y-2 text-[12px] text-slate-700">
                 <div className="flex items-center gap-2.5">
                   <Mail className="w-4 h-4 text-[#0096C7] shrink-0" />
                   <span>support@himalayaonlineshop.com</span>
@@ -684,22 +684,22 @@ export const PublicLayout: React.FC = () => {
 
             {/* Shop Links */}
             <div className="lg:col-span-2 space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-900">
                 Shop
               </h3>
               <ul className="space-y-2 text-[12px]">
                 <li>
-                  <Link to="/" className="text-slate-500 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
+                  <Link to="/" className="text-slate-700 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
                     Home
                   </Link>
                 </li>
                 <li>
-                  <Link to="/products" className="text-slate-500 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
+                  <Link to="/products" className="text-slate-700 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
                     All Products
                   </Link>
                 </li>
                 <li>
-                  <Link to="/categories" className="text-slate-500 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
+                  <Link to="/categories" className="text-slate-700 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
                     Categories
                   </Link>
                 </li>
@@ -707,18 +707,18 @@ export const PublicLayout: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsCartOpen(true)}
-                    className="text-slate-500 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="text-slate-700 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     Shopping Cart
                   </button>
                 </li>
                 <li>
-                  <Link to="/checkout" className="text-slate-500 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
+                  <Link to="/checkout" className="text-slate-700 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
                     Checkout
                   </Link>
                 </li>
                 <li>
-                  <Link to="/about" className="text-slate-500 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
+                  <Link to="/about" className="text-slate-700 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
                     About Us
                   </Link>
                 </li>
@@ -727,7 +727,7 @@ export const PublicLayout: React.FC = () => {
 
             {/* Account Links */}
             <div className="lg:col-span-2 space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-900">
                 Account
               </h3>
               <ul className="space-y-2 text-[12px]">
@@ -735,7 +735,7 @@ export const PublicLayout: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => (isAuthenticated ? openMyOrders() : navigate('/login'))}
-                    className="text-slate-500 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="text-slate-700 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     My Orders
                   </button>
@@ -743,12 +743,12 @@ export const PublicLayout: React.FC = () => {
                 {!isAuthenticated ? (
                   <>
                     <li>
-                      <Link to="/login" className="text-slate-500 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
+                      <Link to="/login" className="text-slate-700 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
                         Sign In
                       </Link>
                     </li>
                     <li>
-                      <Link to="/register" className="text-slate-500 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
+                      <Link to="/register" className="text-slate-700 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
                         Create Account
                       </Link>
                     </li>
@@ -756,7 +756,7 @@ export const PublicLayout: React.FC = () => {
                 ) : (
                   (isSeller || isAdmin) && (
                     <li>
-                      <Link to="/admin" className="text-slate-500 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
+                      <Link to="/admin" className="text-slate-700 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
                         {isSeller ? 'Seller Dashboard' : 'Admin Dashboard'}
                       </Link>
                     </li>
@@ -767,10 +767,10 @@ export const PublicLayout: React.FC = () => {
 
             {/* Newsletter & Trust */}
             <div className="lg:col-span-4 space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-900">
                 Stay in the Loop
               </h3>
-              <p className="text-[12px] text-slate-500 leading-relaxed">
+              <p className="text-[12px] text-slate-700 leading-relaxed">
                 Get updates on new arrivals, seasonal offers, and exclusive deals.
               </p>
 
@@ -788,7 +788,7 @@ export const PublicLayout: React.FC = () => {
                     onChange={(e) => setNewsletterEmail(e.target.value)}
                     placeholder="Enter your email"
                     aria-label="Email address for newsletter"
-                    className="flex-1 min-w-0 rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#0096C7] focus:ring-1 focus:ring-[#0096C7] transition-colors"
+                    className="flex-1 min-w-0 rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2 text-xs text-slate-900 placeholder:text-neutral-500 placeholder:font-normal focus:outline-none focus:bg-white focus:border-[#0096C7] focus:ring-1 focus:ring-[#0096C7] transition-colors"
                   />
                   <button
                     type="submit"
@@ -803,11 +803,11 @@ export const PublicLayout: React.FC = () => {
           </div>
 
           {/* Bottom Bar */}
-          <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
+          <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-600">
             <p>
               &copy; {new Date().getFullYear()} Himalaya Online Shop. All rights reserved.
             </p>
-            <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
+            <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-600">
               <span className="inline-flex items-center gap-1.5">
                 <Truck className="w-3.5 h-3.5 text-[#0096C7]" />
                 <span>Free Shipping over $150</span>

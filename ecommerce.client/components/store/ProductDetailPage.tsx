@@ -402,7 +402,7 @@ export const ProductDetailPage: React.FC = () => {
         <div className="lg:col-span-5 space-y-4">
           {/* Title Header with Wishlist & Share */}
           <div className="flex items-start justify-between gap-3">
-            <h1 className="header-font-size font-black text-slate-900 tracking-tight leading-snug">
+            <h1 className="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight leading-snug">
               {product.name}
             </h1>
 

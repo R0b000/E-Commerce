@@ -401,7 +401,7 @@ export const CategoryProductsPage: React.FC = () => {
               <AutoCompleteSelect
                 value={sortBy}
                 onChange={(val) => setSortBy(val || 'default')}
-                className="w-48"
+                className="w-[200px]"
                 theme="cyan"
                 placeholder="Sort by"
                 options={[
@@ -544,7 +544,7 @@ export const CategoryProductsPage: React.FC = () => {
                             <span className="text-slate-400 text-[10px]">({p.numReviews || 0})</span>
                           </div>
                         </div>
-                        <h4 className="font-bold text-slate-900 text-sm line-clamp-1">
+                        <h4 className="font-medium text-slate-900 text-[13px] line-clamp-1">
                           {p.name}
                         </h4>
                         <p className="text-xs text-slate-500 line-clamp-2 mt-1">
