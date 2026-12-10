@@ -215,6 +215,10 @@
 input[type="text"]:not(.input-sm):not(.input-lg):not(.ant-input-affix-wrapper input),
 input[type="password"]:not(.input-sm):not(.input-lg):not(.ant-input-affix-wrapper input),
 input[type="email"]:not(.input-sm):not(.input-lg):not(.ant-input-affix-wrapper input),
+input[type="tel"]:not(.input-sm):not(.input-lg):not(.ant-input-affix-wrapper input),
+input[type="number"]:not(.input-sm):not(.input-lg):not(.ant-input-affix-wrapper input),
+input[type="search"]:not(.input-sm):not(.input-lg):not(.ant-input-affix-wrapper input),
+input[type="url"]:not(.input-sm):not(.input-lg):not(.ant-input-affix-wrapper input),
 select:not(.select-sm):not(.select-lg) {
   height: var(--control-height) !important;
   min-height: var(--control-height) !important;
@@ -245,6 +249,10 @@ select.select-sm,
 .ant-input-affix-wrapper input[type="text"],
 .ant-input-affix-wrapper input[type="password"],
 .ant-input-affix-wrapper input[type="email"],
+.ant-input-affix-wrapper input[type="tel"],
+.ant-input-affix-wrapper input[type="number"],
+.ant-input-affix-wrapper input[type="search"],
+.ant-input-affix-wrapper input[type="url"],
 .ant-input-affix-wrapper > input {
   height: 100% !important;
   min-height: 0 !important;
