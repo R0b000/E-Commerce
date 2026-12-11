@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
 import type { RegisterFormProps } from './RegisterForm.types';
 import type { Role, VendorProfile } from '../../config/appConfig';
+import { useToast } from '../../../ecommerce.client/context/ToastContext';
 import {
   UserOutlined,
   ShopOutlined,
   FileTextOutlined,
-  WarningOutlined,
   CloseOutlined,
   SafetyCertificateOutlined,
   AuditOutlined,
@@ -26,8 +26,14 @@ export const RegisterForm = ({
   const [role, setRole] = useState<Role>(initialRole || 'customer');
   const [showPassword, setShowPassword] = useState(false);
   const [agreementAccepted, setAgreementAccepted] = useState(false);
-  const [agreementError, setAgreementError] = useState<string | null>(null);
   const [isAgreementModalOpen, setIsAgreementModalOpen] = useState(false);
+  const { showToast } = useToast();
+
+  useEffect(() => {
+    if (error) {
+      showToast(error, 'error');
+    }
+  }, [error, showToast]);
 
   useEffect(() => {
     if (initialRole) {
@@ -54,10 +60,9 @@ export const RegisterForm = ({
     e.preventDefault();
 
     if (!agreementAccepted) {
-      setAgreementError('Please read and accept the agreement terms to proceed with registration.');
+      showToast('Please read and accept the agreement terms to proceed with registration.', 'error');
       return;
     }
-    setAgreementError(null);
 
     let vendorProfile: VendorProfile | undefined = undefined;
     if (role === 'seller') {
@@ -89,50 +94,10 @@ export const RegisterForm = ({
   return (
     <>
       <form className="space-y-4 w-full" onSubmit={handleSubmit}>
-        {/* Role Selection (Only Customer and Seller / Vendor) */}
-        <div className="space-y-1.5">
-          <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
-            Select Registration Role
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setRole('customer');
-                setAgreementAccepted(false);
-              }}
-              className={`p-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                role === 'customer'
-                  ? 'bg-blue-50 border-blue-500 text-blue-900 ring-2 ring-blue-500/20 shadow-sm'
-                  : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              <UserOutlined className="text-sm text-blue-600" />
-              <span>Customer</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setRole('seller');
-                setAgreementAccepted(false);
-              }}
-              className={`p-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                role === 'seller'
-                  ? 'bg-orange-50 border-orange-500 text-orange-950 ring-2 ring-orange-500/20 shadow-sm font-bold'
-                  : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              <ShopOutlined className="text-sm text-orange-600" />
-              <span>Seller / Vendor</span>
-            </button>
-          </div>
-        </div>
-
         {/* First & Last Name */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1">
-            <label htmlFor="firstName" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+            <label htmlFor="firstName" className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider">
               First Name
             </label>
             <input
@@ -142,13 +107,13 @@ export const RegisterForm = ({
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
               disabled={isLoading}
-              className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50/50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-400 transition-all text-sm disabled:opacity-60"
+              className="w-full px-3.5 py-2 border border-slate-200 rounded-xl bg-slate-50/50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-400 transition-all text-xs disabled:opacity-60"
               required
             />
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="lastName" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+            <label htmlFor="lastName" className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider">
               Last Name
             </label>
             <input
@@ -158,7 +123,7 @@ export const RegisterForm = ({
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
               disabled={isLoading}
-              className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50/50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-400 transition-all text-sm disabled:opacity-60"
+              className="w-full px-3.5 py-2 border border-slate-200 rounded-xl bg-slate-50/50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-400 transition-all text-xs disabled:opacity-60"
               required
             />
           </div>
@@ -166,7 +131,7 @@ export const RegisterForm = ({
 
         {/* Email Input */}
         <div className="space-y-1">
-          <label htmlFor="email" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+          <label htmlFor="email" className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider">
             Email Address
           </label>
           <input
@@ -176,14 +141,14 @@ export const RegisterForm = ({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             disabled={isLoading}
-            className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50/50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-400 transition-all text-sm disabled:opacity-60"
+            className="w-full px-3.5 py-2 border border-slate-200 rounded-xl bg-slate-50/50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-400 transition-all text-xs disabled:opacity-60"
             required
           />
         </div>
 
         {/* Password Input */}
         <div className="space-y-1">
-          <label htmlFor="password" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+          <label htmlFor="password" className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider">
             Password
           </label>
           <div className="relative">
@@ -194,7 +159,7 @@ export const RegisterForm = ({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               disabled={isLoading}
-              className="w-full px-3.5 pr-10 py-2.5 border border-slate-200 rounded-xl bg-slate-50/50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-400 transition-all text-sm disabled:opacity-60"
+              className="w-full px-3.5 pr-10 py-2 border border-slate-200 rounded-xl bg-slate-50/50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-400 transition-all text-xs disabled:opacity-60"
               required
             />
             <button
@@ -370,7 +335,6 @@ export const RegisterForm = ({
               checked={agreementAccepted}
               onChange={(e) => {
                 setAgreementAccepted(e.target.checked);
-                if (e.target.checked) setAgreementError(null);
               }}
               className="mt-1 h-4 w-4 rounded border-slate-300 text-orange-600 focus:outline-none cursor-pointer shrink-0"
             />
@@ -397,51 +361,22 @@ export const RegisterForm = ({
                   >
                     Customer Terms of Service & Privacy Notice
                   </button>
-                  , Buyer Protection Guarantee, and Return Guidelines.
+                  .
                 </>
               )}
             </label>
           </div>
-
-          <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-200/60">
-            <span>Agreement Version: 1.0 (Nov 2026)</span>
-            <button
-              type="button"
-              onClick={() => setIsAgreementModalOpen(true)}
-              className="text-slate-600 hover:text-slate-900 font-medium cursor-pointer inline-flex items-center gap-1"
-            >
-              <FileTextOutlined /> Review Legal Terms
-            </button>
-          </div>
         </div>
-
-        {/* Agreement Error Message */}
-        {agreementError && (
-          <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs flex items-center gap-2">
-            <WarningOutlined className="text-amber-600 text-sm shrink-0" />
-            <span className="font-medium">{agreementError}</span>
-          </div>
-        )}
-
-        {/* Error Message */}
-        {error && (
-          <div className="p-3 bg-red-50 border border-red-100 rounded-xl flex items-start gap-2.5 text-red-600 text-sm">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 shrink-0 mt-0.5">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
-            </svg>
-            <span className="font-medium">{error}</span>
-          </div>
-        )}
 
         {/* Submit Button */}
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full bg-slate-900 text-white font-semibold py-3 px-4 rounded-xl hover:bg-slate-800 focus:outline-none disabled:opacity-50 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-slate-900/10 hover:shadow-lg mt-2"
+          className="w-full bg-slate-900 text-white font-semibold py-2.5 px-4 rounded-xl hover:bg-slate-800 focus:outline-none disabled:opacity-50 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-slate-900/10 hover:shadow-lg mt-2 text-xs"
         >
           {isLoading ? (
             <>
-              <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
               </svg>
@@ -455,7 +390,7 @@ export const RegisterForm = ({
         {/* Sign In link */}
         {onLoginClick && (
           <div className="text-center mt-3">
-            <p className="text-sm text-slate-500">
+            <p className="text-xs text-slate-500">
               Already have an account?{' '}
               <button
                 type="button"
@@ -474,21 +409,16 @@ export const RegisterForm = ({
          ========================================================================= */}
       {isAgreementModalOpen && (
         <div className="fixed inset-0 z-50 flex items-start justify-center p-4 bg-slate-900/60 backdrop-blur-xs transition-opacity duration-300">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl mt-10 overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl mt-10 overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
             <div className="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="p-2 bg-orange-100 text-orange-600 rounded-xl text-lg flex items-center justify-center">
-                  <SafetyCertificateOutlined />
-                </span>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">
-                    {isSeller
-                      ? 'Himalaya Online Shop — Vendor Marketplace Agreement'
-                      : 'Himalaya Online Shop — Customer Terms of Service'}
-                  </h3>
-                  <p className="text-[11px] text-slate-500">Effective Date: November 15, 2026 · Version 1.0</p>
-                </div>
+              <div>
+                <h3 className="text-xs font-semibold text-slate-900">
+                  {isSeller
+                    ? 'Himalaya Online Shop — Vendor Marketplace Agreement'
+                    : 'Himalaya Online Shop — Customer Terms of Service'}
+                </h3>
+                <p className="text-[11px] text-slate-500">Effective Date: November 15, 2026 · Version 1.0</p>
               </div>
               <button
                 onClick={() => setIsAgreementModalOpen(false)}
@@ -499,61 +429,61 @@ export const RegisterForm = ({
             </div>
 
             {/* Modal Content */}
-            <div className="p-6 overflow-y-auto space-y-4 text-xs text-slate-600 leading-relaxed font-sans">
+            <div className="p-6 overflow-y-auto space-y-3.5 text-xs text-slate-600 leading-relaxed font-sans">
               {isSeller ? (
                 <>
-                  <div className="p-3 bg-orange-50 border border-orange-200 rounded-xl text-orange-950 font-medium flex items-start gap-2">
+                  <div className="p-3 bg-orange-50 border border-orange-200 rounded-xl text-orange-950 font-normal flex items-start gap-2">
                     <AuditOutlined className="text-orange-600 mt-0.5 shrink-0" />
                     <div>
-                      <strong>Vendor Obligations:</strong> As an authorized merchant on the Himalaya Online Shop, you represent that all goods offered are authentic, legally sourced, and accurately described with verifiable origin.
+                      <span className="font-semibold">Vendor Obligations:</span> As an authorized merchant on the Himalaya Online Shop, you represent that all goods offered are authentic, legally sourced, and accurately described with verifiable origin.
                     </div>
                   </div>
 
-                  <h4 className="font-bold text-slate-800 text-sm">1. Store Registration & Approval</h4>
+                  <h4 className="font-semibold text-slate-800 text-xs">1. Store Registration & Approval</h4>
                   <p>
                     Vendors must provide valid tax documentation (PAN/VAT), government identity, and accurate physical location. The platform reserves the right to verify premises and inventory records prior to releasing order payouts.
                   </p>
 
-                  <h4 className="font-bold text-slate-800 text-sm">2. Commission & Settlement Terms</h4>
+                  <h4 className="font-semibold text-slate-800 text-xs">2. Commission & Settlement Terms</h4>
                   <p>
                     Himalaya Online Shop charges an 8% platform facilitation commission on delivered orders. Payouts are reconciled and disbursed bi-weekly directly to the registered vendor bank account following the expiration of the 7-day buyer return window.
                   </p>
 
-                  <h4 className="font-bold text-slate-800 text-sm">3. Order Fulfillment & Shipping SLAs</h4>
+                  <h4 className="font-semibold text-slate-800 text-xs">3. Order Fulfillment & Shipping SLAs</h4>
                   <p>
                     Merchants must confirm order dispatch within 48 hours of purchase. In the event of stock unavailability, merchants must update inventory statuses promptly to avoid order cancellations and penalties.
                   </p>
 
-                  <h4 className="font-bold text-slate-800 text-sm">4. Customer Disputes & Refunds</h4>
+                  <h4 className="font-semibold text-slate-800 text-xs">4. Customer Disputes & Refunds</h4>
                   <p>
                     In the event of defective or counterfeit claims, the vendor bears full liability for return shipping costs and complete buyer refunds. Persistent non-compliance will lead to vendor store termination.
                   </p>
                 </>
               ) : (
                 <>
-                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-blue-950 font-medium flex items-start gap-2">
+                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-blue-950 font-normal flex items-start gap-2">
                     <SafetyCertificateOutlined className="text-blue-600 mt-0.5 shrink-0" />
                     <div>
-                      <strong>Customer Guarantee:</strong> Himalaya Online Shop guarantees genuine Himalayan products, secure escrow payments, and comprehensive buyer protection across Nepal and worldwide delivery.
+                      <span className="font-semibold">Customer Guarantee:</span> Himalaya Online Shop guarantees genuine Himalayan products, secure escrow payments, and comprehensive buyer protection across Nepal and worldwide delivery.
                     </div>
                   </div>
 
-                  <h4 className="font-bold text-slate-800 text-sm">1. User Accounts & Security</h4>
+                  <h4 className="font-semibold text-slate-800 text-xs">1. User Accounts & Security</h4>
                   <p>
                     Customers are responsible for maintaining confidentiality of credentials, including password and registered FIDO2 passkeys. You agree to notify us immediately of any unauthorized account access.
                   </p>
 
-                  <h4 className="font-bold text-slate-800 text-sm">2. Payments & Order Pricing</h4>
+                  <h4 className="font-semibold text-slate-800 text-xs">2. Payments & Order Pricing</h4>
                   <p>
                     All prices are inclusive of applicable sales taxes unless specified otherwise. We support Credit/Debit Cards, Cash on Delivery, and Escrow digital wallets.
                   </p>
 
-                  <h4 className="font-bold text-slate-800 text-sm">3. Returns & Refunds</h4>
+                  <h4 className="font-semibold text-slate-800 text-xs">3. Returns & Refunds</h4>
                   <p>
                     Unused, original-packaging items are eligible for returns within 7 calendar days from delivery. Full refunds are processed within 3-5 business days upon item inspection.
                   </p>
 
-                  <h4 className="font-bold text-slate-800 text-sm">4. Privacy & Data Protection</h4>
+                  <h4 className="font-semibold text-slate-800 text-xs">4. Privacy & Data Protection</h4>
                   <p>
                     Personal data, delivery addresses, and payment tokens are protected using industry-standard TLS encryption and never sold to third-party advertisers.
                   </p>
@@ -570,10 +500,9 @@ export const RegisterForm = ({
                 type="button"
                 onClick={() => {
                   setAgreementAccepted(true);
-                  setAgreementError(null);
                   setIsAgreementModalOpen(false);
                 }}
-                className="bg-slate-900 text-white font-semibold text-xs px-4 py-2 rounded-xl hover:bg-slate-800 transition-colors cursor-pointer"
+                className="bg-slate-900 text-white font-medium text-xs px-4 py-2 rounded-xl hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 I Understand & Accept
               </button>

@@ -1,20 +1,75 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { authAPIService } from '../../services/AuthAPIService';
 import { LoginForm } from './LoginForm';
 import { useNavigate, Link } from 'react-router-dom';
-import { ArrowLeftOutlined } from '@ant-design/icons';
 
 export const LoginPage = () => {
-  const { login, googleLogin, fido2Login, isAuthenticated, user } = useAuth();
+  const { login, loginWithToken, fido2Login, refreshUser, isAuthenticated, user } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
+  const [needsNameSetup, setNeedsNameSetup] = useState(false);
+  const [username, setUsername] = useState('');
+  const [savingName, setSavingName] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (isAuthenticated) {
+    const params = new URLSearchParams(window.location.search);
+    const googleToken = params.get('google_token');
+    const oauthError = params.get('oauth_error');
+    const needsName = params.get('needs_name') === '1';
+
+    if (googleToken) {
+      window.history.replaceState({}, '', '/login');
+      if (needsName) {
+        setNeedsNameSetup(true);
+      }
+      loginWithToken(googleToken);
+      return;
+    }
+
+    if (oauthError) {
+      window.history.replaceState({}, '', '/login');
+      setError(oauthError);
+    }
+  }, [loginWithToken]);
+
+  useEffect(() => {
+    if (needsNameSetup && user) {
+      setUsername((prev) => prev || (user as any).username || '');
+    }
+  }, [needsNameSetup, user]);
+
+  useEffect(() => {
+    if (isAuthenticated && !needsNameSetup) {
       navigate('/admin');
     }
-  }, [isAuthenticated, user, navigate]);
+  }, [isAuthenticated, needsNameSetup, user, navigate]);
+
+  const handleSaveName = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!username.trim()) {
+      setError('Please enter a username.');
+      return;
+    }
+    setSavingName(true);
+    setError(null);
+    try {
+      const res = await authAPIService.updateUserProfile({
+        username: username.trim(),
+      });
+      if (!res.success) {
+        throw new Error(res.messages?.[0] || 'Failed to save your username');
+      }
+      await refreshUser();
+      setNeedsNameSetup(false);
+      navigate('/');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update profile');
+    } finally {
+      setSavingName(false);
+    }
+  };
 
   const handleSubmit = async (credentials: { email: string; password: string }) => {
     setIsPending(true);
@@ -28,21 +83,12 @@ export const LoginPage = () => {
     }
   };
 
-  const handleGoogleLogin = async () => {
+  const handleGoogleLogin = () => {
     setIsPending(true);
     setError(null);
-    try {
-      await googleLogin({
-        email: 'admin@himalayashop.com',
-        firstName: 'Google',
-        lastName: 'Admin',
-        googleId: 'google_oauth_' + Date.now(),
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Google sign-in failed');
-    } finally {
-      setIsPending(false);
-    }
+    const defaultBaseUrl = import.meta.env.PROD ? '/api' : 'http://localhost:5001/api';
+    const apiBase = import.meta.env.VITE_API_URL || defaultBaseUrl;
+    window.location.href = `${apiBase}/auth/google/login`;
   };
 
   const handleFido2Login = async (email?: string) => {
@@ -59,7 +105,7 @@ export const LoginPage = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4 md:p-6 select-none font-sans">
-      <div className="w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[550px]">
+      <div className="w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[580px] md:h-[580px]">
         {/* Left Side: Brand & Visuals */}
         <div className="hidden md:flex md:col-span-5 bg-gradient-to-br from-orange-50 via-slate-50 to-orange-100/50 p-8 flex-col justify-between border-r border-slate-100 relative overflow-hidden">
           {/* Subtle decorative elements */}
@@ -85,10 +131,10 @@ export const LoginPage = () => {
                 <span className="font-bold text-xl text-slate-800 tracking-wider">HIMALAYA</span>
               </div>
             </Link>
-            
-            <div className="space-y-2 max-w-[240px]">
-              <h3 className="text-slate-800 font-semibold text-base tracking-tight">Portal Management</h3>
-              <p className="text-slate-500 text-xs leading-relaxed">
+
+            <div className="space-y-1.5 max-w-[240px]">
+              <h3 className="text-slate-800 font-semibold text-sm tracking-tight">Portal Management</h3>
+              <p className="text-slate-500 text-[11px] leading-relaxed">
                 Manage your e-commerce shop, view dashboard statistics, and handle customer communication efficiently.
               </p>
             </div>
@@ -101,7 +147,7 @@ export const LoginPage = () => {
         </div>
 
         {/* Right Side: Login Form */}
-        <div className="col-span-1 md:col-span-7 flex flex-col justify-center p-8 md:p-12 bg-white relative">
+        <div className="col-span-1 md:col-span-7 flex flex-col justify-center p-8 md:px-14 md:py-12 bg-white relative">
           {/* Logo visible only on mobile */}
           <div className="flex justify-center mb-6 md:hidden">
             <Link to="/" title="Navigate to Storefront Home">
@@ -113,34 +159,62 @@ export const LoginPage = () => {
             </Link>
           </div>
 
-          <div className="w-full max-w-md mx-auto space-y-6">
-            {/* Quick Navigation to Storefront */}
-            <div>
-              <Link
-                to="/"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#0096C7] transition-colors group cursor-pointer"
-                title="Return to Himalaya Storefront"
-              >
-                <ArrowLeftOutlined className="text-xs group-hover:-translate-x-1 transition-transform" />
-                <span>Back to Storefront</span>
-              </Link>
-            </div>
+          <div className="w-full max-w-sm mx-auto space-y-5">
+            {needsNameSetup ? (
+              <>
+                <div className="text-center space-y-1">
+                  <h2 className="text-lg font-bold text-slate-900 tracking-tight">
+                    Choose a Username
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Welcome! Enter a username to finish setting up your customer account.
+                  </p>
+                </div>
 
-            <div className="space-y-2">
-              <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Welcome Back</h2>
-              <p className="text-slate-500 text-sm">Please sign in to access your administrative dashboard.</p>
-            </div>
+                <form onSubmit={handleSaveName} className="space-y-4">
+                  <div className="space-y-1">
+                    <label htmlFor="google-username" className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider">
+                      Username
+                    </label>
+                    <input
+                      id="google-username"
+                      type="text"
+                      placeholder="e.g. karma_sherpa"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      disabled={savingName}
+                      className="w-full px-3.5 py-2 border border-slate-200 rounded-xl bg-slate-50/50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-400 transition-all text-xs disabled:opacity-60"
+                      required
+                    />
+                  </div>
 
-            <LoginForm
-              onSubmit={handleSubmit}
-              onSubmitGoogle={handleGoogleLogin}
-              onSubmitFido2={handleFido2Login}
-              isLoading={isPending}
-              error={error}
-              onRegisterClick={(role?: 'customer' | 'seller') =>
-                navigate(role === 'seller' ? '/register?role=seller' : '/register?role=customer')
-              }
-            />
+                  <button
+                    type="submit"
+                    disabled={savingName}
+                    className="w-full bg-slate-900 text-white font-semibold py-2.5 px-4 rounded-xl hover:bg-slate-800 focus:outline-none disabled:opacity-50 transition-all text-xs cursor-pointer shadow-md shadow-slate-900/10"
+                  >
+                    {savingName ? 'Saving...' : 'Continue'}
+                  </button>
+                </form>
+              </>
+            ) : (
+              <>
+                <h2 className="text-lg font-bold text-slate-900 tracking-tight text-center">
+                  Sign In
+                </h2>
+
+                <LoginForm
+                  onSubmit={handleSubmit}
+                  onSubmitGoogle={handleGoogleLogin}
+                  onSubmitFido2={handleFido2Login}
+                  isLoading={isPending}
+                  error={error}
+                  onRegisterClick={(role?: 'customer' | 'seller') =>
+                    navigate(role === 'seller' ? '/register/seller' : '/register')
+                  }
+                />
+              </>
+            )}
           </div>
         </div>
       </div>

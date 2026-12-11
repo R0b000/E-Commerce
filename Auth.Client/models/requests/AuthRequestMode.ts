@@ -13,6 +13,7 @@ export interface LoginRequest {
   email: string;
   password: string;
   totpCode?: string;
+  rememberMe?: boolean;
 }
 
 export interface GoogleLoginRequest {

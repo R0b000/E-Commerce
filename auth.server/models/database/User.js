@@ -60,6 +60,11 @@ const UserSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    username: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     avatarUrl: {
       type: String,
       default: '',

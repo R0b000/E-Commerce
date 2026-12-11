@@ -77,7 +77,7 @@ class AuthService {
     this.JWT_EXPIRES_IN = config.jwtExpiresIn;
   }
 
-  generateToken(user) {
+  generateToken(user, expiresIn = this.JWT_EXPIRES_IN) {
     const tokenPayload = {
       id: user._id.toString(),
       email: user.email,
@@ -85,7 +85,7 @@ class AuthService {
     };
 
     return jwt.sign(tokenPayload, this.JWT_SECRET, {
-      expiresIn: this.JWT_EXPIRES_IN,
+      expiresIn,
     });
   }
 
@@ -107,6 +107,7 @@ class AuthService {
       email: user.email,
       firstName: user.firstName,
       lastName: user.lastName,
+      username: user.username || '',
       avatarUrl: user.avatarUrl || '',
       bio: user.bio || '',
       phone: user.phone || '',
@@ -217,12 +218,13 @@ class AuthService {
         }
       }
 
-      const token = this.generateToken(user);
+      const rememberMe = Boolean(request.rememberMe);
+      const token = this.generateToken(user, rememberMe ? '30d' : this.JWT_EXPIRES_IN);
 
       const loginResponse = {
         token,
         user: this.formatUserResponse(user),
-        expiresIn: parseInt(this.JWT_EXPIRES_IN) || 86400,
+        expiresIn: rememberMe ? 30 * 24 * 60 * 60 : (parseInt(this.JWT_EXPIRES_IN) || 86400),
       };
 
       await enforceMinimumDuration(startTime, 4000);
@@ -310,9 +312,10 @@ class AuthService {
       }
 
       let user = await User.findOne({ email: email.toLowerCase().trim() });
+      let isNewUser = false;
 
       if (!user) {
-        // Create user from Google profile
+        // Auto-register first-time Google user as customer
         const randomPassword = crypto.randomBytes(16).toString('hex');
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(randomPassword, salt);
@@ -326,9 +329,15 @@ class AuthService {
           googleId: googleId || 'google_' + Date.now(),
           isActive: true,
         });
-      } else if (!user.googleId && googleId) {
-        user.googleId = googleId;
-        await user.save();
+        isNewUser = true;
+      } else {
+        if (user.isActive === false) {
+          return Response.fail('Account is deactivated', [], 403);
+        }
+        if (!user.googleId && googleId) {
+          user.googleId = googleId;
+          await user.save();
+        }
       }
 
       const token = this.generateToken(user);
@@ -336,6 +345,7 @@ class AuthService {
       return Response.success({
         token,
         user: this.formatUserResponse(user),
+        isNewUser,
         expiresIn: parseInt(this.JWT_EXPIRES_IN) || 86400,
       }, ['Signed in with Google successfully']);
     } catch (error) {
@@ -603,10 +613,11 @@ class AuthService {
         return Response.fail('User not found', [], 404);
       }
 
-      const { firstName, lastName, avatarUrl, bio, phone, address, agreementAccepted } = profileData || {};
+      const { firstName, lastName, username, avatarUrl, bio, phone, address, agreementAccepted } = profileData || {};
 
       if (firstName !== undefined && firstName.trim()) user.firstName = firstName.trim();
       if (lastName !== undefined && lastName.trim()) user.lastName = lastName.trim();
+      if (username !== undefined && String(username).trim()) user.username = String(username).trim();
       if (avatarUrl !== undefined) user.avatarUrl = avatarUrl;
       if (bio !== undefined) user.bio = String(bio).trim();
       if (phone !== undefined) user.phone = String(phone).trim();

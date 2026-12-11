@@ -8,6 +8,7 @@ export interface AuthContextType extends AuthState {
   login: (credentials: LoginCredentials) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
   googleLogin: (data: GoogleAuthData) => Promise<void>;
+  loginWithToken: (token: string) => void;
   fido2Login: (email?: string) => Promise<void>;
   fido2Register: (email: string) => Promise<void>;
   logout: () => void;
@@ -158,6 +159,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         email: credentials.email,
         password: credentials.password,
         totpCode: credentials.totpCode,
+        rememberMe: credentials.rememberMe,
       });
       if (response.success && response.data?.token) {
         sessionStorage.removeItem('testRoleOverride');
@@ -216,6 +218,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } finally {
       setState((prev) => ({ ...prev, isLoading: false }));
     }
+  };
+
+  const loginWithToken = (token: string) => {
+    sessionStorage.removeItem('testRoleOverride');
+    sessionStorage.removeItem('testOriginalRole');
+    setOriginalRole(null);
+    setToken(token);
   };
 
   const fido2Login = async (email?: string) => {
@@ -294,6 +303,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         login,
         register,
         googleLogin,
+        loginWithToken,
         fido2Login,
         fido2Register,
         logout,
