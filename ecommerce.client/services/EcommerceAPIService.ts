@@ -122,6 +122,11 @@ export class EcommerceAPIService {
     return res.data;
   }
 
+  async getSellerReviewReport() {
+    const res = await axiosConfig.get<{ success: boolean; data: any[] }>('/ecommerce/dashboard/seller-review');
+    return res.data;
+  }
+
   // Customers
   async getCustomers(params?: Record<string, any>) {
     const res = await axiosConfig.get<{ success: boolean; data: Customer[] }>('/ecommerce/customers', { params });

@@ -555,6 +555,22 @@ class RbacService {
           roles: ['admin', 'seller', 'manager'],
           isActive: true,
         },
+        {
+          menuId: 82,
+          name: 'Seller Review',
+          menuNameNepali: 'बिक्रेता समीक्षा',
+          path: '/admin/reports/seller-review',
+          icon: 'analytics',
+          order: 2,
+          parentId: 80,
+          isSinglePage: true,
+          isPrimary: false,
+          isChild: true,
+          isNotParent: true,
+          isNotChild: false,
+          roles: ['admin', 'seller', 'manager'],
+          isActive: true,
+        },
       ];
 
       for (const m of ecommerceMenus) {

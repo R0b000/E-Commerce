@@ -31,6 +31,7 @@ import DiscountManagement from '../components/admin/discounts/DiscountManagement
 import { BannerManagement } from '../components/admin/banners/BannerManagement';
 import NotificationManagement from '../components/admin/notifications/NotificationManagement';
 import SalesReviewReport from '../components/admin/reports/SalesReviewReport';
+import SellerReviewReport from '../components/admin/reports/SellerReviewReport';
 import SystemSetupPage from '../components/admin/setup/SystemSetupPage';
 
 import { LoginPage } from '../../Auth.Client/components/login/LoginPage';
@@ -88,6 +89,7 @@ export const EcommerceRoutes: RouteConfig = {
         { path: 'banners', element: BannerManagement },
         { path: 'notifications', element: NotificationManagement },
         { path: 'reports/sales-review', element: SalesReviewReport },
+        { path: 'reports/seller-review', element: SellerReviewReport },
         { path: 'system-setup', element: SystemSetupPage },
       ],
     },
