@@ -1098,28 +1098,6 @@ export const UserProfile: React.FC = () => {
                     </p>
                   </div>
                 </div>
-
-                {/* Acceptance Checkbox & Save */}
-                <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-100">
-                  <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={agreementAccepted}
-                      onChange={(e) => handleToggleAgreement(e.target.checked)}
-                      disabled={savingAgreement}
-                      className="w-4 h-4 rounded text-[#0096c7] focus:outline-none accent-[#0096c7] cursor-pointer"
-                    />
-                    <span className={`text-xs font-semibold ${fbTextPrimary}`}>
-                      I have read, acknowledge, and agree to the Platform Terms & Conduct
-                    </span>
-                  </label>
-
-                  {savingAgreement && (
-                    <span className="text-[11px] text-[#0096c7] flex items-center gap-1.5">
-                      <Spin size="small" /> Updating agreement...
-                    </span>
-                  )}
-                </div>
               </div>
             </div>
           )}
