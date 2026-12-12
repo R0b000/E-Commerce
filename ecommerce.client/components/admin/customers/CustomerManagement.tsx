@@ -1216,7 +1216,7 @@ export const CustomerManagement: React.FC<CustomerManagementProps> = ({ mode: pr
           onOk={handlePasswordSubmit}
           confirmLoading={updatingPassword}
           okText="Update Password"
-          width="max-w-md"
+          width={440}
         >
           <div className="space-y-3 py-2 text-xs">
             <p className="text-slate-500 text-xs">
@@ -1236,6 +1236,7 @@ export const CustomerManagement: React.FC<CustomerManagementProps> = ({ mode: pr
               >
                 <Input.Password
                   placeholder="Enter new password (min. 6 chars)"
+                  autoComplete="new-password"
                   prefix={<LockOutlined className="text-slate-400 mr-1" />}
                 />
               </Form.Item>
@@ -1259,6 +1260,7 @@ export const CustomerManagement: React.FC<CustomerManagementProps> = ({ mode: pr
               >
                 <Input.Password
                   placeholder="Confirm new password"
+                  autoComplete="new-password"
                   prefix={<LockOutlined className="text-slate-400 mr-1" />}
                 />
               </Form.Item>
