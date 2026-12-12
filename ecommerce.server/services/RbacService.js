@@ -506,6 +506,22 @@ class RbacService {
           roles: ['admin'],
           isActive: true,
         },
+        {
+          menuId: 71,
+          name: 'System Setup',
+          menuNameNepali: 'प्रणाली सेटअप',
+          path: '/admin/system-setup',
+          icon: 'tune',
+          order: 4,
+          parentId: 70,
+          isSinglePage: true,
+          isPrimary: false,
+          isChild: true,
+          isNotParent: true,
+          isNotChild: false,
+          roles: ['admin'],
+          isActive: true,
+        },
         // 9. Report (Parent Menu)
         {
           menuId: 80,

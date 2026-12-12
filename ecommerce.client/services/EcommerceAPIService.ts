@@ -242,6 +242,20 @@ export class EcommerceAPIService {
     return res.data;
   }
 
+  // System Setup Settings
+  async getSystemSetup() {
+    const res = await axiosConfig.get<{ success: boolean; data: any }>('/ecommerce/system-setup');
+    return res.data;
+  }
+
+  async updateSystemSetup(payload: Record<string, any>) {
+    const res = await axiosConfig.put<{ success: boolean; data: any; messages?: string[] }>(
+      '/ecommerce/system-setup',
+      payload
+    );
+    return res.data;
+  }
+
   // Nepal Zones & Districts (Cascading Locations)
   async getZones() {
     const res = await axiosConfig.get<{ success: boolean; data: Array<{ id: string; name: string; code: string }> }>(
