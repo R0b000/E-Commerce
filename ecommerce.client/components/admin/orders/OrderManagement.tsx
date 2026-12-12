@@ -293,9 +293,11 @@ export const OrderManagement: React.FC = () => {
                         onClick={() => openOrderDetail(order)}
                         className="hover:bg-sky-50/80 transition-colors cursor-pointer group"
                       >
-                        <td className="py-4 px-6 font-mono text-xs font-semibold text-[#0096C7] group-hover:underline flex items-center gap-1.5">
-                          <CompassOutlined className="text-slate-400 group-hover:text-[#0096c7]" />
-                          <span>{order.orderNumber}</span>
+                        <td className="py-4 px-6 font-mono text-xs font-semibold text-[#0096C7] group-hover:underline align-middle">
+                          <div className="flex items-center gap-1.5">
+                            <CompassOutlined className="text-slate-400 group-hover:text-[#0096c7]" />
+                            <span>{order.orderNumber}</span>
+                          </div>
                         </td>
 
                         <td className="py-4 px-4 text-xs text-slate-500 whitespace-nowrap">
