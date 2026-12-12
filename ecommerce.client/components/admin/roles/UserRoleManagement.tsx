@@ -16,11 +16,11 @@ import {
   ArrowRightOutlined,
   CheckOutlined,
 } from '@ant-design/icons';
-import { Breadcrumb, Tag, Tooltip, Select, Modal, Radio, Spin } from 'antd';
+import { Breadcrumb, Tag, Tooltip, Modal, Radio, Spin } from 'antd';
 import { ecommerceService } from '../../../services/EcommerceAPIService';
 import { Customer, RoleItem } from '../../../types/ecommerce.types';
 import { useToast } from '../../../context/ToastContext';
-import { TableSkeleton } from 'shared-components';
+import { TableSkeleton, AppSelect } from 'shared-components';
 
 export const UserRoleManagement: React.FC = () => {
   const { showToast } = useToast();
@@ -434,13 +434,12 @@ export const UserRoleManagement: React.FC = () => {
 
                         {/* Role Assignment Dropdown */}
                         <td className="py-3 px-4">
-                          <Select
+                          <AppSelect
                             value={userRole}
                             onChange={(newRole) => handleRoleChange(userId, fullName, newRole)}
                             disabled={isUpdating}
-                            loading={isUpdating}
-                            size="middle"
-                            className="w-full text-xs font-semibold"
+                            theme="cyan"
+                            className="w-full"
                             options={roleOptions}
                           />
                         </td>
