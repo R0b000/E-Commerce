@@ -573,7 +573,7 @@ export const StoreHomePage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               <div className="flex items-center gap-2 text-slate-900 font-black header-font-size tracking-tight">
                 <ThunderboltFilled className="text-[#f97316] header-font-size" />
-                <span>Himalayan</span>
+                <span>Himalaya Sales</span>
               </div>
 
               <div className="flex items-center gap-1.5 text-font-size font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-lg">
