@@ -51,14 +51,11 @@ class RbacService {
         /^\/categories$/,
       ];
 
-      const validMenuIds = [1, 2, 21, 22, 23, 24, 11, 12, 13, 14, 4, 41, 42, 5, 51, 52, 10, 101, 102, 103, 104, 105, 60, 61, 62, 70];
-
       await Menu.deleteMany({
         $or: [
           { name: { $in: nonEcommerceNames } },
           { path: { $in: ['/tables', '/categories', '/menuitems', '/floorplan/edit', '/floorplan/view', '/menuselectiontypes', '/restro/kot', '/restro/bot', '/restro/order-report', '/purchase', '/hrm', '/auth', '/settings'] } },
           ...nonEcommercePaths.map((regex) => ({ path: regex })),
-          { menuId: { $nin: validMenuIds } },
         ],
       });
 
@@ -498,7 +495,7 @@ class RbacService {
       for (const m of ecommerceMenus) {
         await Menu.findOneAndUpdate(
           { menuId: m.menuId },
-          { $set: m },
+          { $setOnInsert: m },
           { upsert: true, new: true }
         );
       }
