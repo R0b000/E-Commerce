@@ -204,40 +204,7 @@ export const AuthorizedLayout: React.FC = () => {
   const [expandedMenus, setExpandedMenus] = useState<Record<string, boolean>>({});
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [isVoiceMuted, setIsVoiceMuted] = useState(ttsService.muted);
-  const [notifications, setNotifications] = useState<NotificationItem[]>([
-    {
-      id: '1',
-      title: 'New Customer Order',
-      message: 'Ava Wilson placed order ORD-8921-105 for $864.92',
-      time: '10m ago',
-      type: 'order',
-      read: false,
-    },
-    {
-      id: '2',
-      title: 'Low Stock Alert',
-      message: 'Ultralight Trail Titanium Flask only has 2 units remaining',
-      time: '25m ago',
-      type: 'stock',
-      read: false,
-    },
-    {
-      id: '3',
-      title: 'New Customer Registered',
-      message: 'Sophia Taylor created a verified buyer account',
-      time: '1h ago',
-      type: 'user',
-      read: false,
-    },
-    {
-      id: '4',
-      title: 'Redis Cache Connected',
-      message: 'In-memory engine is active for high-speed dashboard delivery',
-      time: 'Just now',
-      type: 'system',
-      read: true,
-    },
-  ]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -278,6 +245,20 @@ export const AuthorizedLayout: React.FC = () => {
       if (socket) socket.disconnect();
     };
   }, []);
+
+  // Load user-scoped notifications from database
+  useEffect(() => {
+    const loadNotifications = async () => {
+      try {
+        const res = await ecommerceService.getNotifications({ limit: 20 });
+        if (!res.success || !Array.isArray(res.data)) return;
+        setNotifications(res.data);
+      } catch {
+        // Ignore if unauthenticated
+      }
+    };
+    loadNotifications();
+  }, [user?.id, user?.role]);
 
   const userRole = (user?.role || 'admin').toLowerCase();
   const isSeller = userRole === 'seller';
@@ -365,6 +346,19 @@ export const AuthorizedLayout: React.FC = () => {
 
   const markAllNotificationsRead = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    ecommerceService.markAllNotificationsRead().catch(() => {});
+  };
+
+  const handleNotificationClick = (notif: NotificationItem) => {
+    setNotifications((prev) => prev.map((n) => (n.id === notif.id ? { ...n, read: true } : n)));
+    if (notif.id && !notif.id.startsWith('notif_')) {
+      ecommerceService.markNotificationRead(notif.id).catch(() => {});
+    }
+    setNotificationsOpen(false);
+    if (notif.type === 'order') navigate('/admin/orders');
+    else if (notif.type === 'stock') navigate('/admin/inventory');
+    else if (notif.type === 'user') navigate('/admin/accounts/clients');
+    else navigate('/admin/notifications');
   };
 
   const unreadCount = notifications.filter((n) => !n.read).length;
@@ -430,15 +424,6 @@ export const AuthorizedLayout: React.FC = () => {
             onClick={(_, e) => e.stopPropagation()}
           />
         </div>
-
-        <Link
-          to="/admin/security"
-          onClick={() => setSettingsMenuOpen(false)}
-          className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-slate-50 hover:text-[#0284c7] text-xs font-semibold text-slate-700 transition-colors"
-        >
-          <SafetyCertificateOutlined className="text-slate-400 text-sm" />
-          <span>Security &amp; Passkeys</span>
-        </Link>
       </div>
     </div>
   );
@@ -467,6 +452,11 @@ export const AuthorizedLayout: React.FC = () => {
         </span>
         <RoleSwitcherSelect
           currentRole={userRole}
+          allowedRoles={
+            user?.roles && user.roles.length > 0
+              ? user.roles
+              : [originalRole || userRole]
+          }
           onRoleSelect={(role, defaultPage) => {
             handleRoleSelect(role, defaultPage);
             setAccountMenuOpen(false);
@@ -484,6 +474,14 @@ export const AuthorizedLayout: React.FC = () => {
         >
           <UserOutlined className="text-slate-400 text-sm" />
           <span>Profile</span>
+        </Link>
+        <Link
+          to="/"
+          onClick={() => setAccountMenuOpen(false)}
+          className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-slate-50 hover:text-[#0284c7] transition-colors"
+        >
+          <ShopOutlined className="text-slate-400 text-sm" />
+          <span>Public Portal</span>
         </Link>
         <button
           type="button"
@@ -711,7 +709,7 @@ export const AuthorizedLayout: React.FC = () => {
 
   // Notification Popover Content (Live Socket Stream)
   const notificationContent = (
-    <div className="w-[85vw] sm:w-[360px] p-1 font-['Poppins','Inter',sans-serif]">
+    <div className="w-[85vw] sm:w-[360px] p-2 font-['Poppins','Inter',sans-serif]">
       <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-slate-100">
         <div className="flex items-center gap-2">
           <span className="font-bold text-slate-900 text-sm">Notifications</span>
@@ -723,6 +721,7 @@ export const AuthorizedLayout: React.FC = () => {
         </div>
         {unreadCount > 0 && (
           <button
+            type="button"
             onClick={markAllNotificationsRead}
             className="text-[11px] font-semibold text-[#0284c7] hover:underline cursor-pointer"
           >
@@ -732,45 +731,53 @@ export const AuthorizedLayout: React.FC = () => {
       </div>
 
       <div className="space-y-2 max-h-[320px] overflow-y-auto">
-        {notifications.map((n) => (
-          <div
-            key={n.id}
-            className={`p-2.5 rounded-xl border transition-colors flex items-start gap-2.5 ${
-              n.read
-                ? 'bg-white border-slate-100 text-slate-600'
-                : 'bg-orange-50/40 border-orange-100 text-slate-900'
-            }`}
-          >
-            <div className="mt-0.5">
-              {n.type === 'order' && <ShoppingOutlined className="text-[#f97316] text-sm" />}
-              {n.type === 'stock' && <WarningOutlined className="text-amber-500 text-sm" />}
-              {n.type === 'user' && <TeamOutlined className="text-[#0284c7] text-sm" />}
-              {n.type === 'system' && <InfoCircleOutlined className="text-blue-500 text-sm" />}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-xs truncate">{n.title}</span>
-                <span className="text-[10px] text-slate-400 shrink-0 ml-1">{n.time}</span>
-              </div>
-              <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">{n.message}</p>
-            </div>
+        {notifications.length === 0 ? (
+          <div className="py-6 text-center text-xs text-slate-400">
+            No notifications right now
           </div>
-        ))}
+        ) : (
+          notifications.map((n) => (
+            <div
+              key={n.id}
+              onClick={() => handleNotificationClick(n)}
+              className={`p-2.5 rounded-xl border transition-colors flex items-start gap-2.5 cursor-pointer hover:border-[#0284c7]/40 ${
+                n.read
+                  ? 'bg-white border-slate-100 text-slate-600'
+                  : 'bg-orange-50/40 border-orange-100 text-slate-900'
+              }`}
+            >
+              <div className="mt-0.5">
+                {n.type === 'order' && <ShoppingOutlined className="text-[#f97316] text-sm" />}
+                {n.type === 'stock' && <WarningOutlined className="text-amber-500 text-sm" />}
+                {n.type === 'user' && <TeamOutlined className="text-[#0284c7] text-sm" />}
+                {n.type === 'system' && <InfoCircleOutlined className="text-blue-500 text-sm" />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-xs truncate">{n.title}</span>
+                  <span className="text-[10px] text-slate-400 shrink-0 ml-1">{n.time}</span>
+                </div>
+                <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">{n.message}</p>
+              </div>
+            </div>
+          ))
+        )}
       </div>
 
       <div className="pt-2.5 mt-2 border-t border-slate-100 text-center">
         <Link
-          to="/admin/orders"
+          to="/admin/notifications"
           onClick={() => setNotificationsOpen(false)}
           className="text-xs font-semibold text-[#0284c7] hover:underline"
         >
-          View all transactions
+          View all notifications
         </Link>
       </div>
     </div>
   );
 
   const isFullHeightPage =
+    location.pathname.startsWith('/admin/notifications') ||
     location.pathname.startsWith('/admin/profile') ||
     location.pathname.startsWith('/admin/brands') ||
     location.pathname.startsWith('/admin/products') ||

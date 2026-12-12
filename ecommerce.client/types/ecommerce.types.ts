@@ -117,6 +117,7 @@ export interface Customer {
   phone?: string;
   address?: string;
   role: string;
+  roles?: string[];
   isActive: boolean;
   ordersCount: number;
   totalSpend: number;

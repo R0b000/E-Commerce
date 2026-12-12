@@ -1066,23 +1066,9 @@ export const UserProfile: React.FC = () => {
               </Modal>
 
               {/* Terms Reader Card */}
-              <div className={`p-5 rounded-2xl ${fbPanel} space-y-4`}>
-                <div className="flex items-center justify-between">
-                  <div className={`text-xs font-bold ${fbTextPrimary}`}>
-                    Himalaya Marketplace Terms of Service & Merchant Conduct
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setFullScreenDocOpen(true)}
-                    className="inline-flex items-center gap-1.5 text-xs text-[#0096c7] font-semibold hover:underline cursor-pointer"
-                  >
-                    <EyeOutlined />
-                    <span>Read Full Document</span>
-                  </button>
-                </div>
-
+              <div className={`p-2 rounded-2xl ${fbPanel} space-y-3`}>
                 <div
-                  className={`p-4 rounded-xl ${fbSubPanel} font-mono text-[11px] leading-relaxed ${fbTextSecondary} space-y-3`}
+                  className={`font-mono text-[11px] leading-relaxed ${fbTextSecondary} space-y-3`}
                 >
                   <div>
                     <p className="font-bold mb-1 text-slate-800">1. PARTIES & SCOPE OF SERVICE</p>
@@ -1111,28 +1097,6 @@ export const UserProfile: React.FC = () => {
                       All payments are held in escrow until mutual delivery acknowledgment. Disputed items are reviewed by the arbitration committee under the Nepal Commercial Fair Practices Act.
                     </p>
                   </div>
-                </div>
-
-                {/* Acceptance Checkbox & Save */}
-                <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-100">
-                  <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={agreementAccepted}
-                      onChange={(e) => handleToggleAgreement(e.target.checked)}
-                      disabled={savingAgreement}
-                      className="w-4 h-4 rounded text-[#0096c7] focus:outline-none accent-[#0096c7] cursor-pointer"
-                    />
-                    <span className={`text-xs font-semibold ${fbTextPrimary}`}>
-                      I have read, acknowledge, and agree to the Platform Terms & Conduct
-                    </span>
-                  </label>
-
-                  {savingAgreement && (
-                    <span className="text-[11px] text-[#0096c7] flex items-center gap-1.5">
-                      <Spin size="small" /> Updating agreement...
-                    </span>
-                  )}
                 </div>
               </div>
             </div>

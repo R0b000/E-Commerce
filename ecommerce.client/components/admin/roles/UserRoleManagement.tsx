@@ -15,12 +15,21 @@ import {
   CrownOutlined,
   ArrowRightOutlined,
   CheckOutlined,
+  LeftOutlined,
+  RightOutlined,
+  DownOutlined,
 } from '@ant-design/icons';
-import { Breadcrumb, Tag, Tooltip, Select, Modal, Radio, Spin } from 'antd';
+import { Breadcrumb, Tag, Tooltip, Modal, Radio, Spin, Dropdown } from 'antd';
 import { ecommerceService } from '../../../services/EcommerceAPIService';
 import { Customer, RoleItem } from '../../../types/ecommerce.types';
 import { useToast } from '../../../context/ToastContext';
-import { TableSkeleton } from 'shared-components';
+import {
+  AppTable,
+  AppButton,
+  AppInput,
+  AppSelect,
+  TableSkeleton,
+} from 'shared-components';
 
 export const UserRoleManagement: React.FC = () => {
   const { showToast } = useToast();
@@ -32,9 +41,14 @@ export const UserRoleManagement: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRoleFilter, setSelectedRoleFilter] = useState<string>('all');
 
+  // Pagination State
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
   // Modal State for granting role access
   const [targetUser, setTargetUser] = useState<Customer | null>(null);
   const [selectedNewRole, setSelectedNewRole] = useState<string>('');
+  const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalSaving, setModalSaving] = useState(false);
 
@@ -92,24 +106,47 @@ export const UserRoleManagement: React.FC = () => {
   // Open Role Access Modal for a specific user
   const openRoleModal = (user: Customer) => {
     setTargetUser(user);
-    setSelectedNewRole((user.role || 'customer').toLowerCase());
+    const currentRoles =
+      Array.isArray(user.roles) && user.roles.length > 0
+        ? user.roles.map((r) => r.toLowerCase())
+        : [(user.role || 'customer').toLowerCase()];
+    setSelectedRoles(currentRoles);
+    setSelectedNewRole((user.role || currentRoles[0] || 'customer').toLowerCase());
     setIsModalOpen(true);
   };
 
+  const toggleRoleSelection = (roleVal: string) => {
+    setSelectedRoles((prev) => {
+      if (prev.includes(roleVal)) {
+        if (prev.length <= 1) {
+          showToast('User must have at least one assigned role', 'error');
+          return prev;
+        }
+        const next = prev.filter((r) => r !== roleVal);
+        if (selectedNewRole === roleVal) {
+          setSelectedNewRole(next[0]);
+        }
+        return next;
+      }
+      return [...prev, roleVal];
+    });
+  };
+
   const handleModalSave = async () => {
-    if (!targetUser) return;
+    if (!targetUser || selectedRoles.length === 0) return;
     const uid = targetUser._id || targetUser.id || '';
     const fullName = `${targetUser.firstName || ''} ${targetUser.lastName || ''}`.trim() || 'User';
+    const primaryRole = selectedRoles.includes(selectedNewRole) ? selectedNewRole : selectedRoles[0];
 
     setModalSaving(true);
     try {
-      const res = await ecommerceService.updateUserRole(uid, selectedNewRole);
+      const res = await ecommerceService.updateUserRole(uid, primaryRole, selectedRoles);
       if (res.success) {
-        showToast(`Granted ${selectedNewRole.toUpperCase()} role access to ${fullName}!`, 'success');
+        showToast(`Updated roles for ${fullName} (${selectedRoles.join(', ').toUpperCase()})!`, 'success');
         setUsers((prev) =>
           prev.map((u) => {
             const currentId = u._id || u.id;
-            return currentId === uid ? { ...u, role: selectedNewRole } : u;
+            return currentId === uid ? { ...u, role: primaryRole, roles: selectedRoles } : u;
           })
         );
         setIsModalOpen(false);
@@ -211,24 +248,45 @@ export const UserRoleManagement: React.FC = () => {
     }
   };
 
+  const roleFilterOptions = useMemo(() => {
+    const base = [
+      { value: 'all', label: `All Roles (${totalUsers})` },
+      { value: 'customer', label: `Customers (${customerCount})` },
+      { value: 'seller', label: `Sellers (${sellerCount})` },
+      { value: 'admin', label: 'Administrators' },
+      { value: 'manager', label: 'Managers' },
+      { value: 'support', label: 'Support Agents' },
+    ];
+    const custom = roles
+      .filter((r) => !['customer', 'seller', 'admin', 'manager', 'support', 'user'].includes(r.name.toLowerCase()))
+      .map((r) => ({
+        value: r.name.toLowerCase(),
+        label: `Custom: ${r.label || r.name}`,
+      }));
+    return [...base, ...custom];
+  }, [roles, totalUsers, customerCount, sellerCount]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
+  const paginatedUsers = filteredUsers.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
   return (
-    <div className="w-full h-full flex flex-col min-h-0 overflow-hidden font-['Poppins','Inter',sans-serif] text-[13px] font-semibold space-y-2.5">
-      {/* Breadcrumb Navigation */}
+    <div className="w-full h-full flex flex-col min-h-0 overflow-hidden font-['Poppins','Inter',sans-serif] space-y-2.5">
+      {/* Top Bar: Breadcrumb Navigation */}
       <div className="px-2 flex items-center justify-between gap-1.5 text-[11px] leading-none text-slate-500 font-semibold shrink-0">
         <Breadcrumb
           className="text-[11px] leading-none text-slate-500 [&_*]:border-0 font-semibold"
           items={[
             {
               title: (
-                <Link to="/admin" className="text-slate-500 hover:text-[#0096c7] transition-colors font-semibold">
+                <Link to="/admin" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
                   Admin
                 </Link>
               ),
             },
             {
               title: (
-                <Link to="/admin/roles" className="text-slate-500 hover:text-[#0096c7] transition-colors font-semibold">
-                  Roles & Access
+                <Link to="/admin/roles" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
+                  Designation Setup
                 </Link>
               ),
             },
@@ -238,215 +296,132 @@ export const UserRoleManagement: React.FC = () => {
           ]}
         />
 
-        <div className="flex items-center gap-2">
-          <Link
-            to="/admin/permissions"
-            className="text-xs text-[#0096c7] hover:underline font-semibold flex items-center gap-1"
-          >
-            <SafetyCertificateOutlined />
-            <span>Role Permission Matrix ›</span>
-          </Link>
-        </div>
+        <Link
+          to="/admin/permissions"
+          className="text-[11px] text-[#0096C7] hover:underline font-semibold flex items-center gap-1"
+        >
+          <SafetyCertificateOutlined />
+          <span>Role Permission Matrix</span>
+        </Link>
       </div>
 
-      {/* Main Container Card */}
-      <div className="flex-1 min-h-0 bg-white rounded-t-2xl rounded-b-[2px] shadow-xs overflow-hidden flex flex-col">
-        {/* Top Header & Metrics Strip */}
-        <div className="p-4 border-b border-slate-100 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-white shrink-0">
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-slate-900 tracking-tight leading-tight">
+      {/* Main Two-Column Split (matches RoleManagement layout) */}
+      <div className="flex-1 min-h-0 flex flex-col lg:flex-row items-stretch gap-3 sm:gap-4 overflow-hidden">
+        {/* Left Column: Users Table Canvas */}
+        <div className="flex-1 min-w-0 h-full bg-white rounded-t-2xl rounded-b-[2px] shadow-xs overflow-hidden flex flex-col">
+          {/* Table Top Controls & Integrated Header */}
+          <div className="pl-4 pr-4 py-3 border-b border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white relative z-20 rounded-t-2xl shrink-0">
+            <div className="flex flex-col min-w-0">
+              <h3 className="text-base font-bold text-slate-900 tracking-tight">
                 User Role Management
-              </h2>
-              <Tag color="cyan" className="font-semibold text-[10px] rounded-full px-2.5">
-                Role Access Control
-              </Tag>
+              </h3>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Assign and grant users different role access across the marketplace. Default sign-ups receive <strong>Seller</strong> or <strong>Customer</strong>, while custom & staff roles are assigned here by admin.
-            </p>
-          </div>
 
-          <div className="flex items-center gap-2.5 self-start lg:self-auto shrink-0">
-            <button
-              type="button"
-              onClick={() => loadData(true)}
-              className="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
-            >
-              <SyncOutlined className="text-[#0096c7]" />
-              <span>Refresh</span>
-            </button>
-            <Link
-              to="/admin/roles"
-              className="px-3.5 py-1.5 rounded-xl bg-sky-50 text-[#0096c7] hover:bg-sky-100 border border-sky-200 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
-            >
-              <KeyOutlined />
-              <span>Menu Role Setup</span>
-            </Link>
-          </div>
-        </div>
-
-        {/* 4 KPI Cards Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 p-4 bg-slate-50/60 border-b border-slate-100 shrink-0">
-          <div className="p-3 bg-white rounded-xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
-            <div>
-              <span className="text-[11px] text-slate-400 uppercase tracking-wider block">Total Accounts</span>
-              <span className="text-xl font-black text-slate-900 leading-tight">{totalUsers}</span>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <div className="w-full sm:w-[220px] shrink-0">
+                <AppInput
+                  prefix={<SearchOutlined className="text-slate-400" />}
+                  placeholder="Search users or roles..."
+                  value={searchQuery}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                    setSearchQuery(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  allowClear
+                />
+              </div>
+              <div className="w-full sm:w-[190px] shrink-0">
+                <AppSelect
+                  value={selectedRoleFilter}
+                  onChange={(val) => {
+                    setSelectedRoleFilter(val || 'all');
+                    setCurrentPage(1);
+                  }}
+                  theme="cyan"
+                  options={roleFilterOptions}
+                />
+              </div>
             </div>
-            <span className="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-sm">
-              <TeamOutlined />
-            </span>
           </div>
 
-          <div className="p-3 bg-white rounded-xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
-            <div>
-              <span className="text-[11px] text-blue-500 uppercase tracking-wider block">Customer Accounts</span>
-              <span className="text-xl font-black text-slate-900 leading-tight">{customerCount}</span>
-            </div>
-            <span className="w-8 h-8 rounded-lg bg-blue-50 text-[#0096c7] flex items-center justify-center text-sm">
-              <UserOutlined />
-            </span>
-          </div>
-
-          <div className="p-3 bg-white rounded-xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
-            <div>
-              <span className="text-[11px] text-orange-500 uppercase tracking-wider block">Seller Accounts</span>
-              <span className="text-xl font-black text-slate-900 leading-tight">{sellerCount}</span>
-            </div>
-            <span className="w-8 h-8 rounded-lg bg-orange-50 text-orange-500 flex items-center justify-center text-sm">
-              <ShopOutlined />
-            </span>
-          </div>
-
-          <div className="p-3 bg-white rounded-xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
-            <div>
-              <span className="text-[11px] text-purple-500 uppercase tracking-wider block">Staff & Custom Roles</span>
-              <span className="text-xl font-black text-slate-900 leading-tight">{customOrStaffCount}</span>
-            </div>
-            <span className="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-sm">
-              <SafetyCertificateOutlined />
-            </span>
-          </div>
-        </div>
-
-        {/* Search & Filter Toolbar */}
-        <div className="p-3 border-b border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white shrink-0">
-          <div className="relative w-full sm:w-80">
-            <SearchOutlined className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
-            <input
-              type="text"
-              placeholder="Search by user name, email, or role..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#0096c7] bg-slate-50/50"
-            />
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-400 whitespace-nowrap">Filter Role:</span>
-            <select
-              value={selectedRoleFilter}
-              onChange={(e) => setSelectedRoleFilter(e.target.value)}
-              className="py-1.5 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white focus:outline-none focus:border-[#0096c7] cursor-pointer"
-            >
-              <option value="all">All Roles ({totalUsers})</option>
-              <option value="customer">Customers ({customerCount})</option>
-              <option value="seller">Sellers ({sellerCount})</option>
-              <option value="admin">Administrators</option>
-              <option value="manager">Managers</option>
-              <option value="support">Support Agents</option>
-              {roles
-                .filter((r) => !['customer', 'seller', 'admin', 'manager', 'support', 'user'].includes(r.name.toLowerCase()))
-                .map((r) => (
-                  <option key={r.id || r.name} value={r.name.toLowerCase()}>
-                    Custom: {r.label || r.name}
-                  </option>
-                ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Users Table */}
-        <div className="flex-1 min-h-0 overflow-auto">
-          {loading ? (
-            <div className="p-6">
-              <TableSkeleton columns={6} rows={6} />
-            </div>
-          ) : (
-            <table className="w-full text-left text-xs border-collapse">
-              <thead className="sticky top-0 z-10 bg-slate-50 text-[11px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+          {/* Table Content Canvas (independent scroll) */}
+          <div className="flex-1 min-h-0 overflow-y-auto brand-table-scroll">
+            <AppTable>
+              <thead>
                 <tr>
-                  <th className="py-3 px-4">User Details</th>
-                  <th className="py-3 px-4">Default Sign-up Type</th>
-                  <th className="py-3 px-4">Current Granted Role</th>
-                  <th className="py-3 px-4 w-[240px]">Quick Assign Role</th>
-                  <th className="py-3 px-4 text-center">Status</th>
-                  <th className="py-3 px-4 text-right">Access Action</th>
+                  <th className="py-2.5 px-6 font-medium text-[12px]">User Details</th>
+                  <th className="py-2.5 px-4 font-medium text-[12px]">Sign-up Type</th>
+                  <th className="py-2.5 px-4 font-medium text-[12px]">Assigned Roles</th>
+                  <th className="py-2.5 px-4 text-center font-medium text-[12px]">Status</th>
+                  <th className="py-2.5 px-6 text-right font-medium text-[12px]">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredUsers.length > 0 ? (
-                  filteredUsers.map((user) => {
+              <tbody className="divide-y divide-slate-100 text-[11px] font-normal">
+                {loading ? (
+                  <TableSkeleton columns={5} rows={6} hasAvatar={true} />
+                ) : filteredUsers.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-12 text-center text-slate-400 text-[11px] font-normal">
+                      No users found matching current filters.
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedUsers.map((user) => {
                     const userId = user._id || user.id || '';
                     const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Account User';
                     const userRole = (user.role || 'customer').toLowerCase();
-                    const isUpdating = updatingUserId === userId;
+                    const userRolesList =
+                      Array.isArray(user.roles) && user.roles.length > 0
+                        ? user.roles.map((r) => r.toLowerCase())
+                        : [userRole];
 
                     return (
-                      <tr key={userId} className="hover:bg-sky-50/40 transition-colors">
+                      <tr key={userId} className="hover:bg-slate-50/70 transition-colors group cursor-default text-[11px] font-normal">
                         {/* User Details */}
-                        <td className="py-3 px-4">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#0096c7] to-cyan-400 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
+                        <td className="py-3 px-6 whitespace-nowrap">
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 rounded-xl bg-sky-50 text-[#0096C7] border border-sky-200 flex items-center justify-center font-bold text-xs shrink-0">
                               {user.firstName ? user.firstName.charAt(0).toUpperCase() : 'U'}
                             </div>
                             <div className="min-w-0">
-                              <div className="font-bold text-slate-900 truncate">{fullName}</div>
-                              <div className="text-[11px] text-slate-400 truncate">{user.email}</div>
+                              <div className="font-bold text-slate-900 text-xs truncate">{fullName}</div>
+                              <div className="text-[10px] text-slate-400 truncate mt-0.5">{user.email}</div>
                             </div>
                           </div>
                         </td>
 
                         {/* Account Type */}
-                        <td className="py-3 px-4">
+                        <td className="py-3 px-4 whitespace-nowrap">
                           {user.vendorProfile || userRole === 'seller' ? (
-                            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-50 text-orange-600 text-[11px] font-semibold border border-orange-200/60">
+                            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-50 text-orange-600 text-[10px] font-semibold border border-orange-200/60">
                               <ShopOutlined />
                               <span>Seller Account</span>
                             </div>
                           ) : (
-                            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-[#0096c7] text-[11px] font-semibold border border-blue-200/60">
+                            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-[#0096c7] text-[10px] font-semibold border border-blue-200/60">
                               <UserOutlined />
                               <span>Customer Account</span>
                             </div>
                           )}
                         </td>
 
-                        {/* Current Role Tag */}
+                        {/* Assigned Roles */}
                         <td className="py-3 px-4">
-                          <Tag
-                            color={getRoleTagColor(userRole)}
-                            className="font-bold uppercase text-[10px] rounded-full px-2.5 py-0.5 m-0"
-                          >
-                            {userRole}
-                          </Tag>
-                        </td>
-
-                        {/* Role Assignment Dropdown */}
-                        <td className="py-3 px-4">
-                          <Select
-                            value={userRole}
-                            onChange={(newRole) => handleRoleChange(userId, fullName, newRole)}
-                            disabled={isUpdating}
-                            loading={isUpdating}
-                            size="middle"
-                            className="w-full text-xs font-semibold"
-                            options={roleOptions}
-                          />
+                          <div className="flex flex-wrap items-center gap-1">
+                            {userRolesList.map((r) => (
+                              <Tag
+                                key={r}
+                                color={getRoleTagColor(r)}
+                                className="font-medium font-mono uppercase text-[10px] rounded-md px-2 py-0.5 m-0"
+                              >
+                                {r}
+                              </Tag>
+                            ))}
+                          </div>
                         </td>
 
                         {/* Account Status */}
-                        <td className="py-3 px-4 text-center">
+                        <td className="py-3 px-4 text-center whitespace-nowrap">
                           <Tag
                             color={user.isActive !== false ? 'green' : 'red'}
                             className="font-bold text-[10px] rounded-full px-2.5 py-0.5 m-0"
@@ -455,43 +430,201 @@ export const UserRoleManagement: React.FC = () => {
                           </Tag>
                         </td>
 
-                        {/* Give Role Access Button */}
-                        <td className="py-3 px-4 text-right">
-                          <button
-                            type="button"
+                        {/* Update Action Button */}
+                        <td className="py-3 px-6 text-right whitespace-nowrap">
+                          <AppButton
+                            size="small"
+                            icon={<EditOutlined />}
                             onClick={() => openRoleModal(user)}
-                            className="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#0096c7] border border-sky-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+                            title="Update User Roles"
                           >
-                            <KeyOutlined className="text-xs" />
-                            <span>Give Role Access</span>
-                          </button>
+                            Update
+                          </AppButton>
                         </td>
                       </tr>
                     );
                   })
-                ) : (
-                  <tr>
-                    <td colSpan={6} className="py-12 text-center text-slate-400">
-                      No users found matching current filters.
-                    </td>
-                  </tr>
                 )}
               </tbody>
-            </table>
-          )}
+            </AppTable>
+          </div>
+
+          {/* Signature Cyan Footer Toolbar (Fixed at Bottom of Column) */}
+          <div className="px-6 h-[30px] min-h-[30px] bg-[#0096C7] text-white rounded-b-md flex items-center justify-between text-[11px] shadow-inner select-none shrink-0">
+            {/* Left Side: Count */}
+            <div className="flex items-center gap-1.5 leading-none">
+              <span className="font-medium text-white/90 text-[11px] leading-none">Total Accounts:</span>
+              <span className="font-bold text-white text-[11px] leading-none">
+                {filteredUsers.length} Items
+              </span>
+            </div>
+
+            {/* Right Side: Pagination Controls */}
+            {filteredUsers.length > 0 && (
+              <div className="flex items-center gap-2.5 leading-none">
+                <div className="flex items-center gap-1.5 text-[10px] text-white/95 font-medium leading-none">
+                  <span>Items:</span>
+                  <Dropdown
+                    menu={{
+                      items: [
+                        { key: '10', label: <span className="font-semibold text-xs text-slate-800">10 / page</span> },
+                        { key: '20', label: <span className="font-semibold text-xs text-slate-800">20 / page</span> },
+                        { key: '50', label: <span className="font-semibold text-xs text-slate-800">50 / page</span> },
+                        { key: '100', label: <span className="font-semibold text-xs text-slate-800">100 / page</span> },
+                      ],
+                      selectedKeys: [String(pageSize)],
+                      onClick: ({ key }) => {
+                        setPageSize(Number(key));
+                        setCurrentPage(1);
+                      },
+                    }}
+                    trigger={['click']}
+                    placement="topRight"
+                  >
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1 bg-white/20 hover:bg-white/30 active:bg-white/40 border border-white/35 text-white font-bold text-[10px] rounded px-1.5 h-[20px] outline-none cursor-pointer transition-all leading-none"
+                      title="Change page size"
+                    >
+                      <span>{pageSize}</span>
+                      <DownOutlined className="text-[7px] text-white/85" />
+                    </button>
+                  </Dropdown>
+                </div>
+
+                <span className="text-[10px] text-white/95 font-medium whitespace-nowrap leading-none">
+                  {filteredUsers.length > 0 ? (currentPage - 1) * pageSize + 1 : 0}-{Math.min(currentPage * pageSize, filteredUsers.length)} of {filteredUsers.length}
+                </span>
+
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={currentPage <= 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    title="Previous page"
+                    className="!w-5 !h-5 !min-w-0 !min-h-0 p-0 flex items-center justify-center rounded bg-white/15 hover:bg-white/25 active:bg-white/30 disabled:opacity-30 disabled:hover:bg-white/15 disabled:cursor-not-allowed text-white transition-all cursor-pointer border border-white/20 leading-none"
+                  >
+                    <LeftOutlined className="text-[8px]" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={currentPage >= totalPages}
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    title="Next page"
+                    className="!w-5 !h-5 !min-w-0 !min-h-0 p-0 flex items-center justify-center rounded bg-white/15 hover:bg-white/25 active:bg-white/30 disabled:opacity-30 disabled:hover:bg-white/15 disabled:cursor-not-allowed text-white transition-all cursor-pointer border border-white/20 leading-none"
+                  >
+                    <RightOutlined className="text-[8px]" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Informative Legend Footer */}
-        <div className="p-3 bg-slate-50 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-500 shrink-0">
-          <div className="flex items-center gap-2">
-            <InfoCircleOutlined className="text-[#0096c7]" />
-            <span>
-              <strong>Default Sign-ups:</strong> Users signing in as seller receive the <strong>Seller</strong> role by default; customer sign-ups receive <strong>Customer</strong>. Other roles are custom-created by admin and assignable above.
-            </span>
+        {/* Right Column: Actions + Account Summary (matches RoleManagement sidebar) */}
+        <div className="w-full lg:w-[280px] xl:w-[320px] shrink-0 h-full overflow-y-auto brand-sidebar-scroll space-y-3.5 pr-1">
+          {/* Card 1: Quick Actions */}
+          <div className="bg-white rounded-2xl shadow-xs px-4 py-3 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => loadData(true)}
+              className="flex-1 h-[32px] flex items-center justify-center gap-1.5 bg-[#0096C7] hover:bg-[#0083ae] active:bg-[#007096] text-white font-semibold text-xs rounded-md shadow-xs transition-colors cursor-pointer"
+            >
+              <SyncOutlined className="text-xs" />
+              <span>Refresh</span>
+            </button>
+            <Link
+              to="/admin/roles"
+              className="flex-1 h-[32px] flex items-center justify-center gap-1.5 bg-sky-50 hover:bg-sky-100 text-[#0096C7] border border-sky-200 font-semibold text-xs rounded-md transition-colors"
+            >
+              <KeyOutlined className="text-xs" />
+              <span>Designations</span>
+            </Link>
           </div>
-          <span className="font-mono text-slate-400 text-right">
-            Showing {filteredUsers.length} of {totalUsers} accounts
-          </span>
+
+          {/* Card 2: Account Summary */}
+          <div className="bg-white rounded-2xl shadow-xs p-4 space-y-3">
+            <div className="flex items-center justify-between pb-1">
+              <h4 className="text-xs font-bold text-slate-900">Account Summary</h4>
+              <span className="text-[10px] font-bold text-[#0096C7] bg-sky-50 px-2.5 py-0.5 rounded-full">
+                Role Access
+              </span>
+            </div>
+
+            <div className="space-y-1">
+              {/* Metric 1: Total Accounts */}
+              <div className="py-2 flex items-center justify-between">
+                <div>
+                  <span className="block text-[11px] font-bold text-slate-800 tracking-tight">
+                    Total Accounts
+                  </span>
+                  <span className="text-2xl font-black text-slate-900 leading-tight block">
+                    {totalUsers}
+                  </span>
+                  <span className="text-xs text-slate-500 font-medium">
+                    Registered users
+                  </span>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-lg shrink-0">
+                  <TeamOutlined />
+                </div>
+              </div>
+
+              {/* Metric 2: Customer Accounts */}
+              <div className="py-2 flex items-center justify-between">
+                <div>
+                  <span className="block text-[11px] font-bold text-slate-800 tracking-tight">
+                    Customer Accounts
+                  </span>
+                  <span className="text-2xl font-black text-[#0284c7] leading-tight block">
+                    {customerCount}
+                  </span>
+                  <span className="text-xs text-slate-500 font-medium">
+                    Storefront buyers
+                  </span>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#0284c7] flex items-center justify-center text-lg shrink-0">
+                  <UserOutlined />
+                </div>
+              </div>
+
+              {/* Metric 3: Seller Accounts */}
+              <div className="py-2 flex items-center justify-between">
+                <div>
+                  <span className="block text-[11px] font-bold text-slate-800 tracking-tight">
+                    Seller Accounts
+                  </span>
+                  <span className="text-2xl font-black text-orange-600 leading-tight block">
+                    {sellerCount}
+                  </span>
+                  <span className="text-xs text-slate-500 font-medium">
+                    Marketplace vendors
+                  </span>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center text-lg shrink-0">
+                  <ShopOutlined />
+                </div>
+              </div>
+
+              {/* Metric 4: Staff & Custom Roles */}
+              <div className="py-2 flex items-center justify-between">
+                <div>
+                  <span className="block text-[11px] font-bold text-slate-800 tracking-tight">
+                    Staff & Custom Roles
+                  </span>
+                  <span className="text-2xl font-black text-purple-600 leading-tight block">
+                    {customOrStaffCount}
+                  </span>
+                  <span className="text-xs text-slate-500 font-medium">
+                    Admin & staff tiers
+                  </span>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg shrink-0">
+                  <SafetyCertificateOutlined />
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -562,52 +695,40 @@ export const UserRoleManagement: React.FC = () => {
               </div>
             </div>
 
-            {/* Select Role Option */}
+            {/* Multi-Role Group Assignment Grid */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-2">
-                Select New Role Access:
+                Assign Roles for {targetUser.firstName} {targetUser.lastName}:
               </label>
 
-              <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[300px] overflow-y-auto pr-1">
                 {roleOptions.map((opt) => {
-                  const isSelected = selectedNewRole === opt.value;
+                  const isChecked = selectedRoles.includes(opt.value);
                   return (
-                    <div
+                    <label
                       key={opt.value}
-                      onClick={() => setSelectedNewRole(opt.value)}
-                      className={`p-3 rounded-xl border cursor-pointer transition-all flex items-start justify-between gap-3 ${
-                        isSelected
-                          ? 'border-[#0096c7] bg-sky-50/60 shadow-xs ring-1 ring-[#0096c7]'
+                      onClick={(e) => {
+                        e.preventDefault();
+                        toggleRoleSelection(opt.value);
+                      }}
+                      className={`p-2.5 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-2 select-none ${
+                        isChecked
+                          ? 'border-[#0096c7] bg-sky-50/70 shadow-2xs'
                           : 'border-slate-200 hover:border-slate-300 bg-white'
                       }`}
                     >
-                      <div className="flex items-start gap-2.5">
-                        <div className="pt-0.5">
-                          <input
-                            type="radio"
-                            name="roleSelection"
-                            checked={isSelected}
-                            onChange={() => setSelectedNewRole(opt.value)}
-                            className="w-4 h-4 text-[#0096c7] focus:outline-none accent-[#0096c7] cursor-pointer"
-                          />
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-slate-900">{opt.label}</span>
-                            <Tag color={getRoleTagColor(opt.value)} className="m-0 text-[9px] font-bold uppercase px-1.5 py-0">
-                              {opt.value}
-                            </Tag>
-                          </div>
-                          <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-                            {getRoleDescription(opt.value)}
-                          </p>
-                        </div>
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => {}}
+                          className="w-4 h-4 rounded accent-[#0096c7] cursor-pointer shrink-0"
+                        />
+                        <span className="text-xs font-bold text-slate-900 truncate">
+                          {String(opt.label).replace(/\s*\(.*?\)\s*/g, '').trim()}
+                        </span>
                       </div>
-
-                      {isSelected && (
-                        <CheckCircleOutlined className="text-base text-[#0096c7] shrink-0" />
-                      )}
-                    </div>
+                    </label>
                   );
                 })}
               </div>

@@ -114,15 +114,26 @@ async function seedData() {
       // 6. Auth (Parent Menu)
       { menuId: 10, name: 'Auth', menuNameNepali: 'प्रमाणीकरण', path: '/admin/auth', icon: 'shield', order: 6, parentId: null, isSinglePage: false, isPrimary: false, isNotParent: false, isNotChild: true, roles: ['admin'], isActive: true },
       { menuId: 101, name: 'Menu Setup', menuNameNepali: 'मेनु सेटअप', path: '/admin/menus', icon: 'menu', order: 1, parentId: 10, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
-      { menuId: 102, name: 'Menu Role Setup', menuNameNepali: 'मेनु भूमिका सेटअप', path: '/admin/roles', icon: 'admin_panel_settings', order: 2, parentId: 10, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
-      { menuId: 103, name: 'User Setup', menuNameNepali: 'प्रयोगकर्ता सेटअप', path: '/admin/customers', icon: 'person', order: 3, parentId: 10, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
-      { menuId: 104, name: 'Role Permission', menuNameNepali: 'भूमिका अनुमति', path: '/admin/permissions', icon: 'shield', order: 4, parentId: 10, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
-      { menuId: 105, name: 'User Role Management', menuNameNepali: 'प्रयोगकर्ता भूमिका व्यवस्थापन', path: '/admin/user-roles', icon: 'group', order: 5, parentId: 10, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
+      { menuId: 103, name: 'User Setup', menuNameNepali: 'प्रयोगकर्ता सेटअप', path: '/admin/customers', icon: 'person', order: 2, parentId: 10, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
+      { menuId: 104, name: 'Role Permission', menuNameNepali: 'भूमिका अनुमति', path: '/admin/permissions', icon: 'shield', order: 3, parentId: 10, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
+      { menuId: 105, name: 'User Role Management', menuNameNepali: 'प्रयोगकर्ता भूमिका व्यवस्थापन', path: '/admin/user-roles', icon: 'group', order: 4, parentId: 10, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
 
       // 7. Security & System (Parent Menu)
       { menuId: 60, name: 'Security & System', menuNameNepali: 'सुरक्षा र प्रणाली', path: '/admin/security', icon: 'lock', order: 7, parentId: null, isSinglePage: false, isPrimary: false, isNotParent: false, isNotChild: true, roles: ['admin'], isActive: true },
       { menuId: 61, name: 'Security & Devices', menuNameNepali: 'सुरक्षा र उपकरणहरू', path: '/admin/security', icon: 'lock', order: 1, parentId: 60, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'seller', 'support', 'manager', 'customer', 'user'], isActive: true },
       { menuId: 62, name: 'Audit Logs', menuNameNepali: 'अडिट लगहरू', path: '/admin/audit-logs', icon: 'analytics', order: 2, parentId: 60, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
+      { menuId: 63, name: 'Notifications', menuNameNepali: 'सूचनाहरू', path: '/admin/notifications', icon: 'notifications', order: 3, parentId: 60, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'seller', 'support', 'manager', 'customer', 'user'], isActive: true },
+
+      // 8. Setup (Parent Menu)
+      { menuId: 70, name: 'Setup', menuNameNepali: 'सेटअप', path: '/admin/roles', icon: 'tune', order: 8, parentId: null, isSinglePage: false, isPrimary: false, isNotParent: false, isNotChild: true, roles: ['admin'], isActive: true },
+      { menuId: 102, name: 'Designation Setup', menuNameNepali: 'पद सेटअप', path: '/admin/roles', icon: 'admin_panel_settings', order: 1, parentId: 70, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
+      { menuId: 71, name: 'System Setup', menuNameNepali: 'प्रणाली सेटअप', path: '/admin/system-setup', icon: 'tune', order: 4, parentId: 70, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
+      { menuId: 72, name: 'Payment Setup', menuNameNepali: 'भुक्तानी सेटअप', path: '/admin/payment-setup', icon: 'receipt', order: 5, parentId: 70, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
+
+      // 9. Report (Parent Menu)
+      { menuId: 80, name: 'Report', menuNameNepali: 'रिपोर्ट', path: '/admin/reports/sales-review', icon: 'analytics', order: 9, parentId: null, isSinglePage: false, isPrimary: false, isNotParent: false, isNotChild: true, roles: ['admin', 'seller', 'manager'], isActive: true },
+      { menuId: 81, name: 'Sales Review', menuNameNepali: 'बिक्री समीक्षा', path: '/admin/reports/sales-review', icon: 'analytics', order: 1, parentId: 80, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'seller', 'manager'], isActive: true },
+      { menuId: 82, name: 'Seller Review', menuNameNepali: 'बिक्रेता समीक्षा', path: '/admin/reports/seller-review', icon: 'analytics', order: 2, parentId: 80, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'seller', 'manager'], isActive: true },
     ];
     await Menu.insertMany(menusData);
 

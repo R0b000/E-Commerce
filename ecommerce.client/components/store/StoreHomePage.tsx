@@ -566,13 +566,14 @@ export const StoreHomePage: React.FC = () => {
 
       <div id="trending-sections" className="space-y-8">
         {/* Flash Sale Section */}
+        {(loading || flashSaleProducts.length > 0) && (
         <section id="flash-sale-section" className="space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             {/* Left: Title & Live Countdown Timer */}
             <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               <div className="flex items-center gap-2 text-slate-900 font-black header-font-size tracking-tight">
                 <ThunderboltFilled className="text-[#f97316] header-font-size" />
-                <span>Flash Sale</span>
+                <span>Himalaya Sales</span>
               </div>
 
               <div className="flex items-center gap-1.5 text-font-size font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-lg">
@@ -706,6 +707,7 @@ export const StoreHomePage: React.FC = () => {
             })}
           </div>
         </section>
+        )}
 
         {/* Section Header: Trending Category (After Flash Sale) */}
         {trendingCategories.length > 0 && (

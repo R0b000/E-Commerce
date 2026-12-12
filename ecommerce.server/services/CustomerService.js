@@ -175,10 +175,14 @@ class CustomerService {
     }
   }
 
-  async updateCustomerRole(id, role) {
+  async updateCustomerRole(id, role, roles = null) {
     try {
-      if (!role) {
-        return ApiResponse.fail('Role is required', [], 400);
+      const normalizedRoles = Array.isArray(roles)
+        ? Array.from(new Set(roles.map((r) => String(r).toLowerCase().trim()).filter(Boolean)))
+        : null;
+
+      if (!role && (!normalizedRoles || normalizedRoles.length === 0)) {
+        return ApiResponse.fail('At least one role is required', [], 400);
       }
 
       const user = await User.findById(id);
@@ -186,8 +190,18 @@ class CustomerService {
         return ApiResponse.fail('User account not found', [], 404);
       }
 
-      const normalizedRole = role.toLowerCase().trim();
-      user.role = normalizedRole;
+      if (normalizedRoles && normalizedRoles.length > 0) {
+        const primary = role && normalizedRoles.includes(role.toLowerCase().trim())
+          ? role.toLowerCase().trim()
+          : normalizedRoles[0];
+        user.role = primary;
+        user.roles = normalizedRoles;
+      } else {
+        const normalizedRole = role.toLowerCase().trim();
+        user.role = normalizedRole;
+        user.roles = [normalizedRole];
+      }
+
       await user.save();
 
       await redisService.delByPattern('ecommerce:menus:*');
@@ -198,11 +212,11 @@ class CustomerService {
 
       emitNotification({
         title: 'User Role Updated',
-        message: `${user.firstName} ${user.lastName}'s role was updated to ${normalizedRole}`,
+        message: `${user.firstName} ${user.lastName}'s role was updated to ${user.roles.join(', ')}`,
         type: 'user',
       });
 
-      return ApiResponse.success(userObj, [`Role updated to ${normalizedRole} successfully`]);
+      return ApiResponse.success(userObj, [`Role updated to ${user.roles.join(', ')} successfully`]);
     } catch (error) {
       return ApiResponse.fail(error.message, [error.message], 500);
     }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ShoppingOutlined,
@@ -15,13 +15,20 @@ import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
 import { ecommerceService } from '../../services/EcommerceAPIService';
 import { useAuth } from 'auth-client/hooks/useAuth';
-import { AppCard, AppInput, AppButton } from 'shared-components';
+import { AppCard, AppInput, AppButton, AppSelect } from 'shared-components';
 
 export const CheckoutPage: React.FC = () => {
   const { cart, cartTotal, clearCart, updateQuantity, removeFromCart, cartCount, setIsCartOpen } = useCart();
-  const { user } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      showToast('Please sign in to proceed to checkout.', 'info');
+      navigate('/login', { replace: true, state: { from: '/checkout' } });
+    }
+  }, [authLoading, isAuthenticated, navigate, showToast]);
 
   const [customer, setCustomer] = useState({
     name: user ? `${user.firstName || ''} ${user.lastName || ''}`.trim() : '',
@@ -36,6 +43,58 @@ export const CheckoutPage: React.FC = () => {
     zipCode: '',
     country: 'Nepal',
   });
+
+  // Cascading Zone -> District state
+  const [zones, setZones] = useState<Array<{ id: string; name: string; code: string }>>([]);
+  const [districts, setDistricts] = useState<
+    Array<{ id: string; name: string; zoneId: string; zoneName: string; province: string }>
+  >([]);
+  const [selectedZoneId, setSelectedZoneId] = useState<string>('');
+  const [loadingDistricts, setLoadingDistricts] = useState(false);
+
+  useEffect(() => {
+    ecommerceService
+      .getZones()
+      .then((res) => {
+        if (res.success && Array.isArray(res.data)) {
+          setZones(res.data);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleZoneChange = async (zoneId: string) => {
+    setSelectedZoneId(zoneId);
+    const zoneObj = zones.find((z) => z.id === zoneId);
+    setShipping((prev) => ({
+      ...prev,
+      state: zoneObj ? zoneObj.name : '',
+      city: '',
+    }));
+    setDistricts([]);
+    if (!zoneId) return;
+
+    setLoadingDistricts(true);
+    try {
+      const res = await ecommerceService.getDistricts(zoneId);
+      if (res.success && Array.isArray(res.data)) {
+        setDistricts(res.data);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setLoadingDistricts(false);
+    }
+  };
+
+  const handleDistrictChange = (districtName: string) => {
+    const distObj = districts.find((d) => d.name === districtName);
+    setShipping((prev) => ({
+      ...prev,
+      city: districtName,
+      state: distObj ? `${distObj.zoneName} (${distObj.province})` : prev.state,
+    }));
+  };
 
   const [paymentMethod, setPaymentMethod] = useState<
     'credit_card' | 'paypal' | 'stripe' | 'cash_on_delivery' | 'khalti' | 'esewa'
@@ -94,7 +153,7 @@ export const CheckoutPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customer.name || !customer.email || !shipping.street || !shipping.city || !shipping.zipCode) {
+    if (!customer.name || !customer.email || !shipping.street || !shipping.city) {
       showToast('Please fill in all required shipping and contact fields', 'error');
       return;
     }
@@ -231,7 +290,7 @@ export const CheckoutPage: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-slate-200/60">
               <span className="text-xs text-black font-medium">Shipping Destination:</span>
               <span className="font-medium text-xs text-black">
-                {shipping.street}, {shipping.city}, {shipping.zipCode}
+                {shipping.street}, {shipping.city}{shipping.state ? `, ${shipping.state}` : ''}
               </span>
             </div>
             <div className="flex items-center justify-between pt-1">
@@ -500,6 +559,42 @@ export const CheckoutPage: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-medium uppercase tracking-wider text-black mb-1">
+                      Zone <span className="text-rose-500">*</span>
+                    </label>
+                    <AppSelect
+                      value={selectedZoneId || undefined}
+                      onChange={(val) => handleZoneChange(val || '')}
+                      placeholder="Select Zone (e.g. Bagmati)"
+                      theme="cyan"
+                      options={zones.map((z) => ({ value: z.id, label: z.name }))}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium uppercase tracking-wider text-black mb-1">
+                      District <span className="text-rose-500">*</span>
+                    </label>
+                    <AppSelect
+                      value={shipping.city || undefined}
+                      onChange={(val) => handleDistrictChange(val || '')}
+                      disabled={!selectedZoneId || loadingDistricts}
+                      placeholder={
+                        !selectedZoneId
+                          ? 'Select Zone first'
+                          : loadingDistricts
+                          ? 'Loading districts...'
+                          : 'Select District'
+                      }
+                      theme="cyan"
+                      options={districts.map((d) => ({
+                        value: d.name,
+                        label: `${d.name} (${d.province})`,
+                      }))}
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-medium uppercase tracking-wider text-black mb-1">
                       Street Address & Landmark <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
@@ -513,47 +608,6 @@ export const CheckoutPage: React.FC = () => {
                       />
                       <MapPin className="w-3.5 h-3.5 text-black absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-medium uppercase tracking-wider text-black mb-1">
-                      City <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Kathmandu"
-                      value={shipping.city}
-                      onChange={(e) => setShipping({ ...shipping, city: e.target.value })}
-                      className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-medium text-black placeholder:text-neutral-500 placeholder:font-normal transition-all shadow-2xs"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-medium uppercase tracking-wider text-black mb-1">
-                      Province / State
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Bagmati Province"
-                      value={shipping.state}
-                      onChange={(e) => setShipping({ ...shipping, state: e.target.value })}
-                      className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-medium text-black placeholder:text-neutral-500 placeholder:font-normal transition-all shadow-2xs"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-medium uppercase tracking-wider text-black mb-1">
-                      Postal Code <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. 44600"
-                      value={shipping.zipCode}
-                      onChange={(e) => setShipping({ ...shipping, zipCode: e.target.value })}
-                      className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-medium text-black placeholder:text-neutral-500 placeholder:font-normal transition-all shadow-2xs"
-                    />
                   </div>
                 </div>
               </div>

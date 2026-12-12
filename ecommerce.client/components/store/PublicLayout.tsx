@@ -9,6 +9,8 @@ import {
   ShopOutlined,
   CheckCircleOutlined,
   ThunderboltFilled,
+  FullscreenOutlined,
+  FullscreenExitOutlined,
 } from '@ant-design/icons';
 import {
   Truck,
@@ -44,6 +46,23 @@ export const PublicLayout: React.FC = () => {
   const isSeller = userRole === 'seller';
   const isAdmin = userRole === 'admin';
   const isCustomer = userRole === 'customer' || userRole === 'user';
+
+  // Fullscreen Mode
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  };
 
   // Customer Orders Modal
   const [isOrdersModalOpen, setIsOrdersModalOpen] = useState(false);
@@ -287,6 +306,19 @@ export const PublicLayout: React.FC = () => {
                             <span>{isSeller ? 'Seller Dashboard' : 'Admin Dashboard'}</span>
                           </Link>
                         )}
+
+                        <button
+                          type="button"
+                          onClick={toggleFullscreen}
+                          className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-left"
+                        >
+                          {isFullscreen ? (
+                            <FullscreenExitOutlined className="text-slate-400" />
+                          ) : (
+                            <FullscreenOutlined className="text-slate-400" />
+                          )}
+                          <span>{isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}</span>
+                        </button>
 
                         <button
                           onClick={() => {

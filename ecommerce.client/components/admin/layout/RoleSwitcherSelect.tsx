@@ -19,6 +19,7 @@ export const ROLE_OPTIONS: RoleOption[] = [
 interface RoleSwitcherSelectProps {
   currentRole: Role | string;
   onRoleSelect: (role: Role, defaultPage: string) => void;
+  allowedRoles?: string[];
   className?: string;
   showLabel?: boolean;
 }
@@ -26,17 +27,33 @@ interface RoleSwitcherSelectProps {
 export const RoleSwitcherSelect: React.FC<RoleSwitcherSelectProps> = ({
   currentRole,
   onRoleSelect,
+  allowedRoles,
   className = '',
   showLabel = true,
 }) => {
-  const options = ROLE_OPTIONS.map((r) => ({
+  const normalizedAllowed = allowedRoles?.map((r) => r.toLowerCase().trim()).filter(Boolean);
+  const filteredRoleOptions =
+    normalizedAllowed && normalizedAllowed.length > 0
+      ? [
+          ...ROLE_OPTIONS.filter((r) => normalizedAllowed.includes(r.key.toLowerCase())),
+          ...normalizedAllowed
+            .filter((r) => !ROLE_OPTIONS.some((opt) => opt.key.toLowerCase() === r))
+            .map((r) => ({
+              key: r as Role,
+              label: r.charAt(0).toUpperCase() + r.slice(1).replace(/_/g, ' '),
+              defaultPage: '/admin',
+            })),
+        ]
+      : ROLE_OPTIONS;
+
+  const options = filteredRoleOptions.map((r) => ({
     value: r.key,
     label: r.label,
     defaultPage: r.defaultPage,
   }));
 
   const handleChange = (selectedVal: any) => {
-    const roleOpt = ROLE_OPTIONS.find((r) => r.key === selectedVal) || ROLE_OPTIONS[0];
+    const roleOpt = filteredRoleOptions.find((r) => r.key === selectedVal) || filteredRoleOptions[0];
     onRoleSelect(roleOpt.key, roleOpt.defaultPage);
   };
 
@@ -45,6 +62,7 @@ export const RoleSwitcherSelect: React.FC<RoleSwitcherSelectProps> = ({
       options={options}
       value={currentRole}
       onChange={handleChange}
+      disabled={options.length <= 1}
       label={showLabel ? 'Current role' : undefined}
       showLabel={showLabel}
       className={className}

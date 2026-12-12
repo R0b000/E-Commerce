@@ -13,6 +13,7 @@ export interface User {
   agreementAcceptedAt?: string;
   agreementVersion?: string;
   role: Role;
+  roles?: string[];
   isActive: boolean;
   vendorProfile?: VendorProfile | null;
   customPermissions?: string[];

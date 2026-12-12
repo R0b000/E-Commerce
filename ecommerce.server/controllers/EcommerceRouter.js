@@ -13,6 +13,10 @@ const { paymentRouter } = require('./PaymentController');
 const { discountRouter } = require('./DiscountController');
 const { bannerRouter } = require('./BannerController');
 const { ttsRouter } = require('./TtsController');
+const { notificationRouter } = require('./NotificationController');
+const { locationRouter } = require('./LocationController');
+const { systemSetupRouter } = require('./SystemSetupController');
+const { paymentSetupRouter } = require('./PaymentSetupController');
 
 const ecommerceRouter = Router();
 
@@ -30,6 +34,10 @@ ecommerceRouter.use('/payment', paymentRouter);
 ecommerceRouter.use('/discounts', discountRouter);
 ecommerceRouter.use('/banners', bannerRouter);
 ecommerceRouter.use('/tts', ttsRouter);
+ecommerceRouter.use('/notifications', notificationRouter);
+ecommerceRouter.use('/locations', locationRouter);
+ecommerceRouter.use('/system-setup', systemSetupRouter);
+ecommerceRouter.use('/payment-setup', paymentSetupRouter);
 ecommerceRouter.use('/menus', (req, res, next) => {
   req.url = '/user-menus';
   rbacRouter(req, res, next);

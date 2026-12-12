@@ -90,6 +90,10 @@ const UserSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
     },
+    roles: {
+      type: [String],
+      default: undefined,
+    },
     isActive: {
       type: Boolean,
       default: true,

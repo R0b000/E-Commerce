@@ -122,6 +122,11 @@ export class EcommerceAPIService {
     return res.data;
   }
 
+  async getSellerReviewReport() {
+    const res = await axiosConfig.get<{ success: boolean; data: any[] }>('/ecommerce/dashboard/seller-review');
+    return res.data;
+  }
+
   // Customers
   async getCustomers(params?: Record<string, any>) {
     const res = await axiosConfig.get<{ success: boolean; data: Customer[] }>('/ecommerce/customers', { params });
@@ -242,11 +247,73 @@ export class EcommerceAPIService {
     return res.data;
   }
 
+  // System Setup Settings
+  async getSystemSetup() {
+    const res = await axiosConfig.get<{ success: boolean; data: any }>('/ecommerce/system-setup');
+    return res.data;
+  }
+
+  async updateSystemSetup(payload: Record<string, any>) {
+    const res = await axiosConfig.put<{ success: boolean; data: any; messages?: string[] }>(
+      '/ecommerce/system-setup',
+      payload
+    );
+    return res.data;
+  }
+
+  // Payment Setup Settings (Encrypted Credentials)
+  async getPaymentSetup() {
+    const res = await axiosConfig.get<{ success: boolean; data: any[] }>('/ecommerce/payment-setup');
+    return res.data;
+  }
+
+  async updatePaymentSetup(gateway: string, payload: Record<string, any>) {
+    const res = await axiosConfig.put<{ success: boolean; data: any; messages?: string[] }>(
+      `/ecommerce/payment-setup/${gateway}`,
+      payload
+    );
+    return res.data;
+  }
+
+  // Nepal Zones & Districts (Cascading Locations)
+  async getZones() {
+    const res = await axiosConfig.get<{ success: boolean; data: Array<{ id: string; name: string; code: string }> }>(
+      '/ecommerce/locations/zones'
+    );
+    return res.data;
+  }
+
+  async getDistricts(zoneId?: string) {
+    const res = await axiosConfig.get<{
+      success: boolean;
+      data: Array<{ id: string; name: string; zoneId: string; zoneName: string; province: string }>;
+    }>('/ecommerce/locations/districts', {
+      params: zoneId ? { zoneId } : undefined,
+    });
+    return res.data;
+  }
+
+  // Notifications
+  async getNotifications(params?: { type?: string; limit?: number }) {
+    const res = await axiosConfig.get<{ success: boolean; data: any[] }>('/ecommerce/notifications', { params });
+    return res.data;
+  }
+
+  async markNotificationRead(id: string) {
+    const res = await axiosConfig.patch<{ success: boolean; data: any }>(`/ecommerce/notifications/${id}/read`);
+    return res.data;
+  }
+
+  async markAllNotificationsRead() {
+    const res = await axiosConfig.patch<{ success: boolean; data: any }>('/ecommerce/notifications/read-all');
+    return res.data;
+  }
+
   // User Role Management
-  async updateUserRole(userId: string, role: string) {
+  async updateUserRole(userId: string, role: string, roles?: string[]) {
     const res = await axiosConfig.patch<{ success: boolean; data: any; messages?: string[] }>(
       `/ecommerce/customers/${userId}/role`,
-      { role }
+      { role, ...(roles ? { roles } : {}) }
     );
     return res.data;
   }
