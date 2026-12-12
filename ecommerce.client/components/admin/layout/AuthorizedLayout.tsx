@@ -424,15 +424,6 @@ export const AuthorizedLayout: React.FC = () => {
             onClick={(_, e) => e.stopPropagation()}
           />
         </div>
-
-        <Link
-          to="/admin/security"
-          onClick={() => setSettingsMenuOpen(false)}
-          className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-slate-50 hover:text-[#0284c7] text-xs font-semibold text-slate-700 transition-colors"
-        >
-          <SafetyCertificateOutlined className="text-slate-400 text-sm" />
-          <span>Security &amp; Passkeys</span>
-        </Link>
       </div>
     </div>
   );
