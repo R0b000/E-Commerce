@@ -204,40 +204,7 @@ export const AuthorizedLayout: React.FC = () => {
   const [expandedMenus, setExpandedMenus] = useState<Record<string, boolean>>({});
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [isVoiceMuted, setIsVoiceMuted] = useState(ttsService.muted);
-  const [notifications, setNotifications] = useState<NotificationItem[]>([
-    {
-      id: '1',
-      title: 'New Customer Order',
-      message: 'Ava Wilson placed order ORD-8921-105 for $864.92',
-      time: '10m ago',
-      type: 'order',
-      read: false,
-    },
-    {
-      id: '2',
-      title: 'Low Stock Alert',
-      message: 'Ultralight Trail Titanium Flask only has 2 units remaining',
-      time: '25m ago',
-      type: 'stock',
-      read: false,
-    },
-    {
-      id: '3',
-      title: 'New Customer Registered',
-      message: 'Sophia Taylor created a verified buyer account',
-      time: '1h ago',
-      type: 'user',
-      read: false,
-    },
-    {
-      id: '4',
-      title: 'Redis Cache Connected',
-      message: 'In-memory engine is active for high-speed dashboard delivery',
-      time: 'Just now',
-      type: 'system',
-      read: true,
-    },
-  ]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -278,6 +245,61 @@ export const AuthorizedLayout: React.FC = () => {
       if (socket) socket.disconnect();
     };
   }, []);
+
+  // Load real recent notifications from dashboard metrics (orders & low stock)
+  useEffect(() => {
+    const loadNotifications = async () => {
+      try {
+        const res = await ecommerceService.getDashboardMetrics();
+        if (!res.success || !res.data) return;
+
+        let readIds: string[] = [];
+        try {
+          readIds = JSON.parse(localStorage.getItem('readNotificationIds') || '[]');
+        } catch {
+          readIds = [];
+        }
+
+        const items: NotificationItem[] = [];
+        const recentOrders = res.data.recentOrders || [];
+        recentOrders.slice(0, 4).forEach((o: any) => {
+          const id = `order-${o._id || o.id || o.orderNumber}`;
+          const customerName = o.customer?.name || o.shippingAddress?.fullName || 'Customer';
+          const amount = Number(o.totalAmount || 0).toFixed(2);
+          items.push({
+            id,
+            title: 'Customer Order',
+            message: `${customerName} placed ${o.orderNumber || 'an order'} for $${amount}`,
+            time: o.createdAt ? new Date(o.createdAt).toLocaleDateString() : 'Recent',
+            type: 'order',
+            read: readIds.includes(id),
+          });
+        });
+
+        const lowStock = res.data.lowStockProducts || [];
+        lowStock.slice(0, 4).forEach((p: any) => {
+          const id = `stock-${p._id || p.id || p.sku}`;
+          items.push({
+            id,
+            title: 'Low Stock Alert',
+            message: `${p.name} only has ${p.stock} unit${p.stock === 1 ? '' : 's'} remaining`,
+            time: 'Inventory',
+            type: 'stock',
+            read: readIds.includes(id),
+          });
+        });
+
+        setNotifications((prev) => {
+          const liveItems = prev.filter((n) => n.id.startsWith('notif_'));
+          const combined = [...liveItems, ...items];
+          return combined;
+        });
+      } catch {
+        // Ignore if user has no dashboard overview access
+      }
+    };
+    loadNotifications();
+  }, [user?.id, user?.role]);
 
   const userRole = (user?.role || 'admin').toLowerCase();
   const isSeller = userRole === 'seller';
@@ -364,7 +386,33 @@ export const AuthorizedLayout: React.FC = () => {
   };
 
   const markAllNotificationsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    setNotifications((prev) => {
+      const next = prev.map((n) => ({ ...n, read: true }));
+      try {
+        const existing: string[] = JSON.parse(localStorage.getItem('readNotificationIds') || '[]');
+        const merged = Array.from(new Set([...existing, ...next.map((n) => n.id)])).slice(-100);
+        localStorage.setItem('readNotificationIds', JSON.stringify(merged));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const handleNotificationClick = (notif: NotificationItem) => {
+    setNotifications((prev) => prev.map((n) => (n.id === notif.id ? { ...n, read: true } : n)));
+    try {
+      const existing: string[] = JSON.parse(localStorage.getItem('readNotificationIds') || '[]');
+      if (!existing.includes(notif.id)) {
+        localStorage.setItem('readNotificationIds', JSON.stringify([...existing, notif.id].slice(-100)));
+      }
+    } catch {
+      // ignore storage errors
+    }
+    setNotificationsOpen(false);
+    if (notif.type === 'order') navigate('/admin/orders');
+    else if (notif.type === 'stock') navigate('/admin/inventory');
+    else if (notif.type === 'user') navigate('/admin/accounts/clients');
   };
 
   const unreadCount = notifications.filter((n) => !n.read).length;
@@ -716,7 +764,7 @@ export const AuthorizedLayout: React.FC = () => {
 
   // Notification Popover Content (Live Socket Stream)
   const notificationContent = (
-    <div className="w-[85vw] sm:w-[360px] p-1 font-['Poppins','Inter',sans-serif]">
+    <div className="w-[85vw] sm:w-[360px] p-2 font-['Poppins','Inter',sans-serif]">
       <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-slate-100">
         <div className="flex items-center gap-2">
           <span className="font-bold text-slate-900 text-sm">Notifications</span>
@@ -728,6 +776,7 @@ export const AuthorizedLayout: React.FC = () => {
         </div>
         {unreadCount > 0 && (
           <button
+            type="button"
             onClick={markAllNotificationsRead}
             className="text-[11px] font-semibold text-[#0284c7] hover:underline cursor-pointer"
           >
@@ -737,30 +786,37 @@ export const AuthorizedLayout: React.FC = () => {
       </div>
 
       <div className="space-y-2 max-h-[320px] overflow-y-auto">
-        {notifications.map((n) => (
-          <div
-            key={n.id}
-            className={`p-2.5 rounded-xl border transition-colors flex items-start gap-2.5 ${
-              n.read
-                ? 'bg-white border-slate-100 text-slate-600'
-                : 'bg-orange-50/40 border-orange-100 text-slate-900'
-            }`}
-          >
-            <div className="mt-0.5">
-              {n.type === 'order' && <ShoppingOutlined className="text-[#f97316] text-sm" />}
-              {n.type === 'stock' && <WarningOutlined className="text-amber-500 text-sm" />}
-              {n.type === 'user' && <TeamOutlined className="text-[#0284c7] text-sm" />}
-              {n.type === 'system' && <InfoCircleOutlined className="text-blue-500 text-sm" />}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-xs truncate">{n.title}</span>
-                <span className="text-[10px] text-slate-400 shrink-0 ml-1">{n.time}</span>
-              </div>
-              <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">{n.message}</p>
-            </div>
+        {notifications.length === 0 ? (
+          <div className="py-6 text-center text-xs text-slate-400">
+            No notifications right now
           </div>
-        ))}
+        ) : (
+          notifications.map((n) => (
+            <div
+              key={n.id}
+              onClick={() => handleNotificationClick(n)}
+              className={`p-2.5 rounded-xl border transition-colors flex items-start gap-2.5 cursor-pointer hover:border-[#0284c7]/40 ${
+                n.read
+                  ? 'bg-white border-slate-100 text-slate-600'
+                  : 'bg-orange-50/40 border-orange-100 text-slate-900'
+              }`}
+            >
+              <div className="mt-0.5">
+                {n.type === 'order' && <ShoppingOutlined className="text-[#f97316] text-sm" />}
+                {n.type === 'stock' && <WarningOutlined className="text-amber-500 text-sm" />}
+                {n.type === 'user' && <TeamOutlined className="text-[#0284c7] text-sm" />}
+                {n.type === 'system' && <InfoCircleOutlined className="text-blue-500 text-sm" />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-xs truncate">{n.title}</span>
+                  <span className="text-[10px] text-slate-400 shrink-0 ml-1">{n.time}</span>
+                </div>
+                <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">{n.message}</p>
+              </div>
+            </div>
+          ))
+        )}
       </div>
 
       <div className="pt-2.5 mt-2 border-t border-slate-100 text-center">
