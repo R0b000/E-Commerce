@@ -231,12 +231,14 @@ export const SystemSetupPage: React.FC = () => {
             </span>
           </div>
 
-          <Steps
-            current={currentStep}
-            onChange={(step) => setCurrentStep(step)}
-            size="small"
-            items={steps}
-          />
+          <div className="max-w-3xl mx-auto w-full">
+            <Steps
+              current={currentStep}
+              onChange={(step) => setCurrentStep(step)}
+              size="small"
+              items={steps}
+            />
+          </div>
         </div>
 
         {/* Step Form Body */}
@@ -566,7 +568,7 @@ export const SystemSetupPage: React.FC = () => {
             )}
 
             {/* Step Footer Controls */}
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+            <div className="pt-4 border-t border-slate-100 max-w-3xl mx-auto w-full flex items-center justify-between">
               <div>
                 {currentStep > 0 && (
                   <AppButton
