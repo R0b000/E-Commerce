@@ -29,9 +29,9 @@ customerRouter.patch('/:id/password', authenticateToken, requireRole('admin'), a
   res.status(result.statusCode || 200).json(result);
 });
 
-// Admin: update user role
+// Admin: update user role(s)
 customerRouter.patch('/:id/role', authenticateToken, requireRole('admin'), async (req, res) => {
-  const result = await customerService.updateCustomerRole(req.params.id, req.body.role);
+  const result = await customerService.updateCustomerRole(req.params.id, req.body.role, req.body.roles);
   res.status(result.statusCode || 200).json(result);
 });
 

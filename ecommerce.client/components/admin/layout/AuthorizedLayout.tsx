@@ -467,6 +467,13 @@ export const AuthorizedLayout: React.FC = () => {
         </span>
         <RoleSwitcherSelect
           currentRole={userRole}
+          allowedRoles={
+            (originalRole || user?.role || '').toLowerCase() === 'admin'
+              ? undefined
+              : user?.roles && user.roles.length > 0
+              ? user.roles
+              : [userRole]
+          }
           onRoleSelect={(role, defaultPage) => {
             handleRoleSelect(role, defaultPage);
             setAccountMenuOpen(false);

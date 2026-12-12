@@ -243,10 +243,10 @@ export class EcommerceAPIService {
   }
 
   // User Role Management
-  async updateUserRole(userId: string, role: string) {
+  async updateUserRole(userId: string, role: string, roles?: string[]) {
     const res = await axiosConfig.patch<{ success: boolean; data: any; messages?: string[] }>(
       `/ecommerce/customers/${userId}/role`,
-      { role }
+      { role, ...(roles ? { roles } : {}) }
     );
     return res.data;
   }

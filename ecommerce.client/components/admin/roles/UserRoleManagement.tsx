@@ -48,6 +48,7 @@ export const UserRoleManagement: React.FC = () => {
   // Modal State for granting role access
   const [targetUser, setTargetUser] = useState<Customer | null>(null);
   const [selectedNewRole, setSelectedNewRole] = useState<string>('');
+  const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalSaving, setModalSaving] = useState(false);
 
@@ -105,24 +106,47 @@ export const UserRoleManagement: React.FC = () => {
   // Open Role Access Modal for a specific user
   const openRoleModal = (user: Customer) => {
     setTargetUser(user);
-    setSelectedNewRole((user.role || 'customer').toLowerCase());
+    const currentRoles =
+      Array.isArray(user.roles) && user.roles.length > 0
+        ? user.roles.map((r) => r.toLowerCase())
+        : [(user.role || 'customer').toLowerCase()];
+    setSelectedRoles(currentRoles);
+    setSelectedNewRole((user.role || currentRoles[0] || 'customer').toLowerCase());
     setIsModalOpen(true);
   };
 
+  const toggleRoleSelection = (roleVal: string) => {
+    setSelectedRoles((prev) => {
+      if (prev.includes(roleVal)) {
+        if (prev.length <= 1) {
+          showToast('User must have at least one assigned role', 'error');
+          return prev;
+        }
+        const next = prev.filter((r) => r !== roleVal);
+        if (selectedNewRole === roleVal) {
+          setSelectedNewRole(next[0]);
+        }
+        return next;
+      }
+      return [...prev, roleVal];
+    });
+  };
+
   const handleModalSave = async () => {
-    if (!targetUser) return;
+    if (!targetUser || selectedRoles.length === 0) return;
     const uid = targetUser._id || targetUser.id || '';
     const fullName = `${targetUser.firstName || ''} ${targetUser.lastName || ''}`.trim() || 'User';
+    const primaryRole = selectedRoles.includes(selectedNewRole) ? selectedNewRole : selectedRoles[0];
 
     setModalSaving(true);
     try {
-      const res = await ecommerceService.updateUserRole(uid, selectedNewRole);
+      const res = await ecommerceService.updateUserRole(uid, primaryRole, selectedRoles);
       if (res.success) {
-        showToast(`Granted ${selectedNewRole.toUpperCase()} role access to ${fullName}!`, 'success');
+        showToast(`Updated roles for ${fullName} (${selectedRoles.join(', ').toUpperCase()})!`, 'success');
         setUsers((prev) =>
           prev.map((u) => {
             const currentId = u._id || u.id;
-            return currentId === uid ? { ...u, role: selectedNewRole } : u;
+            return currentId === uid ? { ...u, role: primaryRole, roles: selectedRoles } : u;
           })
         );
         setIsModalOpen(false);
@@ -327,9 +351,9 @@ export const UserRoleManagement: React.FC = () => {
                 <tr>
                   <th className="py-2.5 px-6 font-medium text-[12px]">User Details</th>
                   <th className="py-2.5 px-4 font-medium text-[12px]">Sign-up Type</th>
-                  <th className="py-2.5 px-4 font-medium text-[12px]">Current Role</th>
-                  <th className="py-2.5 px-4 font-medium text-[12px] w-[230px]">Quick Assign Role</th>
+                  <th className="py-2.5 px-4 font-medium text-[12px]">Assigned Roles</th>
                   <th className="py-2.5 px-4 text-center font-medium text-[12px]">Status</th>
+                  <th className="py-2.5 px-6 text-right font-medium text-[12px]">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-[11px] font-normal">
@@ -346,7 +370,10 @@ export const UserRoleManagement: React.FC = () => {
                     const userId = user._id || user.id || '';
                     const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Account User';
                     const userRole = (user.role || 'customer').toLowerCase();
-                    const isUpdating = updatingUserId === userId;
+                    const userRolesList =
+                      Array.isArray(user.roles) && user.roles.length > 0
+                        ? user.roles.map((r) => r.toLowerCase())
+                        : [userRole];
 
                     return (
                       <tr key={userId} className="hover:bg-slate-50/70 transition-colors group cursor-default text-[11px] font-normal">
@@ -378,26 +405,19 @@ export const UserRoleManagement: React.FC = () => {
                           )}
                         </td>
 
-                        {/* Current Role Tag */}
-                        <td className="py-3 px-4 whitespace-nowrap">
-                          <Tag
-                            color={getRoleTagColor(userRole)}
-                            className="font-medium font-mono uppercase text-[10px] rounded-md px-2 py-0.5 m-0"
-                          >
-                            {userRole}
-                          </Tag>
-                        </td>
-
-                        {/* Role Assignment Dropdown */}
+                        {/* Assigned Roles */}
                         <td className="py-3 px-4">
-                          <AppSelect
-                            value={userRole}
-                            onChange={(newRole) => handleRoleChange(userId, fullName, newRole)}
-                            disabled={isUpdating}
-                            theme="cyan"
-                            className="w-full"
-                            options={roleOptions}
-                          />
+                          <div className="flex flex-wrap items-center gap-1">
+                            {userRolesList.map((r) => (
+                              <Tag
+                                key={r}
+                                color={getRoleTagColor(r)}
+                                className="font-medium font-mono uppercase text-[10px] rounded-md px-2 py-0.5 m-0"
+                              >
+                                {r}
+                              </Tag>
+                            ))}
+                          </div>
                         </td>
 
                         {/* Account Status */}
@@ -408,6 +428,18 @@ export const UserRoleManagement: React.FC = () => {
                           >
                             {user.isActive !== false ? 'ACTIVE' : 'DEACTIVATED'}
                           </Tag>
+                        </td>
+
+                        {/* Update Action Button */}
+                        <td className="py-3 px-6 text-right whitespace-nowrap">
+                          <AppButton
+                            size="small"
+                            icon={<EditOutlined />}
+                            onClick={() => openRoleModal(user)}
+                            title="Update User Roles"
+                          >
+                            Update
+                          </AppButton>
                         </td>
                       </tr>
                     );
@@ -663,52 +695,47 @@ export const UserRoleManagement: React.FC = () => {
               </div>
             </div>
 
-            {/* Select Role Option */}
+            {/* Multi-Role Group Assignment Grid */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-2">
-                Select New Role Access:
+                Assign Roles for {targetUser.firstName} {targetUser.lastName}:
               </label>
 
-              <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[300px] overflow-y-auto pr-1">
                 {roleOptions.map((opt) => {
-                  const isSelected = selectedNewRole === opt.value;
+                  const isChecked = selectedRoles.includes(opt.value);
                   return (
-                    <div
+                    <label
                       key={opt.value}
-                      onClick={() => setSelectedNewRole(opt.value)}
-                      className={`p-3 rounded-xl border cursor-pointer transition-all flex items-start justify-between gap-3 ${
-                        isSelected
-                          ? 'border-[#0096c7] bg-sky-50/60 shadow-xs ring-1 ring-[#0096c7]'
+                      onClick={(e) => {
+                        e.preventDefault();
+                        toggleRoleSelection(opt.value);
+                      }}
+                      className={`p-2.5 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-2 select-none ${
+                        isChecked
+                          ? 'border-[#0096c7] bg-sky-50/70 shadow-2xs'
                           : 'border-slate-200 hover:border-slate-300 bg-white'
                       }`}
                     >
-                      <div className="flex items-start gap-2.5">
-                        <div className="pt-0.5">
-                          <input
-                            type="radio"
-                            name="roleSelection"
-                            checked={isSelected}
-                            onChange={() => setSelectedNewRole(opt.value)}
-                            className="w-4 h-4 text-[#0096c7] focus:outline-none accent-[#0096c7] cursor-pointer"
-                          />
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-slate-900">{opt.label}</span>
-                            <Tag color={getRoleTagColor(opt.value)} className="m-0 text-[9px] font-bold uppercase px-1.5 py-0">
-                              {opt.value}
-                            </Tag>
-                          </div>
-                          <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-                            {getRoleDescription(opt.value)}
-                          </p>
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => {}}
+                          className="w-4 h-4 rounded accent-[#0096c7] cursor-pointer shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-slate-900 truncate">{opt.label}</div>
+                          <div className="text-[10px] font-mono uppercase text-slate-400">{opt.value}</div>
                         </div>
                       </div>
 
-                      {isSelected && (
-                        <CheckCircleOutlined className="text-base text-[#0096c7] shrink-0" />
+                      {isChecked && (
+                        <Tag color={getRoleTagColor(opt.value)} className="m-0 text-[9px] font-bold uppercase px-1.5 py-0 shrink-0">
+                          Active
+                        </Tag>
                       )}
-                    </div>
+                    </label>
                   );
                 })}
               </div>
