@@ -261,6 +261,20 @@ export class EcommerceAPIService {
     return res.data;
   }
 
+  // Payment Setup Settings (Encrypted Credentials)
+  async getPaymentSetup() {
+    const res = await axiosConfig.get<{ success: boolean; data: any[] }>('/ecommerce/payment-setup');
+    return res.data;
+  }
+
+  async updatePaymentSetup(gateway: string, payload: Record<string, any>) {
+    const res = await axiosConfig.put<{ success: boolean; data: any; messages?: string[] }>(
+      `/ecommerce/payment-setup/${gateway}`,
+      payload
+    );
+    return res.data;
+  }
+
   // Nepal Zones & Districts (Cascading Locations)
   async getZones() {
     const res = await axiosConfig.get<{ success: boolean; data: Array<{ id: string; name: string; code: string }> }>(

@@ -33,6 +33,7 @@ import NotificationManagement from '../components/admin/notifications/Notificati
 import SalesReviewReport from '../components/admin/reports/SalesReviewReport';
 import SellerReviewReport from '../components/admin/reports/SellerReviewReport';
 import SystemSetupPage from '../components/admin/setup/SystemSetupPage';
+import PaymentSetupPage from '../components/admin/setup/PaymentSetupPage';
 
 import { LoginPage } from '../../Auth.Client/components/login/LoginPage';
 import { RegisterPage } from '../../Auth.Client/components/register/RegisterPage';
@@ -91,6 +92,7 @@ export const EcommerceRoutes: RouteConfig = {
         { path: 'reports/sales-review', element: SalesReviewReport },
         { path: 'reports/seller-review', element: SellerReviewReport },
         { path: 'system-setup', element: SystemSetupPage },
+        { path: 'payment-setup', element: PaymentSetupPage },
       ],
     },
     { path: '/login', element: LoginPage },

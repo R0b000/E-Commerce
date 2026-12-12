@@ -522,6 +522,22 @@ class RbacService {
           roles: ['admin'],
           isActive: true,
         },
+        {
+          menuId: 72,
+          name: 'Payment Setup',
+          menuNameNepali: 'भुक्तानी सेटअप',
+          path: '/admin/payment-setup',
+          icon: 'receipt',
+          order: 5,
+          parentId: 70,
+          isSinglePage: true,
+          isPrimary: false,
+          isChild: true,
+          isNotParent: true,
+          isNotChild: false,
+          roles: ['admin'],
+          isActive: true,
+        },
         // 9. Report (Parent Menu)
         {
           menuId: 80,
