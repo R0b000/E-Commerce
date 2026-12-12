@@ -246,56 +246,15 @@ export const AuthorizedLayout: React.FC = () => {
     };
   }, []);
 
-  // Load real recent notifications from dashboard metrics (orders & low stock)
+  // Load user-scoped notifications from database
   useEffect(() => {
     const loadNotifications = async () => {
       try {
-        const res = await ecommerceService.getDashboardMetrics();
-        if (!res.success || !res.data) return;
-
-        let readIds: string[] = [];
-        try {
-          readIds = JSON.parse(localStorage.getItem('readNotificationIds') || '[]');
-        } catch {
-          readIds = [];
-        }
-
-        const items: NotificationItem[] = [];
-        const recentOrders = res.data.recentOrders || [];
-        recentOrders.slice(0, 4).forEach((o: any) => {
-          const id = `order-${o._id || o.id || o.orderNumber}`;
-          const customerName = o.customer?.name || o.shippingAddress?.fullName || 'Customer';
-          const amount = Number(o.totalAmount || 0).toFixed(2);
-          items.push({
-            id,
-            title: 'Customer Order',
-            message: `${customerName} placed ${o.orderNumber || 'an order'} for $${amount}`,
-            time: o.createdAt ? new Date(o.createdAt).toLocaleDateString() : 'Recent',
-            type: 'order',
-            read: readIds.includes(id),
-          });
-        });
-
-        const lowStock = res.data.lowStockProducts || [];
-        lowStock.slice(0, 4).forEach((p: any) => {
-          const id = `stock-${p._id || p.id || p.sku}`;
-          items.push({
-            id,
-            title: 'Low Stock Alert',
-            message: `${p.name} only has ${p.stock} unit${p.stock === 1 ? '' : 's'} remaining`,
-            time: 'Inventory',
-            type: 'stock',
-            read: readIds.includes(id),
-          });
-        });
-
-        setNotifications((prev) => {
-          const liveItems = prev.filter((n) => n.id.startsWith('notif_'));
-          const combined = [...liveItems, ...items];
-          return combined;
-        });
+        const res = await ecommerceService.getNotifications({ limit: 20 });
+        if (!res.success || !Array.isArray(res.data)) return;
+        setNotifications(res.data);
       } catch {
-        // Ignore if user has no dashboard overview access
+        // Ignore if unauthenticated
       }
     };
     loadNotifications();
@@ -386,33 +345,20 @@ export const AuthorizedLayout: React.FC = () => {
   };
 
   const markAllNotificationsRead = () => {
-    setNotifications((prev) => {
-      const next = prev.map((n) => ({ ...n, read: true }));
-      try {
-        const existing: string[] = JSON.parse(localStorage.getItem('readNotificationIds') || '[]');
-        const merged = Array.from(new Set([...existing, ...next.map((n) => n.id)])).slice(-100);
-        localStorage.setItem('readNotificationIds', JSON.stringify(merged));
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    ecommerceService.markAllNotificationsRead().catch(() => {});
   };
 
   const handleNotificationClick = (notif: NotificationItem) => {
     setNotifications((prev) => prev.map((n) => (n.id === notif.id ? { ...n, read: true } : n)));
-    try {
-      const existing: string[] = JSON.parse(localStorage.getItem('readNotificationIds') || '[]');
-      if (!existing.includes(notif.id)) {
-        localStorage.setItem('readNotificationIds', JSON.stringify([...existing, notif.id].slice(-100)));
-      }
-    } catch {
-      // ignore storage errors
+    if (notif.id && !notif.id.startsWith('notif_')) {
+      ecommerceService.markNotificationRead(notif.id).catch(() => {});
     }
     setNotificationsOpen(false);
     if (notif.type === 'order') navigate('/admin/orders');
     else if (notif.type === 'stock') navigate('/admin/inventory');
     else if (notif.type === 'user') navigate('/admin/accounts/clients');
+    else navigate('/admin/notifications');
   };
 
   const unreadCount = notifications.filter((n) => !n.read).length;
@@ -821,17 +767,18 @@ export const AuthorizedLayout: React.FC = () => {
 
       <div className="pt-2.5 mt-2 border-t border-slate-100 text-center">
         <Link
-          to="/admin/orders"
+          to="/admin/notifications"
           onClick={() => setNotificationsOpen(false)}
           className="text-xs font-semibold text-[#0284c7] hover:underline"
         >
-          View all transactions
+          View all notifications
         </Link>
       </div>
     </div>
   );
 
   const isFullHeightPage =
+    location.pathname.startsWith('/admin/notifications') ||
     location.pathname.startsWith('/admin/profile') ||
     location.pathname.startsWith('/admin/brands') ||
     location.pathname.startsWith('/admin/products') ||

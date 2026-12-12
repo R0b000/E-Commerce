@@ -122,6 +122,7 @@ async function seedData() {
       { menuId: 60, name: 'Security & System', menuNameNepali: 'सुरक्षा र प्रणाली', path: '/admin/security', icon: 'lock', order: 7, parentId: null, isSinglePage: false, isPrimary: false, isNotParent: false, isNotChild: true, roles: ['admin'], isActive: true },
       { menuId: 61, name: 'Security & Devices', menuNameNepali: 'सुरक्षा र उपकरणहरू', path: '/admin/security', icon: 'lock', order: 1, parentId: 60, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'seller', 'support', 'manager', 'customer', 'user'], isActive: true },
       { menuId: 62, name: 'Audit Logs', menuNameNepali: 'अडिट लगहरू', path: '/admin/audit-logs', icon: 'analytics', order: 2, parentId: 60, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
+      { menuId: 63, name: 'Notifications', menuNameNepali: 'सूचनाहरू', path: '/admin/notifications', icon: 'notifications', order: 3, parentId: 60, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'seller', 'support', 'manager', 'customer', 'user'], isActive: true },
 
       // 8. Setup (Parent Menu)
       { menuId: 70, name: 'Setup', menuNameNepali: 'सेटअप', path: '/admin/roles', icon: 'tune', order: 8, parentId: null, isSinglePage: false, isPrimary: false, isNotParent: false, isNotChild: true, roles: ['admin'], isActive: true },

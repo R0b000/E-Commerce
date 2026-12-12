@@ -457,6 +457,22 @@ class RbacService {
           roles: ['admin'],
           isActive: true,
         },
+        {
+          menuId: 63,
+          name: 'Notifications',
+          menuNameNepali: 'सूचनाहरू',
+          path: '/admin/notifications',
+          icon: 'notifications',
+          order: 3,
+          parentId: 60,
+          isSinglePage: true,
+          isPrimary: false,
+          isChild: true,
+          isNotParent: true,
+          isNotChild: false,
+          roles: ['admin', 'seller', 'support', 'manager', 'customer', 'user'],
+          isActive: true,
+        },
         // 8. Setup (Parent Menu)
         {
           menuId: 70,

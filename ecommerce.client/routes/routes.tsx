@@ -29,6 +29,7 @@ import SecurityManagement from '../components/admin/security/SecurityManagement'
 import BillingManagement from '../components/admin/billing/BillingManagement';
 import DiscountManagement from '../components/admin/discounts/DiscountManagement';
 import { BannerManagement } from '../components/admin/banners/BannerManagement';
+import NotificationManagement from '../components/admin/notifications/NotificationManagement';
 
 import { LoginPage } from '../../Auth.Client/components/login/LoginPage';
 import { RegisterPage } from '../../Auth.Client/components/register/RegisterPage';
@@ -83,6 +84,7 @@ export const EcommerceRoutes: RouteConfig = {
         { path: 'billing', element: BillingManagement },
         { path: 'discounts', element: DiscountManagement },
         { path: 'banners', element: BannerManagement },
+        { path: 'notifications', element: NotificationManagement },
       ],
     },
     { path: '/login', element: LoginPage },

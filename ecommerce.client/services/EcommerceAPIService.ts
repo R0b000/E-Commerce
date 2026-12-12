@@ -242,6 +242,22 @@ export class EcommerceAPIService {
     return res.data;
   }
 
+  // Notifications
+  async getNotifications(params?: { type?: string; limit?: number }) {
+    const res = await axiosConfig.get<{ success: boolean; data: any[] }>('/ecommerce/notifications', { params });
+    return res.data;
+  }
+
+  async markNotificationRead(id: string) {
+    const res = await axiosConfig.patch<{ success: boolean; data: any }>(`/ecommerce/notifications/${id}/read`);
+    return res.data;
+  }
+
+  async markAllNotificationsRead() {
+    const res = await axiosConfig.patch<{ success: boolean; data: any }>('/ecommerce/notifications/read-all');
+    return res.data;
+  }
+
   // User Role Management
   async updateUserRole(userId: string, role: string, roles?: string[]) {
     const res = await axiosConfig.patch<{ success: boolean; data: any; messages?: string[] }>(
