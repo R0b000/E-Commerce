@@ -566,6 +566,7 @@ export const StoreHomePage: React.FC = () => {
 
       <div id="trending-sections" className="space-y-8">
         {/* Flash Sale Section */}
+        {(loading || flashSaleProducts.length > 0) && (
         <section id="flash-sale-section" className="space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             {/* Left: Title & Live Countdown Timer */}
@@ -706,6 +707,7 @@ export const StoreHomePage: React.FC = () => {
             })}
           </div>
         </section>
+        )}
 
         {/* Section Header: Trending Category (After Flash Sale) */}
         {trendingCategories.length > 0 && (
