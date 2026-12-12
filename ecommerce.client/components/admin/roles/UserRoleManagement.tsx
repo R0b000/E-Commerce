@@ -330,15 +330,14 @@ export const UserRoleManagement: React.FC = () => {
                   <th className="py-2.5 px-4 font-medium text-[12px]">Current Role</th>
                   <th className="py-2.5 px-4 font-medium text-[12px] w-[230px]">Quick Assign Role</th>
                   <th className="py-2.5 px-4 text-center font-medium text-[12px]">Status</th>
-                  <th className="py-2.5 px-6 text-right font-medium text-[12px]">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-[11px] font-normal">
                 {loading ? (
-                  <TableSkeleton columns={6} rows={6} hasAvatar={true} />
+                  <TableSkeleton columns={5} rows={6} hasAvatar={true} />
                 ) : filteredUsers.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-slate-400 text-[11px] font-normal">
+                    <td colSpan={5} className="py-12 text-center text-slate-400 text-[11px] font-normal">
                       No users found matching current filters.
                     </td>
                   </tr>
@@ -409,18 +408,6 @@ export const UserRoleManagement: React.FC = () => {
                           >
                             {user.isActive !== false ? 'ACTIVE' : 'DEACTIVATED'}
                           </Tag>
-                        </td>
-
-                        {/* Give Role Access Button */}
-                        <td className="py-3 px-6 text-right whitespace-nowrap">
-                          <AppButton
-                            size="small"
-                            icon={<KeyOutlined />}
-                            onClick={() => openRoleModal(user)}
-                            title="Give Role Access"
-                          >
-                            Role Access
-                          </AppButton>
                         </td>
                       </tr>
                     );
