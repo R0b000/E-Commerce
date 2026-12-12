@@ -484,6 +484,14 @@ export const AuthorizedLayout: React.FC = () => {
           <UserOutlined className="text-slate-400 text-sm" />
           <span>Profile</span>
         </Link>
+        <Link
+          to="/"
+          onClick={() => setAccountMenuOpen(false)}
+          className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-slate-50 hover:text-[#0284c7] transition-colors"
+        >
+          <ShopOutlined className="text-slate-400 text-sm" />
+          <span>Public Portal</span>
+        </Link>
         <button
           type="button"
           onClick={() => {
