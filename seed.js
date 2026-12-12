@@ -127,6 +127,10 @@ async function seedData() {
       // 8. Setup (Parent Menu)
       { menuId: 70, name: 'Setup', menuNameNepali: 'सेटअप', path: '/admin/roles', icon: 'tune', order: 8, parentId: null, isSinglePage: false, isPrimary: false, isNotParent: false, isNotChild: true, roles: ['admin'], isActive: true },
       { menuId: 102, name: 'Designation Setup', menuNameNepali: 'पद सेटअप', path: '/admin/roles', icon: 'admin_panel_settings', order: 1, parentId: 70, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
+
+      // 9. Report (Parent Menu)
+      { menuId: 80, name: 'Report', menuNameNepali: 'रिपोर्ट', path: '/admin/reports/sales-review', icon: 'analytics', order: 9, parentId: null, isSinglePage: false, isPrimary: false, isNotParent: false, isNotChild: true, roles: ['admin', 'seller', 'manager'], isActive: true },
+      { menuId: 81, name: 'Sales Review', menuNameNepali: 'बिक्री समीक्षा', path: '/admin/reports/sales-review', icon: 'analytics', order: 1, parentId: 80, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'seller', 'manager'], isActive: true },
     ];
     await Menu.insertMany(menusData);
 

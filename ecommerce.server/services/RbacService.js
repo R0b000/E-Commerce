@@ -506,6 +506,39 @@ class RbacService {
           roles: ['admin'],
           isActive: true,
         },
+        // 9. Report (Parent Menu)
+        {
+          menuId: 80,
+          name: 'Report',
+          menuNameNepali: 'रिपोर्ट',
+          path: '/admin/reports/sales-review',
+          icon: 'analytics',
+          order: 9,
+          parentId: null,
+          isSinglePage: false,
+          isPrimary: false,
+          isNotParent: false,
+          isNotChild: true,
+          roles: ['admin', 'seller', 'manager'],
+          isActive: true,
+        },
+        // 9.1 Report Submenus
+        {
+          menuId: 81,
+          name: 'Sales Review',
+          menuNameNepali: 'बिक्री समीक्षा',
+          path: '/admin/reports/sales-review',
+          icon: 'analytics',
+          order: 1,
+          parentId: 80,
+          isSinglePage: true,
+          isPrimary: false,
+          isChild: true,
+          isNotParent: true,
+          isNotChild: false,
+          roles: ['admin', 'seller', 'manager'],
+          isActive: true,
+        },
       ];
 
       for (const m of ecommerceMenus) {
