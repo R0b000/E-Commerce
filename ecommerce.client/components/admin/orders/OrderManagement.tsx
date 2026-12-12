@@ -266,7 +266,7 @@ export const OrderManagement: React.FC = () => {
                   <th className="py-2.5 px-4 font-medium text-[12px]">{isSeller ? 'Your Earnings' : 'Total Amount'}</th>
                   <th className="py-2.5 px-4 font-medium text-[12px]">Payment</th>
                   <th className="py-2.5 px-4 font-medium text-[12px]">Order Status</th>
-                  <th className="py-2.5 px-6 text-right font-medium text-[12px]">Actions</th>
+                  <th className="py-2.5 px-6 !text-center font-medium text-[12px]">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -335,8 +335,8 @@ export const OrderManagement: React.FC = () => {
                           <StatusBadge status={order.orderStatus} />
                         </td>
 
-                        <td className="py-4 px-6 text-right">
-                          <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
+                        <td className="py-4 px-6 text-center">
+                          <div className="flex items-center justify-center gap-2" onClick={(e) => e.stopPropagation()}>
                             <AppButton
                               size="small"
                               type="primary"
