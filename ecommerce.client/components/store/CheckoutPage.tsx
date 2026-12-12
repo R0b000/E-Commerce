@@ -317,29 +317,29 @@ export const CheckoutPage: React.FC = () => {
           <div className="lg:col-span-8 space-y-3.5">
 
             {/* Top Review Items Table (App Table Style) */}
-            <div className="bg-white rounded-[4px] shadow-sm overflow-hidden border border-slate-200/80">
+            <div className="bg-white rounded-[4px] shadow-sm overflow-hidden">
               <div className="overflow-x-auto brand-table-scroll">
                 <table className="kiran-role-table app-table w-full border-collapse">
                   <thead className="sticky top-0 z-20 shadow-xs">
                     <tr className="bg-[#0096C7]">
-                      <th className="!bg-[#0096C7] !text-white py-2.5 px-4 font-medium text-[12px] whitespace-nowrap text-left">
+                      <th className="!bg-[#0096C7] !text-white py-2.5 px-4 !font-bold text-[12px] whitespace-nowrap text-left">
                         Product
                       </th>
-                      <th className="!bg-[#0096C7] !text-white py-2.5 px-4 font-medium text-[12px] whitespace-nowrap text-center">
+                      <th className="!bg-[#0096C7] !text-white py-2.5 px-4 !font-bold text-[12px] whitespace-nowrap text-center">
                         Price
                       </th>
-                      <th className="!bg-[#0096C7] !text-white py-2.5 px-4 font-medium text-[12px] whitespace-nowrap text-center">
+                      <th className="!bg-[#0096C7] !text-white py-2.5 px-4 !font-bold text-[12px] whitespace-nowrap text-center">
                         Quantity
                       </th>
-                      <th className="!bg-[#0096C7] !text-white py-2.5 px-4 font-medium text-[12px] whitespace-nowrap text-right">
+                      <th className="!bg-[#0096C7] !text-white py-2.5 px-4 !font-bold text-[12px] whitespace-nowrap text-right">
                         Subtotal
                       </th>
-                      <th className="!bg-[#0096C7] !text-white py-2.5 px-4 font-medium text-[12px] whitespace-nowrap text-center">
+                      <th className="!bg-[#0096C7] !text-white py-2.5 px-4 !font-bold text-[12px] whitespace-nowrap text-center">
                         Actions
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="[&_tr]:!border-0">
                     {cart.map((item) => {
                       const pId = (item.product._id || item.product.id) as string;
                       const unitPrice = item.product.salePrice ?? item.product.price;
@@ -362,7 +362,7 @@ export const CheckoutPage: React.FC = () => {
                                 />
                               </div>
                               <div className="min-w-0 flex-1">
-                                <h4 className="font-medium text-black text-xs sm:text-sm truncate max-w-[260px]">
+                                <h4 className="font-bold text-black text-xs sm:text-sm truncate max-w-[260px]">
                                   {item.product.name}
                                 </h4>
                                 <div className="text-[11px] text-black font-medium truncate">

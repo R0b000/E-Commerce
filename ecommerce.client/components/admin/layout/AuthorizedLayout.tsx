@@ -252,7 +252,7 @@ export const AuthorizedLayout: React.FC = () => {
   useEffect(() => {
     const currentToken = localStorage.getItem('authToken');
     if (!currentToken) {
-      navigate('/login', { replace: true, state: { from: location.pathname } });
+      navigate('/login', { replace: true, state: null });
     }
   }, [location.pathname, navigate]);
 
@@ -360,7 +360,7 @@ export const AuthorizedLayout: React.FC = () => {
   const handleLogout = () => {
     logout();
     localStorage.removeItem('authToken');
-    navigate('/login');
+    navigate('/login', { replace: true, state: null });
   };
 
   const markAllNotificationsRead = () => {

@@ -1,0 +1,431 @@
+import { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  ShopOutlined,
+  AuditOutlined,
+  CloseOutlined,
+} from '@ant-design/icons';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../../ecommerce.client/context/ToastContext';
+import { AppSelect } from 'shared-components';
+
+export const SellerRegisterPage = () => {
+  const { register, isAuthenticated } = useAuth();
+  const { showToast } = useToast();
+  const navigate = useNavigate();
+
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+
+  // Seller / Vendor fields
+  const [vendorName, setVendorName] = useState('');
+  const [businessLocation, setBusinessLocation] = useState('');
+  const [phone, setPhone] = useState('');
+  const [taxId, setTaxId] = useState('');
+  const [businessCategory, setBusinessCategory] = useState('Handicrafts & Woolens');
+
+  // Agreement state
+  const [agreementAccepted, setAgreementAccepted] = useState(false);
+  const [isAgreementModalOpen, setIsAgreementModalOpen] = useState(false);
+  const [isPending, setIsPending] = useState(false);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/admin');
+    }
+  }, [isAuthenticated, navigate]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!agreementAccepted) {
+      showToast('You must read and accept the Vendor Marketplace Agreement to continue.', 'error');
+      return;
+    }
+
+    setIsPending(true);
+    try {
+      await register({
+        email,
+        password,
+        firstName,
+        lastName,
+        role: 'seller',
+        agreementAccepted: true,
+        vendorProfile: {
+          vendorName: vendorName || `${firstName} ${lastName} Store`,
+          businessLocation,
+          phone,
+          taxId,
+          businessCategory,
+        },
+      });
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Seller registration failed', 'error');
+    } finally {
+      setIsPending(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden w-full bg-white grid grid-cols-1 lg:grid-cols-12 select-none font-sans">
+      {/* Left Side: Fixed Full-Height Hero Visual Panel */}
+      <div className="hidden lg:flex lg:col-span-6 lg:order-1 lg:h-screen lg:sticky lg:top-0 bg-white border-r border-slate-100 relative">
+        <div className="absolute top-6 left-8 z-10">
+          <Link to="/" title="Navigate to Storefront Home" className="inline-flex items-center">
+            <img
+              src="/images/logo.png"
+              alt="Himalaya Online Shop Logo"
+              className="h-14 w-auto object-contain"
+            />
+          </Link>
+        </div>
+        <div className="relative w-full h-full overflow-hidden flex items-center justify-center bg-white p-6">
+          <img
+            src="/images/seller-shop.png"
+            alt="Himalaya Online Shop Storefront"
+            className="w-full h-full object-contain"
+          />
+        </div>
+      </div>
+
+      {/* Right Side: Scrollable Seller Registration Form */}
+      <div className="col-span-1 lg:col-span-6 lg:order-2 lg:h-screen lg:overflow-y-auto flex flex-col justify-start lg:justify-center px-6 py-5 sm:px-10 lg:px-16 lg:py-6 bg-white relative">
+        <div className="flex items-center justify-between mb-3 lg:mb-0">
+          <Link to="/" title="Navigate to Storefront Home" className="inline-flex items-center lg:hidden">
+            <img
+              src="/images/logo.png"
+              alt="Himalaya Online Shop Logo"
+              className="h-12 w-auto object-contain"
+            />
+          </Link>
+          <div className="lg:absolute lg:top-6 lg:right-8 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-50 border border-orange-200/80 text-orange-700 text-xs font-semibold">
+            <ShopOutlined className="text-orange-600" />
+            <span>Seller</span>
+          </div>
+        </div>
+
+        <div className="w-full space-y-4">
+          <div className="text-center">
+            <h2 className="text-lg font-bold text-slate-900 tracking-tight">
+              Sign Up
+            </h2>
+          </div>
+
+            <form className="space-y-4 w-full" onSubmit={handleSubmit}>
+              {/* Step 1: Account Information */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="header-font-size font-bold text-black flex items-center gap-2">
+                    <span className="text-[#0284c7] font-bold">1.</span>
+                    <span>Account Information</span>
+                  </h3>
+                  <span className="text-xs text-slate-500 font-medium">Owner login credentials</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="seller-firstName" className="block text-[11px] font-medium uppercase tracking-wider text-black mb-1">
+                      First Name <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      id="seller-firstName"
+                      type="text"
+                      placeholder="Karma"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      disabled={isPending}
+                      className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-xs font-medium text-black placeholder:text-slate-400 placeholder:font-normal transition-all shadow-2xs disabled:opacity-60"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="seller-lastName" className="block text-[11px] font-medium uppercase tracking-wider text-black mb-1">
+                      Last Name <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      id="seller-lastName"
+                      type="text"
+                      placeholder="Sherpa"
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      disabled={isPending}
+                      className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-xs font-medium text-black placeholder:text-slate-400 placeholder:font-normal transition-all shadow-2xs disabled:opacity-60"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="seller-email" className="block text-[11px] font-medium uppercase tracking-wider text-black mb-1">
+                      Business Email <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      id="seller-email"
+                      type="email"
+                      placeholder="vendor@himalayashop.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      disabled={isPending}
+                      className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-xs font-medium text-black placeholder:text-slate-400 placeholder:font-normal transition-all shadow-2xs disabled:opacity-60"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="seller-password" className="block text-[11px] font-medium uppercase tracking-wider text-black mb-1">
+                      Password <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="seller-password"
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder="••••••••"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        disabled={isPending}
+                        className="w-full h-9 pl-3 pr-12 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-xs font-medium text-black placeholder:text-slate-400 placeholder:font-normal transition-all shadow-2xs disabled:opacity-60"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        disabled={isPending}
+                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-700 focus:outline-none cursor-pointer"
+                      >
+                        <span className="text-[11px] font-medium">{showPassword ? 'Hide' : 'Show'}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Step 2: Vendor & Store Information */}
+              <div className="space-y-3 pt-1">
+                <div className="flex items-center justify-between">
+                  <h3 className="header-font-size font-bold text-black flex items-center gap-2">
+                    <span className="text-[#0284c7] font-bold">2.</span>
+                    <span>Vendor & Store Information</span>
+                  </h3>
+                  <span className="text-[11px] font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">
+                    Store Verification
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-medium uppercase tracking-wider text-black mb-1">
+                      Vendor / Store Name <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Himalaya Pure Herbs & Teas"
+                      value={vendorName}
+                      onChange={(e) => setVendorName(e.target.value)}
+                      required
+                      className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-xs font-medium text-black placeholder:text-slate-400 placeholder:font-normal transition-all shadow-2xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium uppercase tracking-wider text-black mb-1">
+                      Business Phone / WhatsApp <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="tel"
+                      placeholder="+977 98XXXXXXXX"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      required
+                      className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-xs font-medium text-black placeholder:text-slate-400 placeholder:font-normal transition-all shadow-2xs"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-medium uppercase tracking-wider text-black mb-1">
+                      Business Location <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Thamel Marg, Kathmandu"
+                      value={businessLocation}
+                      onChange={(e) => setBusinessLocation(e.target.value)}
+                      required
+                      className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-xs font-medium text-black placeholder:text-slate-400 placeholder:font-normal transition-all shadow-2xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium uppercase tracking-wider text-black mb-1">
+                      PAN / Tax ID <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="PAN-012XXXXXX"
+                      value={taxId}
+                      onChange={(e) => setTaxId(e.target.value)}
+                      required
+                      className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-xs font-medium text-black placeholder:text-slate-400 placeholder:font-normal transition-all shadow-2xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium uppercase tracking-wider text-black mb-1">
+                      Business Category
+                    </label>
+                    <AppSelect
+                      theme="cyan"
+                      showSearch
+                      value={businessCategory}
+                      onChange={(val) => setBusinessCategory(val || 'Handicrafts & Woolens')}
+                      placeholder="Search business category..."
+                      options={[
+                        { value: 'Handicrafts & Woolens', label: 'Handicrafts & Woolens' },
+                        { value: 'Organic Teas & Herbs', label: 'Organic Teas & Herbs' },
+                        { value: 'Apparel & Mountain Wear', label: 'Apparel & Mountain Wear' },
+                        { value: 'Singing Bowls & Meditation', label: 'Singing Bowls & Meditation' },
+                        { value: 'Jewelry & Gemstones', label: 'Jewelry & Gemstones' },
+                        { value: 'Electronics & Accessories', label: 'Electronics & Accessories' },
+                      ]}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Vendor Agreement */}
+              <div className="py-1">
+                <div className="flex items-start gap-2.5">
+                  <input
+                    id="seller-agreement"
+                    type="checkbox"
+                    checked={agreementAccepted}
+                    onChange={(e) => {
+                      setAgreementAccepted(e.target.checked);
+                    }}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-orange-600 focus:ring-orange-500 cursor-pointer shrink-0"
+                  />
+                  <label htmlFor="seller-agreement" className="text-xs text-slate-600 leading-relaxed cursor-pointer select-none">
+                    I have read and agree to the{' '}
+                    <button
+                      type="button"
+                      onClick={() => setIsAgreementModalOpen(true)}
+                      className="font-semibold text-orange-600 hover:text-orange-700 underline focus:outline-none cursor-pointer"
+                    >
+                      Vendor Marketplace Agreement (v1.0)
+                    </button>
+                    , Merchant Quality Standards, and 8% Marketplace Commission Schedule.
+                  </label>
+                </div>
+              </div>
+
+              <div className="flex justify-center">
+                <button
+                  type="submit"
+                  disabled={isPending}
+                  className="w-2/3 bg-slate-900 text-white font-semibold py-2.5 px-4 rounded-xl hover:bg-slate-800 focus:outline-none disabled:opacity-50 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-slate-900/10 text-xs"
+                >
+                  {isPending ? 'Creating Seller Account...' : 'Create Seller Account'}
+                </button>
+              </div>
+            </form>
+
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-500 pt-1">
+              <span>
+                Already have an account?{' '}
+                <Link to="/login" className="font-semibold text-orange-600 hover:underline">
+                  Sign In
+                </Link>
+              </span>
+              <span className="text-slate-300">|</span>
+              <span>
+                Looking to shop?{' '}
+                <Link to="/register" className="font-semibold text-sky-600 hover:underline">
+                  Customer Sign Up
+                </Link>
+              </span>
+            </div>
+          </div>
+        </div>
+
+      {/* Centered Page Footer Signature */}
+      <div className="text-center text-slate-400 text-[11px] py-3 lg:py-0 lg:fixed lg:bottom-3 lg:left-1/2 lg:-translate-x-1/2 pointer-events-none z-10">
+        &copy; {new Date().getFullYear()} Himalaya Online Shop.
+      </div>
+
+      {/* Vendor Agreement Modal */}
+      {isAgreementModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl mt-10 overflow-hidden flex flex-col max-h-[85vh]">
+            <div className="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h3 className="text-xs font-semibold text-slate-900">
+                  Himalaya Online Shop — Vendor Marketplace Agreement
+                </h3>
+                <p className="text-[11px] text-slate-500">Effective Date: November 15, 2026 · Version 1.0</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAgreementModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer"
+              >
+                <CloseOutlined className="text-sm" />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-3.5 text-xs text-slate-600 leading-relaxed font-sans">
+              <div className="p-3 bg-orange-50 border border-orange-200 rounded-xl text-orange-950 font-normal flex items-start gap-2">
+                <AuditOutlined className="text-orange-600 mt-0.5 shrink-0" />
+                <div>
+                  <span className="font-semibold">Vendor Obligations:</span> As an authorized merchant on the Himalaya Online Shop, you represent that all goods offered are authentic, legally sourced, and accurately described with verifiable origin.
+                </div>
+              </div>
+
+              <h4 className="font-semibold text-slate-800 text-xs">1. Store Registration & Approval</h4>
+              <p>
+                Vendors must provide valid tax documentation (PAN/VAT), government identity, and accurate physical location. The platform reserves the right to verify premises and inventory records prior to releasing order payouts.
+              </p>
+
+              <h4 className="font-semibold text-slate-800 text-xs">2. Commission & Settlement Terms</h4>
+              <p>
+                Himalaya Online Shop charges an 8% platform facilitation commission on delivered orders. Payouts are reconciled and disbursed bi-weekly directly to the registered vendor bank account following the expiration of the 7-day buyer return window.
+              </p>
+
+              <h4 className="font-semibold text-slate-800 text-xs">3. Order Fulfillment & Shipping SLAs</h4>
+              <p>
+                Merchants must confirm order dispatch within 48 hours of purchase. In the event of stock unavailability, merchants must update inventory statuses promptly to avoid order cancellations and penalties.
+              </p>
+
+              <h4 className="font-semibold text-slate-800 text-xs">4. Customer Disputes & Refunds</h4>
+              <p>
+                In the event of defective or counterfeit claims, the vendor bears full liability for return shipping costs and complete buyer refunds. Persistent non-compliance will lead to vendor store termination.
+              </p>
+            </div>
+
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+              <span className="text-[11px] text-slate-400">
+                By clicking "I Understand & Accept", you agree to be legally bound by these terms.
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setAgreementAccepted(true);
+                  setIsAgreementModalOpen(false);
+                }}
+                className="bg-slate-900 text-white font-medium text-xs px-4 py-2 rounded-xl hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                I Understand & Accept
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default SellerRegisterPage;

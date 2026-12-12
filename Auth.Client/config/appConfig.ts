@@ -27,6 +27,7 @@ export interface LoginCredentials {
   email: string;
   password: string;
   totpCode?: string;
+  rememberMe?: boolean;
 }
 
 export interface GoogleAuthData {

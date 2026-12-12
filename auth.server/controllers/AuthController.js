@@ -1,4 +1,5 @@
 const { Router } = require('express');
+const axios = require('axios');
 const { AuthService } = require('../services/AuthService');
 const { authMiddleware } = require('../middleware/AuthMiddleware');
 const { recordUserDevice, recognizeDevice, extractClientInfo } = require('../middleware/deviceTrackerMiddleware');
@@ -38,7 +39,7 @@ router.get('/remembered-device', async (req, res) => {
 router.post('/login', async (req, res) => {
   try {
     const response = await authService.login(req.body);
-    if (response.success && response.data?.user?.id) {
+    if (response.success && response.data?.user?.id && req.body?.rememberMe) {
       await recordUserDevice(response.data.user.id, req);
     }
     res.status(response.statusCode || (response.success ? 200 : 401)).json(response);
@@ -64,6 +65,89 @@ router.post('/register', async (req, res) => {
       messages: ['Registration failed'],
       errors: [error.message],
     });
+  }
+});
+
+// Google OAuth 2.0 Redirect
+router.get('/google/login', (req, res) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const redirectUri =
+    process.env.GOOGLE_REDIRECT_URI || `${req.protocol}://${req.get('host')}/api/auth/google/callback`;
+
+  if (!clientId) {
+    const clientUrl = process.env.CLIENT_URL || 'http://localhost:3000';
+    return res.redirect(`${clientUrl}/login?oauth_error=${encodeURIComponent('Google Client ID is not configured')}`);
+  }
+
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    response_type: 'code',
+    scope: 'openid email profile',
+    access_type: 'offline',
+    prompt: 'select_account',
+  });
+
+  res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+});
+
+// Google OAuth 2.0 Callback
+router.get('/google/callback', async (req, res) => {
+  const clientUrl = process.env.CLIENT_URL || 'http://localhost:3000';
+  const { code, error } = req.query;
+
+  if (error || !code) {
+    return res.redirect(
+      `${clientUrl}/login?oauth_error=${encodeURIComponent(error || 'Google authentication was cancelled')}`
+    );
+  }
+
+  try {
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+    const redirectUri =
+      process.env.GOOGLE_REDIRECT_URI || `${req.protocol}://${req.get('host')}/api/auth/google/callback`;
+
+    const tokenRes = await axios.post(
+      'https://oauth2.googleapis.com/token',
+      new URLSearchParams({
+        code: String(code),
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: redirectUri,
+        grant_type: 'authorization_code',
+      }).toString(),
+      { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
+    );
+
+    const { access_token } = tokenRes.data;
+    const profileRes = await axios.get('https://www.googleapis.com/oauth2/v2/userinfo', {
+      headers: { Authorization: `Bearer ${access_token}` },
+    });
+
+    const { email, given_name, family_name, id: googleId } = profileRes.data;
+    const response = await authService.googleAuth({
+      email,
+      firstName: given_name || 'Google',
+      lastName: family_name || 'User',
+      googleId,
+    });
+
+    if (response.success && response.data?.token) {
+      const needsNameParam = response.data.isNewUser ? '&needs_name=1' : '';
+      return res.redirect(
+        `${clientUrl}/login?google_token=${encodeURIComponent(response.data.token)}${needsNameParam}`
+      );
+    }
+
+    return res.redirect(
+      `${clientUrl}/login?oauth_error=${encodeURIComponent(response.messages?.[0] || 'Google sign-in failed')}`
+    );
+  } catch (err) {
+    console.error('[AuthController.googleCallback] Error:', err.response?.data || err.message);
+    return res.redirect(
+      `${clientUrl}/login?oauth_error=${encodeURIComponent('Failed to authenticate with Google')}`
+    );
   }
 });
 

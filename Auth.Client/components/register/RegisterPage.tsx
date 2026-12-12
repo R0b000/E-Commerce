@@ -3,7 +3,6 @@ import { useAuth } from '../../context/AuthContext';
 import { RegisterForm } from './RegisterForm';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { RegisterData } from '../../config/appConfig';
-import { ArrowLeftOutlined } from '@ant-design/icons';
 
 export const RegisterPage = () => {
   const { register, isAuthenticated } = useAuth();
@@ -34,7 +33,7 @@ export const RegisterPage = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4 md:p-6 select-none font-sans">
-      <div className="w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[550px]">
+      <div className="w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[580px] md:h-[580px]">
         {/* Left Side: Brand & Visuals */}
         <div className="hidden md:flex md:col-span-5 bg-gradient-to-br from-orange-50 via-slate-50 to-orange-100/50 p-8 flex-col justify-between border-r border-slate-100 relative overflow-hidden">
           {/* Subtle decorative elements */}
@@ -61,9 +60,9 @@ export const RegisterPage = () => {
               </div>
             </Link>
             
-            <div className="space-y-2 max-w-[240px]">
-              <h3 className="text-slate-800 font-semibold text-base tracking-tight">Portal Management</h3>
-              <p className="text-slate-500 text-xs leading-relaxed">
+            <div className="space-y-1.5 max-w-[240px]">
+              <h3 className="text-slate-800 font-semibold text-sm tracking-tight">Portal Management</h3>
+              <p className="text-slate-500 text-[11px] leading-relaxed">
                 Join our admin panel to manage orders, products, and messages in a single responsive workspace.
               </p>
             </div>
@@ -76,7 +75,7 @@ export const RegisterPage = () => {
         </div>
 
         {/* Right Side: Registration Form */}
-        <div className="col-span-1 md:col-span-7 flex flex-col justify-center p-8 md:p-12 bg-white relative">
+        <div className="col-span-1 md:col-span-7 flex flex-col justify-center p-8 md:px-14 md:py-12 bg-white relative overflow-y-auto">
           {/* Logo visible only on mobile */}
           <div className="flex justify-center mb-6 md:hidden">
             <Link to="/" title="Navigate to Storefront Home">
@@ -88,23 +87,10 @@ export const RegisterPage = () => {
             </Link>
           </div>
 
-          <div className="w-full max-w-md mx-auto space-y-6">
-            {/* Quick Navigation to Storefront */}
-            <div>
-              <Link
-                to="/"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#0096C7] transition-colors group cursor-pointer"
-                title="Return to Himalaya Storefront"
-              >
-                <ArrowLeftOutlined className="text-xs group-hover:-translate-x-1 transition-transform" />
-                <span>Back to Storefront</span>
-              </Link>
-            </div>
-
-            <div className="space-y-2">
-              <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Create Account</h2>
-              <p className="text-slate-500 text-sm">Register a new administrator profile to get started.</p>
-            </div>
+          <div className="w-full max-w-sm mx-auto space-y-5">
+            <h2 className="text-lg font-bold text-slate-900 tracking-tight text-center">
+              Sign Up
+            </h2>
 
             <RegisterForm
               onSubmit={handleSubmit}

@@ -158,13 +158,13 @@ export const PublicLayout: React.FC = () => {
   return (
     <div className="customer-storefront min-h-screen bg-white text-slate-800 flex flex-col antialiased">
       {/* Top Banner Notice (Height: 36px) */}
-      <div className="h-9 bg-[#0096C7] text-white text-xs font-semibold px-4 text-center tracking-wide flex items-center justify-center gap-2 shrink-0">
+      <div className="h-9 bg-[#0096C7] text-white text-xs font-semibold px-4 text-center tracking-wide flex items-center justify-center gap-2 shrink-0 print:hidden">
         <ThunderboltFilled className="text-amber-300 text-xs" />
         <span>Himalaya Online Shop: Free Nationwide Delivery on orders over $150</span>
       </div>
 
       {/* Main Navbar (Height: 64px) */}
-      <header className="h-16 sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs shrink-0">
+      <header className="h-16 sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs shrink-0 print:hidden">
         <div className="w-[98vw] max-w-[98vw] mx-auto px-2 sm:px-4 h-full flex items-center justify-between gap-4">
           {/* Brand */}
           <Link to="/" className="flex items-center gap-2.5 shrink-0 group">
@@ -291,7 +291,7 @@ export const PublicLayout: React.FC = () => {
                         <button
                           onClick={() => {
                             logout();
-                            navigate('/login');
+                            navigate('/', { replace: true, state: null });
                           }}
                           className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer text-left"
                         >
@@ -651,7 +651,7 @@ export const PublicLayout: React.FC = () => {
       </main>
 
       {/* Footer */}
-      <footer className="mt-4 bg-white text-slate-700 border-t border-slate-200 font-normal font-['Inter','Poppins',system-ui,sans-serif] subpixel-antialiased [text-rendering:optimizeLegibility]">
+      <footer className="mt-4 bg-white text-slate-700 border-t border-slate-200 font-normal font-['Inter','Poppins',system-ui,sans-serif] subpixel-antialiased [text-rendering:optimizeLegibility] print:hidden">
         <div className="w-[98vw] max-w-[98vw] mx-auto px-2 sm:px-4 py-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 pb-6 border-b border-slate-200">
             {/* Brand & Contact */}

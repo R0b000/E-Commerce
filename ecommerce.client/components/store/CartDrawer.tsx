@@ -85,16 +85,16 @@ export const CartDrawer: React.FC = () => {
             return (
               <div
                 key={pId}
-                className="p-3 rounded-lg bg-white border border-slate-200 flex items-center gap-3 shadow-xs"
+                className="p-3 rounded-lg bg-white flex items-center gap-3 shadow-xs"
               >
                 <img
                   src={item.product.images?.[0] || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=100'}
                   alt={item.product.name}
-                  className="w-14 h-14 rounded-lg object-cover bg-slate-50 border border-slate-200 shrink-0"
+                  className="w-14 h-14 rounded-lg object-cover bg-slate-50 shrink-0"
                 />
 
                 <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-xs text-slate-900 truncate">
+                  <div className="!font-bold text-xs text-slate-900 truncate">
                     {item.product.name}
                   </div>
                   <div className="text-xs text-[#0284c7] font-bold mt-0.5">

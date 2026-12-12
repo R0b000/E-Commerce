@@ -32,6 +32,7 @@ import { BannerManagement } from '../components/admin/banners/BannerManagement';
 
 import { LoginPage } from '../../Auth.Client/components/login/LoginPage';
 import { RegisterPage } from '../../Auth.Client/components/register/RegisterPage';
+import { SellerRegisterPage } from '../../Auth.Client/components/register/SellerRegisterPage';
 
 export const EcommerceRoutes: RouteConfig = {
   layout: '',
@@ -86,5 +87,6 @@ export const EcommerceRoutes: RouteConfig = {
     },
     { path: '/login', element: LoginPage },
     { path: '/register', element: RegisterPage },
+    { path: '/register/seller', element: SellerRegisterPage },
   ],
 };
