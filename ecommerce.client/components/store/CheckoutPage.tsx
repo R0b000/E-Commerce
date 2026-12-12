@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ShoppingOutlined,
@@ -19,9 +19,16 @@ import { AppCard, AppInput, AppButton } from 'shared-components';
 
 export const CheckoutPage: React.FC = () => {
   const { cart, cartTotal, clearCart, updateQuantity, removeFromCart, cartCount, setIsCartOpen } = useCart();
-  const { user } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      showToast('Please sign in to proceed to checkout.', 'info');
+      navigate('/login', { replace: true, state: { from: '/checkout' } });
+    }
+  }, [authLoading, isAuthenticated, navigate, showToast]);
 
   const [customer, setCustomer] = useState({
     name: user ? `${user.firstName || ''} ${user.lastName || ''}`.trim() : '',

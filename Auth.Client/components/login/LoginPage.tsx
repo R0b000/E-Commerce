@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { authAPIService } from '../../services/AuthAPIService';
 import { useToast } from '../../../ecommerce.client/context/ToastContext';
 import { LoginForm } from './LoginForm';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 
 export const LoginPage = () => {
   const { login, loginWithToken, fido2Login, refreshUser, isAuthenticated, user } = useAuth();
@@ -16,6 +16,8 @@ export const LoginPage = () => {
   const [isAgreementModalOpen, setIsAgreementModalOpen] = useState(false);
   const [savingName, setSavingName] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectFrom = (location.state as { from?: string } | null)?.from;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -46,9 +48,9 @@ export const LoginPage = () => {
 
   useEffect(() => {
     if (isAuthenticated && !needsNameSetup) {
-      navigate('/admin');
+      navigate(redirectFrom || '/admin', { replace: true });
     }
-  }, [isAuthenticated, needsNameSetup, user, navigate]);
+  }, [isAuthenticated, needsNameSetup, user, navigate, redirectFrom]);
 
   const handleSaveName = async (e: React.FormEvent) => {
     e.preventDefault();

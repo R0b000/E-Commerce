@@ -10,14 +10,23 @@ import {
 } from '@ant-design/icons';
 import { Badge, Drawer } from 'antd';
 import { useCart } from '../../context/CartContext';
+import { useToast } from '../../context/ToastContext';
+import { useAuth } from 'auth-client/hooks/useAuth';
 import { AppButton } from 'shared-components';
 
 export const CartDrawer: React.FC = () => {
   const { cart, removeFromCart, updateQuantity, cartCount, cartTotal, isCartOpen, setIsCartOpen } = useCart();
+  const { isAuthenticated } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   const handleProceedToCheckout = () => {
     setIsCartOpen(false);
+    if (!isAuthenticated) {
+      showToast('Please sign in to proceed to checkout.', 'info');
+      navigate('/login', { state: { from: '/checkout' } });
+      return;
+    }
     navigate('/checkout');
   };
 
