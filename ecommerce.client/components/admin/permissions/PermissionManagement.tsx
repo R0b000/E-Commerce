@@ -144,165 +144,135 @@ export const PermissionManagement: React.FC = () => {
     }
   }, [selectedRoleId, roles]);
 
-  // Construct comprehensive menus & permissions matrix
+  // Construct comprehensive menus & permissions matrix from real database Parent -> Children hierarchy
   const { allMenus, parentMenus, menuPermissionsMap } = useMemo(() => {
-    const defaultTemplate: {
-      parent: string;
-      order: number;
-      category: string;
-      children?: { name: string; types: string[]; codePrefix?: string; category?: string }[];
-      directTypes?: string[];
-      codePrefix?: string;
-    }[] = [
-      {
-        parent: 'Dashboard',
-        order: 1,
-        category: 'General',
-        directTypes: ['Read', 'Export'],
-        codePrefix: 'dashboard',
-      },
-      {
-        parent: 'Product Catalog',
-        order: 2,
-        category: 'Catalog',
-        children: [
-          { name: 'Products & Inventory', types: ['Read', 'Create', 'Update', 'Delete'], codePrefix: 'products' },
-          { name: 'Warehouse Stock', types: ['Read', 'Update'], codePrefix: 'inventory' },
-          { name: 'Categories & Taxonomy', types: ['Read', 'Create', 'Update', 'Delete'], codePrefix: 'categories' },
-        ],
-      },
-      {
-        parent: 'Sales & Fulfillment',
-        order: 3,
-        category: 'Sales',
-        children: [
-          { name: 'Customer Orders', types: ['Read', 'Update'], codePrefix: 'orders' },
-          { name: 'Order Status & Tracking', types: ['Read', 'Update'], codePrefix: 'orders' },
-          { name: 'Customer Reviews', types: ['Read', 'Update', 'Delete'], codePrefix: 'reviews' },
-        ],
-      },
-      {
-        parent: 'Users & Customers',
-        order: 4,
-        category: 'People',
-        children: [
-          { name: 'Customer Directory', types: ['Read', 'Create', 'Update', 'Delete'], codePrefix: 'customers' },
-          { name: 'Seller Profiles & Verification', types: ['Read', 'Update'], codePrefix: 'vendors' },
-        ],
-      },
-      {
-        parent: 'Security & Access',
-        order: 5,
-        category: 'System',
-        children: [
-          { name: 'Roles Management', types: ['Read', 'Create', 'Update', 'Delete'], codePrefix: 'roles' },
-          { name: 'Permissions Matrix', types: ['Read', 'Update'], codePrefix: 'permissions' },
-          { name: 'Navigation Menus', types: ['Read', 'Create', 'Update', 'Delete'], codePrefix: 'menus' },
-        ],
-      },
-      {
-        parent: 'Operations & Audit',
-        order: 6,
-        category: 'System',
-        children: [
-          { name: 'Audit Logs', types: ['Read', 'Export'], codePrefix: 'audit' },
-          { name: 'Active Sessions & Security', types: ['Read', 'Delete'], codePrefix: 'security' },
-        ],
-      },
-    ];
+    const getCodePrefix = (path?: string, name?: string) => {
+      if (path) {
+        const clean = path
+          .replace(/^\/admin\/?/, '')
+          .replace(/^\//, '')
+          .replace(/\//g, '_')
+          .replace(/-/g, '_');
+        if (clean) return clean;
+        return 'dashboard';
+      }
+      return (name || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    };
 
     const parents: MatrixMenu[] = [];
     const flattenedMenus: MatrixMenu[] = [];
     const permMap = new Map<string, MatrixPermission[]>();
 
-    defaultTemplate.forEach((tmpl, tmplIdx) => {
-      const parentId = `parent-${tmplIdx}`;
-      const parentMenu: MatrixMenu = {
-        id: parentId,
-        name: tmpl.parent,
-        parentId: null,
-        parentName: null,
-        order: tmpl.order,
-        isChild: false,
-        category: tmpl.category,
+    if (dbMenus && dbMenus.length > 0) {
+      // Index menus by both _id/id and numeric menuId so parentId resolves reliably
+      const byKey = new Map<string, any>();
+      dbMenus.forEach((m) => {
+        const docId = String(m._id || m.id || '');
+        if (docId) byKey.set(docId, m);
+        if (m.menuId !== undefined && m.menuId !== null) {
+          byKey.set(String(m.menuId), m);
+        }
+      });
+
+      const getParentKey = (m: any): string | null => {
+        if (m.parentId === null || m.parentId === undefined || m.parentId === '' || m.parentId === 'none') {
+          return null;
+        }
+        if (typeof m.parentId === 'object') {
+          return String(m.parentId._id || m.parentId.id || m.parentId.menuId || '') || null;
+        }
+        return String(m.parentId);
       };
-      parents.push(parentMenu);
-      flattenedMenus.push(parentMenu);
 
-      if (tmpl.directTypes) {
-        const perms: MatrixPermission[] = tmpl.directTypes.map((type) => {
-          const actionSlug = type.toLowerCase() === 'update' ? 'edit' : type.toLowerCase();
-          const code = `${tmpl.codePrefix || 'general'}:${actionSlug}`;
-          return {
-            id: `perm-${parentId}-${type}`,
-            menuId: parentId,
-            type,
-            code,
-            isAssigned: false,
-          };
-        });
-        permMap.set(parentId, perms);
-      }
+      const childrenByParentId = new Map<string, any[]>();
+      const rootMenus: any[] = [];
 
-      if (tmpl.children) {
-        tmpl.children.forEach((child, cIdx) => {
-          const childId = `child-${tmplIdx}-${cIdx}`;
+      dbMenus.forEach((m) => {
+        const pKey = getParentKey(m);
+        const parentDoc = pKey ? byKey.get(pKey) : null;
+        if (parentDoc && parentDoc !== m) {
+          const canonicalParentId = String(parentDoc._id || parentDoc.id || parentDoc.menuId);
+          const list = childrenByParentId.get(canonicalParentId) || [];
+          list.push(m);
+          childrenByParentId.set(canonicalParentId, list);
+        } else {
+          rootMenus.push(m);
+        }
+      });
+
+      rootMenus.sort((a, b) => (a.order || 0) - (b.order || 0));
+
+      rootMenus.forEach((root, idx) => {
+        const rootCanonicalId = String(root._id || root.id || root.menuId || idx);
+        const parentId = `db-${rootCanonicalId}`;
+        const children = (childrenByParentId.get(rootCanonicalId) || []).sort(
+          (a, b) => (a.order || 0) - (b.order || 0)
+        );
+
+        const parentMenu: MatrixMenu = {
+          id: parentId,
+          name: root.name,
+          parentId: null,
+          parentName: null,
+          order: root.order || idx + 1,
+          isChild: false,
+          category: root.name,
+          icon: root.icon,
+        };
+        parents.push(parentMenu);
+        flattenedMenus.push(parentMenu);
+
+        if (children.length === 0 || root.isSinglePage) {
+          const prefix = getCodePrefix(root.path, root.name);
+          const types = prefix === 'dashboard' ? ['Read'] : ['Read', 'Create', 'Update', 'Delete'];
+          permMap.set(
+            parentId,
+            types.map((type) => {
+              const actionSlug = type.toLowerCase() === 'update' ? 'edit' : type.toLowerCase();
+              const code = actionSlug === 'read' && prefix !== 'dashboard' ? `pages:${prefix}` : `${prefix}:${actionSlug}`;
+              return {
+                id: `perm-${parentId}-${type}`,
+                menuId: parentId,
+                type,
+                code,
+                isAssigned: false,
+              };
+            })
+          );
+        }
+
+        children.forEach((child, cIdx) => {
+          const childCanonicalId = String(child._id || child.id || child.menuId || `${idx}-${cIdx}`);
+          const childId = `db-${childCanonicalId}`;
           const childMenu: MatrixMenu = {
             id: childId,
             name: child.name,
-            parentId: parentId,
-            parentName: tmpl.parent,
-            order: tmpl.order * 10 + cIdx,
+            parentId,
+            parentName: root.name,
+            order: (root.order || idx + 1) * 100 + (child.order || cIdx + 1),
             isChild: true,
-            category: child.category || tmpl.category,
+            category: root.name,
+            icon: child.icon,
           };
           flattenedMenus.push(childMenu);
 
-          const perms: MatrixPermission[] = child.types.map((type) => {
-            let actionSlug = type.toLowerCase();
-            if (actionSlug === 'update') actionSlug = 'edit';
-            const code = `${child.codePrefix || 'general'}:${actionSlug}`;
-            return {
-              id: `perm-${childId}-${type}`,
-              menuId: childId,
-              type,
-              code,
-              isAssigned: false,
-            };
-          });
-          permMap.set(childId, perms);
+          const prefix = getCodePrefix(child.path, child.name);
+          const types = ['Read', 'Create', 'Update', 'Delete'];
+          permMap.set(
+            childId,
+            types.map((type) => {
+              const actionSlug = type.toLowerCase() === 'update' ? 'edit' : type.toLowerCase();
+              const code = actionSlug === 'read' ? `pages:${prefix}` : `${prefix}:${actionSlug}`;
+              return {
+                id: `perm-${childId}-${type}`,
+                menuId: childId,
+                type,
+                code,
+                isAssigned: false,
+              };
+            })
+          );
         });
-      }
-    });
-
-    // Also blend in custom database menus dynamically
-    if (dbMenus && dbMenus.length > 0) {
-      dbMenus.forEach((dbM, idx) => {
-        const dbId = `custom-db-${dbM._id || dbM.id || idx}`;
-        const alreadyExists = flattenedMenus.some(
-          (m) => m.name.toLowerCase() === dbM.name.toLowerCase()
-        );
-        if (!alreadyExists) {
-          const customMenu: MatrixMenu = {
-            id: dbId,
-            name: dbM.name,
-            parentId: null,
-            parentName: 'Custom Extensions',
-            order: 90 + idx,
-            isChild: false,
-            category: 'Custom Pages',
-            icon: dbM.icon,
-          };
-          flattenedMenus.push(customMenu);
-
-          const customPerms: MatrixPermission[] = [
-            { id: `${dbId}-read`, menuId: dbId, type: 'Read', code: `pages:${dbM.name.toLowerCase()}`, isAssigned: false },
-            { id: `${dbId}-create`, menuId: dbId, type: 'Create', code: `${dbM.name.toLowerCase()}:create`, isAssigned: false },
-            { id: `${dbId}-update`, menuId: dbId, type: 'Update', code: `${dbM.name.toLowerCase()}:edit`, isAssigned: false },
-            { id: `${dbId}-delete`, menuId: dbId, type: 'Delete', code: `${dbM.name.toLowerCase()}:delete`, isAssigned: false },
-          ];
-          permMap.set(dbId, customPerms);
-        }
       });
     }
 
