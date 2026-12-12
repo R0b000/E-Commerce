@@ -248,7 +248,7 @@ export const SystemSetupPage: React.FC = () => {
           <form onSubmit={handleSaveAndNext} className="flex-1 flex flex-col justify-between p-6 space-y-6">
             {/* Step 1: Company & Branding */}
             {currentStep === 0 && (
-              <div className="space-y-5 max-w-3xl">
+              <div className="space-y-5 max-w-3xl mx-auto w-full">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
@@ -339,7 +339,7 @@ export const SystemSetupPage: React.FC = () => {
 
             {/* Step 2: Contact & Location */}
             {currentStep === 1 && (
-              <div className="space-y-4 max-w-3xl">
+              <div className="space-y-4 max-w-3xl mx-auto w-full">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
@@ -453,7 +453,7 @@ export const SystemSetupPage: React.FC = () => {
 
             {/* Step 3: Storefront & Policies */}
             {currentStep === 2 && (
-              <div className="space-y-4 max-w-3xl">
+              <div className="space-y-4 max-w-3xl mx-auto w-full">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
