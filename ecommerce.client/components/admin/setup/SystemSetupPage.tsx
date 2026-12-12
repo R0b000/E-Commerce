@@ -7,13 +7,12 @@ import {
   CheckOutlined,
   ArrowRightOutlined,
   ArrowLeftOutlined,
-  UploadOutlined,
   SaveOutlined,
 } from '@ant-design/icons';
 import { Breadcrumb, Steps, Spin } from 'antd';
 import { ecommerceService } from '../../../services/EcommerceAPIService';
 import { useToast } from '../../../context/ToastContext';
-import { AppInput, AppSelect, AppButton } from 'shared-components';
+import { AppInput, AppSelect, AppButton, AppImageUpload } from 'shared-components';
 
 interface SystemSetupForm {
   companyName: string;
@@ -70,6 +69,7 @@ export const SystemSetupPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [logoPublicId, setLogoPublicId] = useState<string>('');
 
   useEffect(() => {
     const loadSettings = async () => {
@@ -88,18 +88,17 @@ export const SystemSetupPage: React.FC = () => {
     loadSettings();
   }, []);
 
-  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleLogoUpload = async (file: File): Promise<string | void> => {
     setUploadingLogo(true);
     try {
-      const res = await ecommerceService.uploadImage(file, 'HimalayaOnlineShop/Branding');
+      const res = await ecommerceService.uploadImage(file, 'HimalayaOnlineShop/Temporary');
       if (res.success && res.data?.url) {
         setForm((prev) => ({ ...prev, logoUrl: res.data.url }));
-        showToast('Company logo uploaded', 'success');
-      } else {
-        showToast('Logo upload failed', 'error');
+        setLogoPublicId(res.data.public_id || '');
+        showToast('Logo uploaded to Cloudinary staging', 'success');
+        return res.data.url;
       }
+      showToast('Logo upload failed', 'error');
     } catch {
       showToast('Logo upload failed', 'error');
     } finally {
@@ -155,6 +154,22 @@ export const SystemSetupPage: React.FC = () => {
     setSaving(true);
     try {
       const payload = getStepPayload(currentStep);
+      if (
+        currentStep === 0 &&
+        logoPublicId &&
+        (logoPublicId.includes('/Temporary/') || logoPublicId.startsWith('HimalayaOnlineShop/Temporary'))
+      ) {
+        try {
+          const commitRes = await ecommerceService.commitImage(logoPublicId, 'Admin/Branding');
+          if (commitRes.success && commitRes.data?.url) {
+            payload.logoUrl = commitRes.data.url;
+            setForm((prev) => ({ ...prev, logoUrl: commitRes.data.url }));
+            setLogoPublicId('');
+          }
+        } catch {
+          // keep staged URL if commit fails
+        }
+      }
       const res = await ecommerceService.updateSystemSetup(payload);
       if (res.success) {
         if (currentStep < 2) {
@@ -281,31 +296,16 @@ export const SystemSetupPage: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-                  <div className="space-y-2">
-                    <label className="block text-[11px] font-bold text-slate-700 uppercase">
-                      Company Logo URL
-                    </label>
-                    <AppInput
-                      placeholder="/images/logo.png or https://..."
-                      value={form.logoUrl}
-                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                        setForm({ ...form, logoUrl: e.target.value })
-                      }
-                    />
-                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer transition-colors">
-                      <UploadOutlined />
-                      <span>{uploadingLogo ? 'Uploading...' : 'Upload Logo Image'}</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleLogoUpload}
-                        disabled={uploadingLogo}
-                        className="hidden"
-                      />
-                    </label>
-                  </div>
+                  <AppImageUpload
+                    label="Company Logo (Cloudinary)"
+                    value={form.logoUrl}
+                    onChange={(url) => setForm((prev) => ({ ...prev, logoUrl: url }))}
+                    onUpload={handleLogoUpload}
+                    loading={uploadingLogo}
+                    fallbackInitial={form.companyName ? form.companyName.charAt(0) : 'H'}
+                  />
 
-                  <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center gap-4">
+                  <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center gap-4 mt-5">
                     <div className="w-16 h-16 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden p-1.5 shrink-0">
                       <img
                         src={form.logoUrl || '/images/logo.png'}
