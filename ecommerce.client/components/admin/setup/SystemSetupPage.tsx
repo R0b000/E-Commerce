@@ -231,7 +231,7 @@ export const SystemSetupPage: React.FC = () => {
             </span>
           </div>
 
-          <div className="max-w-3xl mx-auto w-full">
+          <div className="w-full">
             <Steps
               current={currentStep}
               onChange={(step) => setCurrentStep(step)}
@@ -250,7 +250,7 @@ export const SystemSetupPage: React.FC = () => {
           <form onSubmit={handleSaveAndNext} className="flex-1 flex flex-col justify-between p-6 space-y-6">
             {/* Step 1: Company & Branding */}
             {currentStep === 0 && (
-              <div className="space-y-5 max-w-3xl mx-auto w-full">
+              <div className="space-y-5 w-[80vw] max-w-full mx-auto">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
@@ -341,7 +341,7 @@ export const SystemSetupPage: React.FC = () => {
 
             {/* Step 2: Contact & Location */}
             {currentStep === 1 && (
-              <div className="space-y-4 max-w-3xl mx-auto w-full">
+              <div className="space-y-4 w-[80vw] max-w-full mx-auto">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
@@ -455,7 +455,7 @@ export const SystemSetupPage: React.FC = () => {
 
             {/* Step 3: Storefront & Policies */}
             {currentStep === 2 && (
-              <div className="space-y-4 max-w-3xl mx-auto w-full">
+              <div className="space-y-4 w-[80vw] max-w-full mx-auto">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
@@ -568,18 +568,16 @@ export const SystemSetupPage: React.FC = () => {
             )}
 
             {/* Step Footer Controls */}
-            <div className="pt-4 border-t border-slate-100 max-w-3xl mx-auto w-full flex items-center justify-between">
-              <div>
-                {currentStep > 0 && (
-                  <AppButton
-                    icon={<ArrowLeftOutlined />}
-                    onClick={() => setCurrentStep((s) => Math.max(0, s - 1))}
-                    disabled={saving}
-                  >
-                    Previous
-                  </AppButton>
-                )}
-              </div>
+            <div className={`pt-4 border-t border-slate-100 w-full flex items-center ${currentStep > 0 ? 'justify-between' : 'justify-end'}`}>
+              {currentStep > 0 && (
+                <AppButton
+                  icon={<ArrowLeftOutlined />}
+                  onClick={() => setCurrentStep((s) => Math.max(0, s - 1))}
+                  disabled={saving}
+                >
+                  Previous
+                </AppButton>
+              )}
 
               <button
                 type="submit"
