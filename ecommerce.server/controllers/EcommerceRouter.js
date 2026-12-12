@@ -14,6 +14,7 @@ const { discountRouter } = require('./DiscountController');
 const { bannerRouter } = require('./BannerController');
 const { ttsRouter } = require('./TtsController');
 const { notificationRouter } = require('./NotificationController');
+const { locationRouter } = require('./LocationController');
 
 const ecommerceRouter = Router();
 
@@ -32,6 +33,7 @@ ecommerceRouter.use('/discounts', discountRouter);
 ecommerceRouter.use('/banners', bannerRouter);
 ecommerceRouter.use('/tts', ttsRouter);
 ecommerceRouter.use('/notifications', notificationRouter);
+ecommerceRouter.use('/locations', locationRouter);
 ecommerceRouter.use('/menus', (req, res, next) => {
   req.url = '/user-menus';
   rbacRouter(req, res, next);

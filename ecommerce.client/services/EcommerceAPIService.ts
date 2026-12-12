@@ -242,6 +242,24 @@ export class EcommerceAPIService {
     return res.data;
   }
 
+  // Nepal Zones & Districts (Cascading Locations)
+  async getZones() {
+    const res = await axiosConfig.get<{ success: boolean; data: Array<{ id: string; name: string; code: string }> }>(
+      '/ecommerce/locations/zones'
+    );
+    return res.data;
+  }
+
+  async getDistricts(zoneId?: string) {
+    const res = await axiosConfig.get<{
+      success: boolean;
+      data: Array<{ id: string; name: string; zoneId: string; zoneName: string; province: string }>;
+    }>('/ecommerce/locations/districts', {
+      params: zoneId ? { zoneId } : undefined,
+    });
+    return res.data;
+  }
+
   // Notifications
   async getNotifications(params?: { type?: string; limit?: number }) {
     const res = await axiosConfig.get<{ success: boolean; data: any[] }>('/ecommerce/notifications', { params });
