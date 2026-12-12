@@ -153,7 +153,7 @@ export const CheckoutPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customer.name || !customer.email || !shipping.street || !shipping.city || !shipping.zipCode) {
+    if (!customer.name || !customer.email || !shipping.street || !shipping.city) {
       showToast('Please fill in all required shipping and contact fields', 'error');
       return;
     }
@@ -290,7 +290,7 @@ export const CheckoutPage: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-slate-200/60">
               <span className="text-xs text-black font-medium">Shipping Destination:</span>
               <span className="font-medium text-xs text-black">
-                {shipping.street}, {shipping.city}, {shipping.zipCode}
+                {shipping.street}, {shipping.city}{shipping.state ? `, ${shipping.state}` : ''}
               </span>
             </div>
             <div className="flex items-center justify-between pt-1">
@@ -593,7 +593,7 @@ export const CheckoutPage: React.FC = () => {
                     />
                   </div>
 
-                  <div>
+                  <div className="sm:col-span-2">
                     <label className="block text-[11px] font-medium uppercase tracking-wider text-black mb-1">
                       Street Address & Landmark <span className="text-rose-500">*</span>
                     </label>
@@ -608,20 +608,6 @@ export const CheckoutPage: React.FC = () => {
                       />
                       <MapPin className="w-3.5 h-3.5 text-black absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-medium uppercase tracking-wider text-black mb-1">
-                      Postal Code <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. 44600"
-                      value={shipping.zipCode}
-                      onChange={(e) => setShipping({ ...shipping, zipCode: e.target.value })}
-                      className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 text-font-size font-medium text-black placeholder:text-neutral-500 placeholder:font-normal transition-all shadow-2xs"
-                    />
                   </div>
                 </div>
               </div>
