@@ -1067,20 +1067,6 @@ export const UserProfile: React.FC = () => {
 
               {/* Terms Reader Card */}
               <div className={`p-5 rounded-2xl ${fbPanel} space-y-4`}>
-                <div className="flex items-center justify-between">
-                  <div className={`text-xs font-bold ${fbTextPrimary}`}>
-                    Himalaya Marketplace Terms of Service & Merchant Conduct
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setFullScreenDocOpen(true)}
-                    className="inline-flex items-center gap-1.5 text-xs text-[#0096c7] font-semibold hover:underline cursor-pointer"
-                  >
-                    <EyeOutlined />
-                    <span>Read Full Document</span>
-                  </button>
-                </div>
-
                 <div
                   className={`p-4 rounded-xl ${fbSubPanel} font-mono text-[11px] leading-relaxed ${fbTextSecondary} space-y-3`}
                 >
