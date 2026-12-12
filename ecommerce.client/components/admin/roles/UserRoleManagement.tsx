@@ -724,17 +724,10 @@ export const UserRoleManagement: React.FC = () => {
                           onChange={() => {}}
                           className="w-4 h-4 rounded accent-[#0096c7] cursor-pointer shrink-0"
                         />
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold text-slate-900 truncate">{opt.label}</div>
-                          <div className="text-[10px] font-mono uppercase text-slate-400">{opt.value}</div>
-                        </div>
+                        <span className="text-xs font-bold text-slate-900 truncate">
+                          {String(opt.label).replace(/\s*\(.*?\)\s*/g, '').trim()}
+                        </span>
                       </div>
-
-                      {isChecked && (
-                        <Tag color={getRoleTagColor(opt.value)} className="m-0 text-[9px] font-bold uppercase px-1.5 py-0 shrink-0">
-                          Active
-                        </Tag>
-                      )}
                     </label>
                   );
                 })}
