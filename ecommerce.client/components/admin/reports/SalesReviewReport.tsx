@@ -5,31 +5,54 @@ import {
   ShoppingOutlined,
   LineChartOutlined,
   CheckCircleOutlined,
-  SearchOutlined,
   SyncOutlined,
   PrinterOutlined,
 } from '@ant-design/icons';
-import { Breadcrumb, Tag } from 'antd';
+import { Breadcrumb } from 'antd';
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+} from 'recharts';
 import { ecommerceService } from '../../../services/EcommerceAPIService';
 import { Order } from '../../../types/ecommerce.types';
 import { useToast } from '../../../context/ToastContext';
-import { AppTable, AppInput, AppSelect, AppButton, TableSkeleton } from 'shared-components';
+import { AppSelect, AppButton } from 'shared-components';
+
+const STATUS_COLORS: Record<string, string> = {
+  delivered: '#10b981',
+  shipped: '#06b6d4',
+  processing: '#0284c7',
+  pending: '#f97316',
+  cancelled: '#ef4444',
+};
+
+const PAYMENT_COLORS = ['#0096C7', '#f97316', '#10b981', '#8b5cf6', '#eab308'];
 
 export const SalesReviewReport: React.FC = () => {
   const { showToast } = useToast();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
 
   const loadSales = async (manual = false) => {
     if (!manual) setLoading(true);
     try {
-      const res = await ecommerceService.getOrders({ limit: 100 });
+      const res = await ecommerceService.getOrders({ limit: 200 });
       if (res.success && res.data?.orders) {
         setOrders(res.data.orders);
       }
-      if (manual) showToast('Sales review data refreshed', 'success');
+      if (manual) showToast('Sales review charts refreshed', 'success');
     } catch {
       showToast('Failed to load sales review data', 'error');
     } finally {
@@ -42,17 +65,10 @@ export const SalesReviewReport: React.FC = () => {
   }, []);
 
   const filteredOrders = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
-    return orders.filter((o) => {
-      const matchesStatus = statusFilter === 'all' || (o.orderStatus || '').toLowerCase() === statusFilter;
-      const matchesQuery =
-        !q ||
-        (o.orderNumber || '').toLowerCase().includes(q) ||
-        (o.customer?.name || '').toLowerCase().includes(q) ||
-        (o.customer?.email || '').toLowerCase().includes(q);
-      return matchesStatus && matchesQuery;
-    });
-  }, [orders, searchQuery, statusFilter]);
+    return orders.filter(
+      (o) => statusFilter === 'all' || (o.orderStatus || '').toLowerCase() === statusFilter
+    );
+  }, [orders, statusFilter]);
 
   const metrics = useMemo(() => {
     const activeOrders = filteredOrders.filter((o) => o.orderStatus !== 'cancelled');
@@ -67,24 +83,70 @@ export const SalesReviewReport: React.FC = () => {
     };
   }, [filteredOrders]);
 
-  const getStatusColor = (status?: string) => {
-    switch ((status || '').toLowerCase()) {
-      case 'delivered':
-        return 'green';
-      case 'shipped':
-        return 'cyan';
-      case 'processing':
-        return 'blue';
-      case 'cancelled':
-        return 'red';
-      default:
-        return 'orange';
-    }
-  };
+  // Daily Revenue & Orders Trend
+  const dailyTrendData = useMemo(() => {
+    const map = new Map<string, { date: string; revenue: number; orders: number }>();
+    filteredOrders.forEach((o) => {
+      const dateKey = o.createdAt
+        ? new Date(o.createdAt).toLocaleDateString('en-US', { month: 'short', day: '2-digit' })
+        : 'Unknown';
+      const existing = map.get(dateKey) || { date: dateKey, revenue: 0, orders: 0 };
+      if (o.orderStatus !== 'cancelled') {
+        existing.revenue += Number(o.totalAmount || 0);
+      }
+      existing.orders += 1;
+      map.set(dateKey, existing);
+    });
+    return Array.from(map.values()).map((d) => ({
+      ...d,
+      revenue: Math.round(d.revenue * 100) / 100,
+    }));
+  }, [filteredOrders]);
+
+  // Order Status Breakdown
+  const statusBreakdownData = useMemo(() => {
+    const counts: Record<string, { status: string; count: number; revenue: number; color: string }> = {};
+    filteredOrders.forEach((o) => {
+      const st = (o.orderStatus || 'pending').toLowerCase();
+      if (!counts[st]) {
+        counts[st] = {
+          status: st.charAt(0).toUpperCase() + st.slice(1),
+          count: 0,
+          revenue: 0,
+          color: STATUS_COLORS[st] || '#64748b',
+        };
+      }
+      counts[st].count += 1;
+      counts[st].revenue += Number(o.totalAmount || 0);
+    });
+    return Object.values(counts).map((d) => ({
+      ...d,
+      revenue: Math.round(d.revenue * 100) / 100,
+    }));
+  }, [filteredOrders]);
+
+  // Payment Method Breakdown
+  const paymentMethodData = useMemo(() => {
+    const counts: Record<string, { method: string; revenue: number; orders: number }> = {};
+    filteredOrders.forEach((o) => {
+      if (o.orderStatus === 'cancelled') return;
+      const pm = (o.paymentMethod || 'cod').toUpperCase();
+      if (!counts[pm]) {
+        counts[pm] = { method: pm, revenue: 0, orders: 0 };
+      }
+      counts[pm].revenue += Number(o.totalAmount || 0);
+      counts[pm].orders += 1;
+    });
+    return Object.values(counts).map((d) => ({
+      ...d,
+      revenue: Math.round(d.revenue * 100) / 100,
+    }));
+  }, [filteredOrders]);
 
   return (
-    <div className="w-full h-full flex flex-col min-h-0 overflow-hidden font-['Poppins','Inter',sans-serif] space-y-2.5">
-      <div className="px-2 flex items-center justify-between gap-1.5 text-[11px] leading-none text-slate-500 font-semibold shrink-0 print:hidden">
+    <div className="w-full h-full flex flex-col min-h-0 overflow-y-auto font-['Poppins','Inter',sans-serif] space-y-3 pr-1">
+      {/* Breadcrumb & Actions */}
+      <div className="px-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0 print:hidden">
         <Breadcrumb
           className="text-[11px] leading-none text-slate-500 [&_*]:border-0 font-semibold"
           items={[
@@ -103,6 +165,32 @@ export const SalesReviewReport: React.FC = () => {
             },
           ]}
         />
+
+        <div className="flex items-center gap-2">
+          <div className="w-[150px]">
+            <AppSelect
+              value={statusFilter}
+              onChange={(val) => setStatusFilter(val || 'all')}
+              theme="cyan"
+              options={[
+                { value: 'all', label: 'All Status' },
+                { value: 'pending', label: 'Pending' },
+                { value: 'processing', label: 'Processing' },
+                { value: 'shipped', label: 'Shipped' },
+                { value: 'delivered', label: 'Delivered' },
+                { value: 'cancelled', label: 'Cancelled' },
+              ]}
+            />
+          </div>
+
+          <AppButton size="small" icon={<PrinterOutlined />} onClick={() => window.print()}>
+            Print
+          </AppButton>
+
+          <AppButton size="small" icon={<SyncOutlined />} onClick={() => loadSales(true)}>
+            Refresh
+          </AppButton>
+        </div>
       </div>
 
       {/* KPI Summary Strip */}
@@ -148,107 +236,113 @@ export const SalesReviewReport: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Sales Table */}
-      <div className="flex-1 min-h-0 bg-white rounded-t-2xl rounded-b-[2px] shadow-xs overflow-hidden flex flex-col">
-        <div className="px-4 py-3 border-b border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white shrink-0">
-          <h3 className="text-base font-bold text-slate-900 tracking-tight">Sales Review</h3>
-
-          <div className="flex flex-wrap items-center gap-2 print:hidden">
-            <div className="w-full sm:w-[220px]">
-              <AppInput
-                prefix={<SearchOutlined className="text-slate-400" />}
-                placeholder="Search order or customer..."
-                value={searchQuery}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
-                allowClear
-              />
+      {/* Charts Grid (Graph-Only View) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pb-2">
+        {/* 1. Sales Revenue Trend */}
+        <div className="bg-white rounded-2xl shadow-xs p-4 lg:col-span-2">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Sales Revenue Trend</h3>
+              <p className="text-[11px] text-slate-400">Daily gross revenue across active orders</p>
             </div>
-
-            <div className="w-full sm:w-[150px]">
-              <AppSelect
-                value={statusFilter}
-                onChange={(val) => setStatusFilter(val || 'all')}
-                theme="cyan"
-                options={[
-                  { value: 'all', label: 'All Status' },
-                  { value: 'pending', label: 'Pending' },
-                  { value: 'processing', label: 'Processing' },
-                  { value: 'shipped', label: 'Shipped' },
-                  { value: 'delivered', label: 'Delivered' },
-                  { value: 'cancelled', label: 'Cancelled' },
-                ]}
-              />
-            </div>
-
-            <AppButton size="small" icon={<PrinterOutlined />} onClick={() => window.print()}>
-              Print
-            </AppButton>
-
-            <AppButton size="small" icon={<SyncOutlined />} onClick={() => loadSales(true)}>
-              Refresh
-            </AppButton>
+          </div>
+          <div className="h-[280px] w-full">
+            {loading ? (
+              <div className="h-full flex items-center justify-center text-xs text-slate-400">Loading chart...</div>
+            ) : dailyTrendData.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                No sales data available to chart yet.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={dailyTrendData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="salesRevenueFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#0096C7" stopOpacity={0.28} />
+                      <stop offset="95%" stopColor="#0096C7" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#64748b' }} />
+                  <YAxis tick={{ fontSize: 11, fill: '#64748b' }} tickFormatter={(v) => `$${v}`} />
+                  <Tooltip formatter={(value: any) => [`$${Number(value).toFixed(2)}`, 'Revenue']} />
+                  <Area
+                    type="monotone"
+                    dataKey="revenue"
+                    stroke="#0096C7"
+                    strokeWidth={2.5}
+                    fillOpacity={1}
+                    fill="url(#salesRevenueFill)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto brand-table-scroll">
-          <AppTable>
-            <thead>
-              <tr>
-                <th className="py-2.5 px-6 font-medium text-[12px]">Order #</th>
-                <th className="py-2.5 px-4 font-medium text-[12px]">Customer</th>
-                <th className="py-2.5 px-4 font-medium text-[12px]">Items</th>
-                <th className="py-2.5 px-4 font-medium text-[12px]">Payment</th>
-                <th className="py-2.5 px-4 font-medium text-[12px]">Total</th>
-                <th className="py-2.5 px-4 text-center font-medium text-[12px]">Status</th>
-                <th className="py-2.5 px-6 text-right font-medium text-[12px]">Date</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-[11px] font-normal">
-              {loading ? (
-                <TableSkeleton columns={7} rows={6} hasAvatar={false} />
-              ) : filteredOrders.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400 text-xs">
-                    No sales records found.
-                  </td>
-                </tr>
-              ) : (
-                filteredOrders.map((order) => (
-                  <tr key={order._id || order.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-3 px-6 font-mono font-bold text-slate-900">{order.orderNumber}</td>
-                    <td className="py-3 px-4">
-                      <div className="font-semibold text-slate-800">{order.customer?.name || 'Customer'}</div>
-                      <div className="text-[10px] text-slate-400">{order.customer?.email || ''}</div>
-                    </td>
-                    <td className="py-3 px-4 text-slate-600">{order.items?.length || 0} item(s)</td>
-                    <td className="py-3 px-4 uppercase font-mono text-[10px] text-slate-600">
-                      {order.paymentMethod || 'cod'} ({order.paymentStatus || 'pending'})
-                    </td>
-                    <td className="py-3 px-4 font-bold text-slate-900">
-                      ${Number(order.totalAmount || 0).toFixed(2)}
-                    </td>
-                    <td className="py-3 px-4 text-center">
-                      <Tag color={getStatusColor(order.orderStatus)} className="m-0 uppercase font-bold text-[10px] rounded-full px-2.5">
-                        {order.orderStatus || 'pending'}
-                      </Tag>
-                    </td>
-                    <td className="py-3 px-6 text-right text-slate-400">
-                      {order.createdAt ? new Date(order.createdAt).toLocaleDateString() : '-'}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </AppTable>
+        {/* 2. Order Status Breakdown */}
+        <div className="bg-white rounded-2xl shadow-xs p-4">
+          <div className="mb-3">
+            <h3 className="text-sm font-bold text-slate-900">Orders by Status</h3>
+            <p className="text-[11px] text-slate-400">Distribution across fulfillment stages</p>
+          </div>
+          <div className="h-[260px] w-full">
+            {loading ? (
+              <div className="h-full flex items-center justify-center text-xs text-slate-400">Loading chart...</div>
+            ) : statusBreakdownData.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-xs text-slate-400">No order data available.</div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={statusBreakdownData}
+                    dataKey="count"
+                    nameKey="status"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={55}
+                    outerRadius={88}
+                    paddingAngle={3}
+                  >
+                    {statusBreakdownData.map((entry, idx) => (
+                      <Cell key={`status-${idx}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                  <Legend wrapperStyle={{ fontSize: '11px' }} />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
+          </div>
         </div>
 
-        <div className="px-6 h-[30px] min-h-[30px] bg-[#0096C7] text-white rounded-b-md flex items-center justify-between text-[11px] shrink-0">
-          <span>
-            Total Sales Records: <strong>{filteredOrders.length}</strong>
-          </span>
-          <span>
-            Total Revenue: <strong>${metrics.totalRevenue.toFixed(2)}</strong>
-          </span>
+        {/* 3. Revenue by Payment Method */}
+        <div className="bg-white rounded-2xl shadow-xs p-4">
+          <div className="mb-3">
+            <h3 className="text-sm font-bold text-slate-900">Revenue by Payment Method</h3>
+            <p className="text-[11px] text-slate-400">Gross sales grouped by payment channel</p>
+          </div>
+          <div className="h-[260px] w-full">
+            {loading ? (
+              <div className="h-full flex items-center justify-center text-xs text-slate-400">Loading chart...</div>
+            ) : paymentMethodData.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-xs text-slate-400">No payment data available.</div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={paymentMethodData} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <XAxis dataKey="method" tick={{ fontSize: 11, fill: '#64748b' }} />
+                  <YAxis tick={{ fontSize: 11, fill: '#64748b' }} tickFormatter={(v) => `$${v}`} />
+                  <Tooltip formatter={(value: any) => [`$${Number(value).toFixed(2)}`, 'Revenue']} />
+                  <Bar dataKey="revenue" radius={[6, 6, 0, 0]}>
+                    {paymentMethodData.map((_, idx) => (
+                      <Cell key={`pm-${idx}`} fill={PAYMENT_COLORS[idx % PAYMENT_COLORS.length]} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </div>
         </div>
       </div>
     </div>
