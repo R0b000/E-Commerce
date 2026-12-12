@@ -1066,9 +1066,9 @@ export const UserProfile: React.FC = () => {
               </Modal>
 
               {/* Terms Reader Card */}
-              <div className={`p-5 rounded-2xl ${fbPanel} space-y-4`}>
+              <div className={`p-2 rounded-2xl ${fbPanel} space-y-3`}>
                 <div
-                  className={`p-4 rounded-xl ${fbSubPanel} font-mono text-[11px] leading-relaxed ${fbTextSecondary} space-y-3`}
+                  className={`font-mono text-[11px] leading-relaxed ${fbTextSecondary} space-y-3`}
                 >
                   <div>
                     <p className="font-bold mb-1 text-slate-800">1. PARTIES & SCOPE OF SERVICE</p>
