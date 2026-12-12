@@ -96,7 +96,7 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
     if (e) e.preventDefault();
     if (!editingRole) return;
     if (!editLabel.trim()) {
-      showToast('Please provide a display label for the role', 'error');
+      showToast('Please provide a display label for the designation', 'error');
       return;
     }
 
@@ -108,7 +108,7 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
       });
 
       if (res.success) {
-        showToast(`Role "${editLabel}" updated successfully`, 'success');
+        showToast(`Designation "${editLabel}" updated successfully`, 'success');
         setRoles((prev) =>
           prev.map((r) =>
             r.name === editingRole.name
@@ -129,27 +129,27 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
 
   const handleDeleteRole = async (role: RoleItem) => {
     if (role.isSystem) {
-      showToast('System core roles cannot be deleted', 'error');
+      showToast('System core designations cannot be deleted', 'error');
       return;
     }
 
     try {
       const res = await ecommerceService.deleteRole(role.name);
       if (res.success) {
-        showToast(`Role "${role.label}" deleted`, 'success');
+        showToast(`Designation "${role.label}" deleted`, 'success');
         setRoles((prev) => prev.filter((r) => r.name !== role.name));
       } else {
-        showToast(res.messages?.[0] || 'Failed to delete role', 'error');
+        showToast(res.messages?.[0] || 'Failed to delete designation', 'error');
       }
     } catch (err: any) {
-      showToast(err.response?.data?.messages?.[0] || 'Failed to delete role', 'error');
+      showToast(err.response?.data?.messages?.[0] || 'Failed to delete designation', 'error');
     }
   };
 
   const handleCreateRole = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!newRoleName.trim() || !newRoleLabel.trim()) {
-      showToast('Please enter both role name/code and display label', 'error');
+      showToast('Please enter both designation code and display label', 'error');
       return;
     }
     setIsCreatingRole(true);
@@ -161,14 +161,14 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
         permissions: [],
       });
       if (res.success) {
-        showToast(`Role "${newRoleLabel}" created successfully`, 'success');
+        showToast(`Designation "${newRoleLabel}" created successfully`, 'success');
         setIsAddRoleModalOpen(false);
         loadData();
       } else {
-        showToast('Failed to create role', 'error');
+        showToast('Failed to create designation', 'error');
       }
     } catch (err: any) {
-      showToast(err.response?.data?.messages?.[0] || 'Failed to create role', 'error');
+      showToast(err.response?.data?.messages?.[0] || 'Failed to create designation', 'error');
     } finally {
       setIsCreatingRole(false);
     }
@@ -250,7 +250,7 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
               ),
             },
             {
-              title: <span className="text-slate-700 font-semibold">Role Management</span>,
+              title: <span className="text-slate-700 font-semibold">Designation Management</span>,
             },
           ]}
         />
@@ -258,13 +258,13 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
 
       {/* Main Two-Column Split (fills remaining vertical space) */}
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row items-stretch gap-3 sm:gap-4 overflow-hidden">
-        {/* Left Column: Roles Directory Table Canvas (fills space, independent scroll) */}
+        {/* Left Column: Designations Directory Table Canvas (fills space, independent scroll) */}
         <div className="flex-1 min-w-0 h-full bg-white rounded-t-2xl rounded-b-[2px] shadow-xs overflow-hidden flex flex-col">
           {/* Table Top Controls & Integrated Header */}
           <div className="pl-0 pr-4 py-3 border-b border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white relative z-20 rounded-t-2xl shrink-0">
             <div className="flex flex-col min-w-0">
               <h3 className="text-base font-bold text-slate-900 tracking-tight">
-                Role Management
+                Designation Management
               </h3>
             </div>
 
@@ -272,7 +272,7 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
               <div className="w-full sm:w-[240px] shrink-0">
                 <AppInput
                   prefix={<SearchOutlined className="text-slate-400" />}
-                  placeholder="Search roles..."
+                  placeholder="Search designations..."
                   value={searchQuery}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                     setSearchQuery(e.target.value);
@@ -289,7 +289,7 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
             <AppTable>
             <thead>
               <tr>
-                <th className="py-2.5 px-6 font-medium text-[12px]">Role & Identity</th>
+                <th className="py-2.5 px-6 font-medium text-[12px]">Designation & Identity</th>
                 <th className="py-2.5 px-4 font-medium text-[12px]">System Code</th>
                 <th className="py-2.5 px-4 font-medium text-[12px]">Description & Scope</th>
                 <th className="py-2.5 px-4 text-center font-medium text-[12px]">Assigned Users</th>
@@ -302,7 +302,7 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
               ) : filteredRoles.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-12 text-center text-slate-400 text-[11px] font-normal">
-                    No security roles found matching "{searchQuery}".
+                    No designations found matching "{searchQuery}".
                   </td>
                 </tr>
               ) : (
@@ -374,12 +374,12 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
                             size="small"
                             icon={<EditOutlined />}
                             onClick={() => openEditModal(role)}
-                            title="Edit Role"
+                            title="Edit Designation"
                           />
                           {!role.isSystem && (
                             <Popconfirm
-                              title="Delete Role"
-                              description={`Are you sure you want to delete role "${role.label}"?`}
+                              title="Delete Designation"
+                              description={`Are you sure you want to delete designation "${role.label}"?`}
                               onConfirm={() => handleDeleteRole(role)}
                               okText="Yes, Delete"
                               cancelText="Cancel"
@@ -389,7 +389,7 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
                                 size="small"
                                 danger
                                 icon={<DeleteOutlined />}
-                                title="Delete Custom Role"
+                                title="Delete Custom Designation"
                               />
                             </Popconfirm>
                           )}
@@ -407,7 +407,7 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
         <div className="px-6 h-[30px] min-h-[30px] bg-[#0096C7] text-white rounded-b-md flex items-center justify-between text-[11px] shadow-inner select-none shrink-0">
           {/* Left Side: Count */}
           <div className="flex items-center gap-1.5 leading-none">
-            <span className="font-medium text-white/90 text-[11px] leading-none">Total Roles:</span>
+            <span className="font-medium text-white/90 text-[11px] leading-none">Total Designations:</span>
             <span className="font-bold text-white text-[11px] leading-none">
               {filteredRoles.length} Items
             </span>
@@ -491,31 +491,31 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
             className="w-full h-[32px] flex items-center justify-center gap-1.5 bg-[#0096C7] hover:bg-[#0083ae] active:bg-[#007096] text-white font-semibold text-xs rounded-md shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <PlusOutlined className="text-xs" />
-            <span>Add New Role</span>
+            <span>Add New Designation</span>
           </button>
         </div>
 
-        {/* Card 2: Security & Roles Summary (Static Clean View) */}
+        {/* Card 2: Security & Designations Summary (Static Clean View) */}
         <div className="bg-white rounded-2xl shadow-xs p-4 space-y-3">
           <div className="flex items-center justify-between pb-1">
-            <h4 className="text-xs font-bold text-slate-900">Role Summary</h4>
+            <h4 className="text-xs font-bold text-slate-900">Designation Summary</h4>
             <span className="text-[10px] font-bold text-[#0096C7] bg-sky-50 px-2.5 py-0.5 rounded-full">
               RBAC Security
             </span>
           </div>
 
           <div className="space-y-1">
-            {/* Metric 1: Configured Roles */}
+            {/* Metric 1: Configured Designations */}
             <div className="py-2.5 flex items-center justify-between">
               <div>
                 <span className="block text-[11px] font-bold text-slate-800 tracking-tight">
-                  Configured Roles
+                  Configured Designations
                 </span>
                 <span className="text-2xl font-black text-orange-600 leading-tight block">
                   {roles.length}
                 </span>
                 <span className="text-xs text-slate-500 font-medium">
-                  Active security tiers
+                  Active designation tiers
                 </span>
               </div>
               <div className="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center text-lg shrink-0">
@@ -563,11 +563,11 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
       </div>
     </div>
 
-      {/* Edit Role Details Modal */}
+      {/* Edit Designation Details Modal */}
       {editingRole && (
         <AppModal
           open={!!editingRole}
-          title={`Edit Role: ${editingRole.label}`}
+          title={`Edit Designation: ${editingRole.label}`}
           onCancel={() => setEditingRole(null)}
           onOk={handleSaveRole}
           okText="Save Changes"
@@ -592,10 +592,10 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
 
             <div>
               <label className="block font-semibold text-slate-700 uppercase mb-1">
-                Role Display Label *
+                Designation Display Label *
               </label>
               <AppInput
-                placeholder="e.g. Store & Inventory Manager"
+                placeholder="e.g. Department Head"
                 value={editLabel}
                 onChange={(e) => setEditLabel(e.target.value)}
                 required
@@ -607,7 +607,7 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
                 Description & Scope
               </label>
               <textarea
-                placeholder="Describe the responsibilities and scope of this role..."
+                placeholder="Describe the responsibilities and scope of this designation..."
                 rows={3}
                 value={editDescription}
                 onChange={(e) => setEditDescription(e.target.value)}
@@ -621,7 +621,7 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
               <div className="flex-1 text-xs">
                 <div className="font-bold text-slate-800">Permissions are configured centrally</div>
                 <p className="text-slate-600 text-[11px] mt-0.5 leading-relaxed">
-                  Granular capabilities and route access for this role are managed via the dedicated Permissions Matrix.
+                  Granular capabilities and route access for this designation are managed via the dedicated Permissions Matrix.
                 </p>
                 <Link
                   to="/admin/permissions"
@@ -635,31 +635,31 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
         </AppModal>
       )}
 
-      {/* Add Role Modal */}
+      {/* Add Designation Modal */}
       {isAddRoleModalOpen && (
         <AppModal
           open={isAddRoleModalOpen}
-          title="Add New Security Role"
+          title="Add New Designation"
           onCancel={() => setIsAddRoleModalOpen(false)}
           onOk={handleCreateRole}
-          okText="Create Role"
+          okText="Create Designation"
           confirmLoading={isCreatingRole}
           width={480}
         >
           <form onSubmit={handleCreateRole} className="space-y-4 text-xs">
             <div>
               <label className="block font-semibold text-slate-700 uppercase mb-1">
-                Role System Code *
+                Designation System Code *
               </label>
               <input
                 type="text"
-                placeholder="e.g. auditor, supervisor, agent"
+                placeholder="e.g. department_head, hr, staff"
                 value={newRoleName}
                 onChange={(e) => setNewRoleName(e.target.value.toLowerCase().replace(/\s+/g, '_'))}
                 className="w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800 font-mono text-xs focus:outline-none focus:border-[#0284c7]"
                 required
               />
-              <span className="text-[10px] text-slate-400 mt-0.5 block">Unique system key in lowercase, e.g. auditor</span>
+              <span className="text-[10px] text-slate-400 mt-0.5 block">Unique system key in lowercase, e.g. department_head</span>
             </div>
 
             <div>
@@ -668,7 +668,7 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
               </label>
               <input
                 type="text"
-                placeholder="e.g. System Auditor, Lead Supervisor"
+                placeholder="e.g. Department Head, HR, Staff"
                 value={newRoleLabel}
                 onChange={(e) => setNewRoleLabel(e.target.value)}
                 className="w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800 text-xs focus:outline-none focus:border-[#0284c7]"
@@ -681,7 +681,7 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
                 Description & Scope
               </label>
               <textarea
-                placeholder="Describe the responsibilities and access scope of this role..."
+                placeholder="Describe the responsibilities and access scope of this designation..."
                 rows={3}
                 value={newRoleDescription}
                 onChange={(e) => setNewRoleDescription(e.target.value)}
