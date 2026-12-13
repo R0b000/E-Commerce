@@ -8,6 +8,9 @@ export interface Category {
   isActive: boolean;
   displayOrder: number;
   productCount?: number;
+  trackingNumber?: string;
+  cancellationRemarks?: string;
+  cancelledAt?: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -32,6 +35,12 @@ export interface Product {
   rating: number;
   numReviews: number;
   tags?: string[];
+  warranty?: string;
+  returns?: string;
+  packaging?: string;
+  trackingNumber?: string;
+  cancellationRemarks?: string;
+  cancelledAt?: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -75,6 +84,8 @@ export interface Order {
   totalAmount: number;
   trackingNumber?: string;
   notes?: string;
+  cancellationRemarks?: string;
+  cancelledAt?: string;
   sellerEarnings?: number;
   createdAt: string;
   updatedAt: string;
@@ -204,6 +215,9 @@ export interface UserPermissionItem {
   role: string;
   customPermissions: string[];
   isActive: boolean;
+  trackingNumber?: string;
+  cancellationRemarks?: string;
+  cancelledAt?: string;
   createdAt?: string;
 }
 
@@ -283,6 +297,9 @@ export interface BillingRecord {
   dueDate: string;
   paidAt?: string | null;
   notes?: string;
+  trackingNumber?: string;
+  cancellationRemarks?: string;
+  cancelledAt?: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -314,6 +331,9 @@ export interface DiscountItem {
   usedCount: number;
   isActive: boolean;
   applicableCategory?: { _id: string; name: string; slug: string } | null;
+  trackingNumber?: string;
+  cancellationRemarks?: string;
+  cancelledAt?: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -347,6 +367,9 @@ export interface BannerItem {
   impressions: number;
   clicks: number;
   computedStatus?: 'active_now' | 'scheduled' | 'expired' | 'inactive';
+  trackingNumber?: string;
+  cancellationRemarks?: string;
+  cancelledAt?: string;
   createdAt?: string;
   updatedAt?: string;
 }

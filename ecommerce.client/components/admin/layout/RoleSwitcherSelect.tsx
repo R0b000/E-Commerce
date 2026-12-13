@@ -9,11 +9,11 @@ export interface RoleOption {
 }
 
 export const ROLE_OPTIONS: RoleOption[] = [
-  { key: 'admin', label: 'Super Admin', defaultPage: '/admin' },
-  { key: 'manager', label: 'DepartMent Head', defaultPage: '/admin/inventory' },
-  { key: 'support', label: 'HR', defaultPage: '/admin/customers' },
-  { key: 'customer', label: 'Staff', defaultPage: '/admin' },
-  { key: 'seller', label: 'Marketplace Seller', defaultPage: '/admin' },
+  { key: 'admin', label: 'Super Admin', defaultPage: '/portal' },
+  { key: 'manager', label: 'Store Manager', defaultPage: '/portal/inventory' },
+  { key: 'support', label: 'Customer Support', defaultPage: '/portal/orders' },
+  { key: 'customer', label: 'Customer', defaultPage: '/portal' },
+  { key: 'seller', label: 'Seller / Vendor', defaultPage: '/portal' },
 ];
 
 interface RoleSwitcherSelectProps {
@@ -41,7 +41,7 @@ export const RoleSwitcherSelect: React.FC<RoleSwitcherSelectProps> = ({
             .map((r) => ({
               key: r as Role,
               label: r.charAt(0).toUpperCase() + r.slice(1).replace(/_/g, ' '),
-              defaultPage: '/admin',
+              defaultPage: '/portal',
             })),
         ]
       : ROLE_OPTIONS;

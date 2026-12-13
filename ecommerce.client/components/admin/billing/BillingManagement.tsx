@@ -265,7 +265,7 @@ export const BillingManagement: React.FC = () => {
           items={[
             {
               title: (
-                <Link to="/admin" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
+                <Link to="/portal" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
                   {isSeller ? 'Seller' : 'Admin'}
                 </Link>
               ),
@@ -377,7 +377,7 @@ export const BillingManagement: React.FC = () => {
                         {/* Order Ref */}
                         <td className="py-3.5 px-4 whitespace-nowrap font-mono text-[11px] text-slate-600">
                           {inv.orderNumber ? (
-                            <Link to="/admin/orders" className="text-[#0096c7] hover:underline">
+                            <Link to="/portal/orders" className="text-[#0096c7] hover:underline">
                               {inv.orderNumber}
                             </Link>
                           ) : (

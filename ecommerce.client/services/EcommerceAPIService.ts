@@ -116,6 +116,34 @@ export class EcommerceAPIService {
     return res.data;
   }
 
+  async updateOrderItemHubStatus(id: string, payload: { productId?: string; hubStatus: string }) {
+    const res = await axiosConfig.patch<{ success: boolean; data: Order; messages?: string[] }>(
+      `/ecommerce/orders/${id}/item-hub-status`,
+      payload
+    );
+    return res.data;
+  }
+
+  async cancelMyOrder(id: string, remarks: string) {
+    const res = await axiosConfig.patch<{ success: boolean; data: Order; messages?: string[] }>(
+      `/ecommerce/orders/${id}/cancel`,
+      { remarks }
+    );
+    return res.data;
+  }
+
+  async updateMyOrder(
+    id: string,
+    payload: {
+      customer?: { name?: string; phone?: string };
+      shippingAddress?: { street?: string; city?: string; state?: string };
+      items?: { product: string; quantity: number }[];
+    }
+  ) {
+    const res = await axiosConfig.patch<{ success: boolean; data: Order; messages?: string[] }>(`/ecommerce/orders/${id}/edit`, payload);
+    return res.data;
+  }
+
   // Dashboard Metrics
   async getDashboardMetrics() {
     const res = await axiosConfig.get<{ success: boolean; data: DashboardMetrics }>('/ecommerce/dashboard/overview');
@@ -272,6 +300,33 @@ export class EcommerceAPIService {
       `/ecommerce/payment-setup/${gateway}`,
       payload
     );
+    return res.data;
+  }
+
+  // Product Tags (DB-backed)
+  async getTags() {
+    const res = await axiosConfig.get<{ success: boolean; data: { _id: string; name: string; category: string; isActive?: boolean }[] }>('/ecommerce/tags');
+    return res.data;
+  }
+
+  async createTag(payload: { name: string; category?: string; isActive?: boolean }) {
+    const res = await axiosConfig.post<{ success: boolean; data: { _id: string; name: string; category: string; isActive?: boolean }; messages?: string[] }>(
+      '/ecommerce/tags',
+      payload
+    );
+    return res.data;
+  }
+
+  async updateTag(id: string, payload: { name?: string; category?: string; isActive?: boolean }) {
+    const res = await axiosConfig.put<{ success: boolean; data: { _id: string; name: string; category: string; isActive?: boolean }; messages?: string[] }>(
+      `/ecommerce/tags/${id}`,
+      payload
+    );
+    return res.data;
+  }
+
+  async deleteTag(id: string) {
+    const res = await axiosConfig.delete<{ success: boolean; messages?: string[] }>(`/ecommerce/tags/${id}`);
     return res.data;
   }
 

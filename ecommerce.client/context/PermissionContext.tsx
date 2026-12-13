@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, Rea
 import { useAuth } from 'auth-client/hooks/useAuth';
 import { ecommerceService } from '../services/EcommerceAPIService';
 
-export type PermissionAction = 'read' | 'create' | 'edit' | 'update' | 'delete' | 'export' | 'manage';
+export type PermissionAction = 'read' | 'create' | 'edit' | 'update' | 'delete' | 'export' | 'manage' | 'tracking';
 
 export interface PermissionContextType {
   permissions: string[];
@@ -17,10 +17,10 @@ export interface PermissionContextType {
 
 const PermissionContext = createContext<PermissionContextType | undefined>(undefined);
 
-// Normalizes module names (e.g. "/admin/audit-logs" -> "audit", "customer-reviews" -> "reviews")
+// Normalizes module names (e.g. "/portal/audit-logs" -> "audit", "customer-reviews" -> "reviews")
 export const normalizeModuleName = (moduleOrPath: string): string => {
   const clean = moduleOrPath
-    .replace(/^\/admin\/?/, '')
+    .replace(/^\/(portal|admin)\/?/, '')
     .replace(/^\//, '')
     .replace(/-logs?$/, '')
     .replace(/-profile$/, '_profile')
@@ -49,10 +49,9 @@ export const normalizeModuleName = (moduleOrPath: string): string => {
 
 export const PermissionProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { user } = useAuth();
-  const currentRole = (user?.role || 'admin').toLowerCase();
+  const currentRole = (user?.role || '').toLowerCase();
 
   const [permissions, setPermissions] = useState<string[]>(() => {
-    // If admin default to wildcard initially, otherwise try cached
     return currentRole === 'admin' ? ['*'] : [];
   });
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -60,14 +59,18 @@ export const PermissionProvider: React.FC<{ children: ReactNode }> = ({ children
   // Fetch permissions from backend RBAC service for the active role
   const refreshPermissions = useCallback(async (overrideRole?: string) => {
     const roleToFetch = (overrideRole || currentRole).toLowerCase();
+    if (!roleToFetch) {
+      setPermissions([]);
+      setIsLoading(false);
+      return;
+    }
     setIsLoading(true);
     try {
       const res = await ecommerceService.getUserMenus(roleToFetch);
       if (res.success && res.data) {
         let perms = res.data.effectivePermissions || [];
-        // Super admin ALWAYS has wildcard full access
-        if (roleToFetch === 'admin' || currentRole === 'admin') {
-          perms = ['*', ...perms];
+        if (roleToFetch === 'admin' && perms.length === 0) {
+          perms = ['*'];
         }
         setPermissions(perms);
       }
@@ -109,7 +112,11 @@ export const PermissionProvider: React.FC<{ children: ReactNode }> = ({ children
           'reviews:edit',
         ]);
       } else {
-        setPermissions(['dashboard:read', 'orders:read', 'products:read']);
+        setPermissions([
+          'profile:manage',
+          'pages:my_orders',
+          'pages:my_payments',
+        ]);
       }
     } finally {
       setIsLoading(false);
@@ -117,7 +124,12 @@ export const PermissionProvider: React.FC<{ children: ReactNode }> = ({ children
   }, [currentRole]);
 
   useEffect(() => {
-    refreshPermissions(currentRole);
+    if (currentRole) {
+      refreshPermissions(currentRole);
+    } else {
+      setPermissions([]);
+      setIsLoading(false);
+    }
   }, [currentRole, refreshPermissions]);
 
   // Synchronously update permissions locally (e.g. immediately after saving on permissions page)
@@ -218,29 +230,24 @@ export const PermissionProvider: React.FC<{ children: ReactNode }> = ({ children
 
   // Route access verification
   const canAccessPage = useCallback((path: string): boolean => {
-    if (currentRole === 'admin' || permissions.includes('*')) return true;
+    if (permissions.includes('*')) return true;
 
     const cleanPath = path.toLowerCase().replace(/\/$/, '');
 
-    // Dashboard, Profile, and Security pages are fundamental account pages granted to all logged-in users from the start
+    // Storefront root and Profile are accessible to all logged-in users; Dashboard & other modules follow Role Permissions
     if (
       cleanPath === '' ||
       cleanPath === '/' ||
-      cleanPath === '/admin' ||
-      cleanPath === '/admin/dashboard' ||
-      cleanPath === '/admin/profile' ||
-      cleanPath.startsWith('/admin/profile') ||
+      cleanPath === '/portal/profile' ||
+      cleanPath.startsWith('/portal/profile') ||
       cleanPath === '/profile' ||
-      cleanPath.startsWith('/profile') ||
-      cleanPath === '/admin/security' ||
-      cleanPath === '/admin/billing' ||
-      cleanPath.startsWith('/admin/billing')
+      cleanPath.startsWith('/profile')
     ) {
       return true;
     }
 
     const mod = normalizeModuleName(path);
-    if (mod === 'dashboard' || mod === 'profile') {
+    if (mod === 'profile') {
       return true;
     }
 

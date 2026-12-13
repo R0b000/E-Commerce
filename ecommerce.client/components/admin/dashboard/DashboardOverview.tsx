@@ -194,7 +194,7 @@ export const DashboardOverview: React.FC = () => {
               <span>Browse Storefront</span>
             </Link>
             <Link
-              to="/admin/security"
+              to="/portal/security"
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-50 text-[#0284c7] hover:bg-blue-100 font-semibold text-xs border border-blue-200 transition-all"
             >
               <SafetyCertificateOutlined />
@@ -280,7 +280,7 @@ export const DashboardOverview: React.FC = () => {
               </div>
 
               <Link
-                to="/admin/orders"
+                to="/portal/orders"
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-50 text-[#0284c7] hover:bg-blue-100 font-semibold text-xs border border-blue-100 transition-colors"
               >
                 <span>View all ({summary.totalOrders})</span>
@@ -377,7 +377,7 @@ export const DashboardOverview: React.FC = () => {
                 </Link>
 
                 <Link
-                  to="/admin/orders"
+                  to="/portal/orders"
                   className="flex items-center justify-between p-3 rounded-xl bg-blue-50/60 border border-blue-100 hover:bg-blue-100/60 transition-all"
                 >
                   <div className="flex items-center gap-3">
@@ -393,7 +393,7 @@ export const DashboardOverview: React.FC = () => {
                 </Link>
 
                 <Link
-                  to="/admin/reviews"
+                  to="/portal/reviews"
                   className="flex items-center justify-between p-3 rounded-xl bg-amber-50/60 border border-amber-100 hover:bg-amber-100/60 transition-all"
                 >
                   <div className="flex items-center gap-3">
@@ -409,7 +409,7 @@ export const DashboardOverview: React.FC = () => {
                 </Link>
 
                 <Link
-                  to="/admin/security"
+                  to="/portal/security"
                   className="flex items-center justify-between p-3 rounded-xl bg-emerald-50/60 border border-emerald-100 hover:bg-emerald-100/60 transition-all"
                 >
                   <div className="flex items-center gap-3">
@@ -578,7 +578,7 @@ export const DashboardOverview: React.FC = () => {
           <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
             {statusCounts.pending > 0 && (
               <Link
-                to="/admin/orders"
+                to="/portal/orders"
                 className="px-3.5 py-1.5 rounded-xl bg-white border border-amber-300 text-amber-800 hover:bg-amber-100/60 font-semibold text-xs shadow-2xs transition-colors"
               >
                 Fulfill Orders ›
@@ -586,7 +586,7 @@ export const DashboardOverview: React.FC = () => {
             )}
             {summary.lowStockCount > 0 && (
               <Link
-                to="/admin/inventory"
+                to="/portal/inventory"
                 className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs shadow-2xs transition-colors"
               >
                 Restock Warehouse ›
@@ -800,7 +800,7 @@ export const DashboardOverview: React.FC = () => {
             </div>
 
             <Link
-              to="/admin/orders"
+              to="/portal/orders"
               className="inline-flex items-center gap-1.5 self-start sm:self-auto px-3.5 py-1.5 rounded-xl bg-sky-50 text-[#0096c7] hover:bg-sky-100 font-semibold text-xs border border-sky-200 transition-colors shadow-2xs"
             >
               <span>View all ({summary.totalOrders})</span>
@@ -940,7 +940,7 @@ export const DashboardOverview: React.FC = () => {
 
           <div className="pt-3.5 mt-3.5 border-t border-slate-100 flex items-center justify-between text-xs">
             <span className="text-slate-400">Warehouse stock alerts:</span>
-            <Link to="/admin/inventory" className="text-[#0096c7] font-semibold hover:underline">
+            <Link to="/portal/inventory" className="text-[#0096c7] font-semibold hover:underline">
               Manage inventory ›
             </Link>
           </div>

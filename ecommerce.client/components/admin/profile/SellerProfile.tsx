@@ -15,8 +15,9 @@ import {
 import { Tag, Spin, Divider } from 'antd';
 import { useAuth } from 'auth-client/hooks/useAuth';
 import { authAPIService } from 'auth-client/services/AuthAPIService';
+import { ecommerceService } from '../../../services/EcommerceAPIService';
 import { useToast } from '../../../context/ToastContext';
-import { AppCard, AppButton, PageHeader } from 'shared-components';
+import { AppCard, AppButton, AppImageUpload, PageHeader } from 'shared-components';
 
 export const SellerProfile: React.FC = () => {
   const { user, refreshUser } = useAuth();
@@ -71,7 +72,7 @@ export const SellerProfile: React.FC = () => {
       <PageHeader
         title="Seller & Vendor Profile"
         description="Manage your storefront branding, verified business identity, artisan certifications, and dual-persona shopper settings."
-        breadcrumbs={[{ label: 'Admin', path: '/admin' }, { label: 'Accounts', path: '/admin/customers' }, { label: 'Seller Profile' }]}
+        breadcrumbs={[{ label: 'Admin', path: '/portal' }, { label: 'Accounts', path: '/portal/customers' }, { label: 'Seller Profile' }]}
       />
 
       {/* Dual Persona Customer Privileges Notice */}
@@ -196,14 +197,19 @@ export const SellerProfile: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Banner / Showcase Image URL
-                  </label>
-                  <input
-                    type="url"
+                  <AppImageUpload
+                    type="single"
+                    label="Banner / Showcase Image (Cloudinary)"
                     value={vendorData.documentUrl}
-                    onChange={(e) => setVendorData({ ...vendorData, documentUrl: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-[#0284c7]"
+                    onChange={(url) => setVendorData({ ...vendorData, documentUrl: url })}
+                    onUpload={async (file) => {
+                      const res = await ecommerceService.uploadImage(file, 'HimalayaOnlineShop');
+                      if (res.success && res.data?.url) {
+                        showToast('Banner image uploaded to Cloudinary', 'success');
+                        return res.data.url;
+                      }
+                      showToast(res.messages?.[0] || 'Image upload failed', 'error');
+                    }}
                   />
                 </div>
               </div>

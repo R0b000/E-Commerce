@@ -292,7 +292,7 @@ export const CustomerManagement: React.FC<CustomerManagementProps> = ({ mode: pr
           items={[
             {
               title: (
-                <Link to="/admin" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
+                <Link to="/portal" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
                   Admin
                 </Link>
               ),
@@ -301,7 +301,7 @@ export const CustomerManagement: React.FC<CustomerManagementProps> = ({ mode: pr
               ? [
                   {
                     title: (
-                      <Link to="/admin/accounts/employees" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
+                      <Link to="/portal/accounts/employees" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
                         Accounts
                       </Link>
                     ),
@@ -836,7 +836,7 @@ export const CustomerManagement: React.FC<CustomerManagementProps> = ({ mode: pr
         onOk={handleCreateCustomer}
         confirmLoading={creating}
         okText="Create Account"
-        width="max-w-xl"
+        width={560}
       >
         <Form form={form} layout="vertical" className="mt-2">
           {/* Role selector */}

@@ -66,7 +66,7 @@ class RbacService {
           menuId: 1,
           name: 'Dashboard',
           menuNameNepali: '',
-          path: '/admin',
+          path: '/portal',
           icon: 'dashboard',
           order: 1,
           parentId: null,
@@ -83,7 +83,7 @@ class RbacService {
           menuId: 2,
           name: 'Products',
           menuNameNepali: '',
-          path: '/admin/products',
+          path: '/portal/products',
           icon: 'shopping_cart',
           order: 2,
           parentId: null,
@@ -99,7 +99,7 @@ class RbacService {
           menuId: 21,
           name: 'All Products',
           menuNameNepali: '',
-          path: '/admin/products',
+          path: '/portal/products',
           icon: 'shopping_cart',
           order: 1,
           parentId: 2,
@@ -115,7 +115,7 @@ class RbacService {
           menuId: 22,
           name: 'Categories',
           menuNameNepali: '',
-          path: '/admin/categories',
+          path: '/portal/categories',
           icon: 'category',
           order: 2,
           parentId: 2,
@@ -131,7 +131,7 @@ class RbacService {
           menuId: 24,
           name: 'Brands',
           menuNameNepali: '',
-          path: '/admin/brands',
+          path: '/portal/brands',
           icon: 'tag',
           order: 3,
           parentId: 2,
@@ -147,7 +147,7 @@ class RbacService {
           menuId: 23,
           name: 'Stock & Inventory',
           menuNameNepali: '',
-          path: '/admin/inventory',
+          path: '/portal/inventory',
           icon: 'inventory_2',
           order: 4,
           parentId: 2,
@@ -165,7 +165,7 @@ class RbacService {
           menuId: 11,
           name: 'Order',
           menuNameNepali: '',
-          path: '/admin/orders',
+          path: '/portal/orders',
           icon: 'receipt_long',
           order: 3,
           parentId: null,
@@ -181,7 +181,7 @@ class RbacService {
           menuId: 12,
           name: 'Orders',
           menuNameNepali: '',
-          path: '/admin/orders',
+          path: '/portal/orders',
           icon: 'receipt_long',
           order: 1,
           parentId: 11,
@@ -197,7 +197,7 @@ class RbacService {
           menuId: 13,
           name: 'Billing',
           menuNameNepali: '',
-          path: '/admin/billing',
+          path: '/portal/billing',
           icon: 'receipt',
           order: 2,
           parentId: 11,
@@ -213,7 +213,7 @@ class RbacService {
           menuId: 14,
           name: 'Customer Reviews',
           menuNameNepali: '',
-          path: '/admin/reviews',
+          path: '/portal/reviews',
           icon: 'star',
           order: 3,
           parentId: 11,
@@ -225,13 +225,29 @@ class RbacService {
           roles: ['admin', 'support', 'seller'],
           isActive: true,
         },
+        {
+          menuId: 15,
+          name: 'Cancelled Orders',
+          menuNameNepali: '',
+          path: '/portal/cancelled-orders',
+          icon: 'cancel',
+          order: 4,
+          parentId: 11,
+          isSinglePage: true,
+          isPrimary: false,
+          isChild: true,
+          isNotParent: true,
+          isNotChild: false,
+          roles: ['admin', 'seller', 'support', 'manager'],
+          isActive: true,
+        },
 
         // 4. Marketing (Parent Menu)
         {
           menuId: 4,
           name: 'Marketing',
           menuNameNepali: '',
-          path: '/admin/discounts',
+          path: '/portal/discounts',
           icon: 'tune',
           order: 4,
           parentId: null,
@@ -247,7 +263,7 @@ class RbacService {
           menuId: 41,
           name: 'Discounts & Coupons',
           menuNameNepali: '',
-          path: '/admin/discounts',
+          path: '/portal/discounts',
           icon: 'tune',
           order: 1,
           parentId: 4,
@@ -263,7 +279,7 @@ class RbacService {
           menuId: 42,
           name: 'Hero Banners',
           menuNameNepali: '',
-          path: '/admin/banners',
+          path: '/portal/banners',
           icon: 'photo_camera',
           order: 2,
           parentId: 4,
@@ -281,7 +297,7 @@ class RbacService {
           menuId: 5,
           name: 'Accounts',
           menuNameNepali: 'खाताहरू',
-          path: '/admin/accounts/employees',
+          path: '/portal/accounts/employees',
           icon: 'groups',
           order: 5,
           parentId: null,
@@ -297,7 +313,7 @@ class RbacService {
           menuId: 51,
           name: 'Employee',
           menuNameNepali: 'कर्मचारीहरू',
-          path: '/admin/accounts/employees',
+          path: '/portal/accounts/employees',
           icon: 'badge',
           order: 1,
           parentId: 5,
@@ -313,7 +329,7 @@ class RbacService {
           menuId: 52,
           name: 'Client',
           menuNameNepali: 'ग्राहक तथा बिक्रेता',
-          path: '/admin/accounts/clients',
+          path: '/portal/accounts/clients',
           icon: 'groups',
           order: 2,
           parentId: 5,
@@ -331,7 +347,7 @@ class RbacService {
           menuId: 10,
           name: 'Auth',
           menuNameNepali: '',
-          path: '/admin/auth',
+          path: '/portal/auth',
           icon: 'shield',
           order: 6,
           parentId: null,
@@ -347,7 +363,7 @@ class RbacService {
           menuId: 101,
           name: 'Menu Setup',
           menuNameNepali: '',
-          path: '/admin/menus',
+          path: '/portal/menus',
           icon: 'menu',
           order: 1,
           parentId: 10,
@@ -363,7 +379,7 @@ class RbacService {
           menuId: 103,
           name: 'User Setup',
           menuNameNepali: '',
-          path: '/admin/customers',
+          path: '/portal/customers',
           icon: 'person',
           order: 2,
           parentId: 10,
@@ -379,7 +395,7 @@ class RbacService {
           menuId: 104,
           name: 'Role Permission',
           menuNameNepali: '',
-          path: '/admin/permissions',
+          path: '/portal/permissions',
           icon: 'shield',
           order: 3,
           parentId: 10,
@@ -395,7 +411,7 @@ class RbacService {
           menuId: 105,
           name: 'User Role Management',
           menuNameNepali: '',
-          path: '/admin/user-roles',
+          path: '/portal/user-roles',
           icon: 'group',
           order: 4,
           parentId: 10,
@@ -413,7 +429,7 @@ class RbacService {
           menuId: 60,
           name: 'Security & System',
           menuNameNepali: '',
-          path: '/admin/security',
+          path: '/portal/security',
           icon: 'lock',
           order: 7,
           parentId: null,
@@ -429,7 +445,7 @@ class RbacService {
           menuId: 61,
           name: 'Security & Devices',
           menuNameNepali: '',
-          path: '/admin/security',
+          path: '/portal/security',
           icon: 'lock',
           order: 1,
           parentId: 60,
@@ -445,7 +461,7 @@ class RbacService {
           menuId: 62,
           name: 'Audit Logs',
           menuNameNepali: '',
-          path: '/admin/audit-logs',
+          path: '/portal/audit-logs',
           icon: 'analytics',
           order: 2,
           parentId: 60,
@@ -461,7 +477,7 @@ class RbacService {
           menuId: 63,
           name: 'Notifications',
           menuNameNepali: 'सूचनाहरू',
-          path: '/admin/notifications',
+          path: '/portal/notifications',
           icon: 'notifications',
           order: 3,
           parentId: 60,
@@ -478,7 +494,7 @@ class RbacService {
           menuId: 70,
           name: 'Setup',
           menuNameNepali: 'सेटअप',
-          path: '/admin/roles',
+          path: '/portal/roles',
           icon: 'tune',
           order: 8,
           parentId: null,
@@ -492,9 +508,9 @@ class RbacService {
         // 8.1 Setup Submenus
         {
           menuId: 102,
-          name: 'Designation Setup',
+          name: 'Role Setup',
           menuNameNepali: 'पद सेटअप',
-          path: '/admin/roles',
+          path: '/portal/roles',
           icon: 'admin_panel_settings',
           order: 1,
           parentId: 70,
@@ -510,7 +526,7 @@ class RbacService {
           menuId: 71,
           name: 'System Setup',
           menuNameNepali: 'प्रणाली सेटअप',
-          path: '/admin/system-setup',
+          path: '/portal/system-setup',
           icon: 'tune',
           order: 4,
           parentId: 70,
@@ -526,9 +542,25 @@ class RbacService {
           menuId: 72,
           name: 'Payment Setup',
           menuNameNepali: 'भुक्तानी सेटअप',
-          path: '/admin/payment-setup',
+          path: '/portal/payment-setup',
           icon: 'receipt',
           order: 5,
+          parentId: 70,
+          isSinglePage: true,
+          isPrimary: false,
+          isChild: true,
+          isNotParent: true,
+          isNotChild: false,
+          roles: ['admin'],
+          isActive: true,
+        },
+        {
+          menuId: 73,
+          name: 'Tag Setup',
+          menuNameNepali: 'ट्याग सेटअप',
+          path: '/portal/tag-setup',
+          icon: 'tag',
+          order: 6,
           parentId: 70,
           isSinglePage: true,
           isPrimary: false,
@@ -543,7 +575,7 @@ class RbacService {
           menuId: 80,
           name: 'Report',
           menuNameNepali: 'रिपोर्ट',
-          path: '/admin/reports/sales-review',
+          path: '/portal/reports/sales-review',
           icon: 'analytics',
           order: 9,
           parentId: null,
@@ -559,7 +591,7 @@ class RbacService {
           menuId: 81,
           name: 'Sales Review',
           menuNameNepali: 'बिक्री समीक्षा',
-          path: '/admin/reports/sales-review',
+          path: '/portal/reports/sales-review',
           icon: 'analytics',
           order: 1,
           parentId: 80,
@@ -575,7 +607,7 @@ class RbacService {
           menuId: 82,
           name: 'Seller Review',
           menuNameNepali: 'बिक्रेता समीक्षा',
-          path: '/admin/reports/seller-review',
+          path: '/portal/reports/seller-review',
           icon: 'analytics',
           order: 2,
           parentId: 80,
@@ -585,6 +617,37 @@ class RbacService {
           isNotParent: true,
           isNotChild: false,
           roles: ['admin', 'seller', 'manager'],
+          isActive: true,
+        },
+        // 10. Customer Account Pages (My Orders & My Payments)
+        {
+          menuId: 110,
+          name: 'My Orders',
+          menuNameNepali: 'मेरो अर्डर',
+          path: '/portal/my-orders',
+          icon: 'shopping_bag',
+          order: 2,
+          parentId: null,
+          isSinglePage: true,
+          isPrimary: true,
+          isNotParent: true,
+          isNotChild: true,
+          roles: ['admin', 'customer', 'user'],
+          isActive: true,
+        },
+        {
+          menuId: 111,
+          name: 'My Payments',
+          menuNameNepali: 'मेरो भुक्तानी',
+          path: '/portal/my-payments',
+          icon: 'payments',
+          order: 3,
+          parentId: null,
+          isSinglePage: true,
+          isPrimary: true,
+          isNotParent: true,
+          isNotChild: true,
+          roles: ['admin', 'customer', 'user'],
           isActive: true,
         },
       ];
@@ -646,27 +709,20 @@ class RbacService {
         .sort({ order: 1, createdAt: 1 })
         .lean();
 
-      // If user is super admin, always ensure full wildcard access
-      if (isAdmin || userRole === 'admin') {
+      const hasConfiguredPermissions = roleDoc && Array.isArray(roleDoc.permissions) && roleDoc.permissions.length > 0;
+
+      // Grant wildcard only if admin has '*' or no explicit permission list is configured
+      if ((isAdmin || userRole === 'admin') && (!hasConfiguredPermissions || rolePermissions.includes('*'))) {
         effectivePermissions.add('*');
       }
 
-      // Filter menus based on user role and permissions
-      const hasConfiguredPermissions = roleDoc && Array.isArray(roleDoc.permissions);
-
       const allowedMenus = allMenus.filter((menu) => {
-        if (isAdmin || userRole === 'admin') return true;
         if (effectivePermissions.has('*')) return true;
 
-        // Dashboard, profile, security, and billing are fundamental account features permitted for all roles
+        // Profile, My Orders, and My Payments are account pages; Dashboard/Billing/Security follow the Role Permission Matrix
         if (
-          menu.path === '/admin' ||
-          menu.path === '/admin/profile' ||
-          menu.path === '/admin/security' ||
-          menu.path === '/admin/billing' ||
-          menu.name.toLowerCase() === 'dashboard' ||
-          menu.name.toLowerCase() === 'profile' ||
-          menu.name.toLowerCase() === 'billing'
+          menu.path === '/portal/profile' ||
+          menu.name.toLowerCase() === 'profile'
         ) {
           return true;
         }
@@ -677,9 +733,10 @@ class RbacService {
         }
 
         // Check permission prefix (e.g. products:read, orders:read, customers:read, etc.)
-        const codePrefix = menu.path
-          ? menu.path.replace(/^\/admin\/?/, '').replace(/^\//, '').replace(/-/g, '_')
-          : menu.name.toLowerCase().replace(/\s+/g, '_');
+        const rawPathSlug = menu.path
+          ? menu.path.replace(/^\/(portal|admin)\/?/, '').replace(/^\//, '').replace(/-/g, '_')
+          : '';
+        const codePrefix = rawPathSlug || menu.name.toLowerCase().replace(/\s+/g, '_');
 
         for (const perm of effectivePermissions) {
           if (perm.startsWith(`${codePrefix}:`) || perm === `pages:${codePrefix}` || perm === codePrefix) {
@@ -943,7 +1000,7 @@ class RbacService {
           name: 'customer',
           label: 'Store Customer / Buyer',
           description: 'Browse catalog, place orders, write reviews and track order history',
-          permissions: ['orders:view_own', 'products:view', 'profile:manage'],
+          permissions: ['profile:manage', 'pages:my_orders', 'pages:my_payments'],
           isSystem: true,
         },
         {
@@ -957,7 +1014,7 @@ class RbacService {
           name: 'manager',
           label: 'Store & Inventory Manager',
           description: 'Supervise product catalog, manage stock levels, review categories and fulfillment',
-          permissions: ['products:read', 'products:create', 'products:edit', 'categories:read', 'categories:manage', 'orders:read', 'orders:update_status', 'inventory:adjust'],
+          permissions: ['products:read', 'products:create', 'products:edit', 'categories:read', 'categories:manage', 'orders:read', 'orders:update_status', 'orders:tracking', 'inventory:adjust'],
           isSystem: false,
         },
       ];

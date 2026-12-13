@@ -30,9 +30,11 @@ class ProductService {
       const filter = {};
 
       // Role-based visibility
-      if (user && user.role === 'seller') {
-        filter.seller = user.id;
-      } else if (!user || user.role === 'customer' || user.role === 'user') {
+      const role = (user?.role || '').toLowerCase();
+      const userId = user?.id || user?._id;
+      if (role === 'seller' && userId) {
+        filter.seller = userId;
+      } else if (!user || role === 'customer' || role === 'user') {
         // Public storefront only shows active products
         if (!status || status === 'all') {
           filter.status = 'active';

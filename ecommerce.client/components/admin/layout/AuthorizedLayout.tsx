@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom';
 import {
   DashboardOutlined,
@@ -44,7 +44,13 @@ import { useAuth } from 'auth-client/hooks/useAuth';
 import { Role } from 'auth-client/config/appConfig';
 import { useToast } from '../../../context/ToastContext';
 import { usePermissions } from '../../../context/PermissionContext';
-import { AppButton, DashboardSkeleton } from 'shared-components';
+import {
+  AppButton,
+  CardSkeleton,
+  DashboardSkeleton,
+  MatrixSkeleton,
+  TableSkeleton,
+} from 'shared-components';
 import { ecommerceService } from '../../../services/EcommerceAPIService';
 import { MenuItem } from '../../../types/ecommerce.types';
 import { RoleSwitcherSelect } from './RoleSwitcherSelect';
@@ -210,7 +216,8 @@ export const AuthorizedLayout: React.FC = () => {
   const navigate = useNavigate();
   const { user, logout, switchRole, originalRole, formattedExpiry } = useAuth();
   const { showToast } = useToast();
-  const { canAccessPage, refreshPermissions } = usePermissions();
+  const { canAccessPage, refreshPermissions, isLoading: permissionsLoading } = usePermissions();
+  const lastDeniedPathRef = useRef<string>('');
 
   // Authentication Middleware Guard:
   // If no auth token in localStorage or context, immediately redirect to /login
@@ -260,7 +267,7 @@ export const AuthorizedLayout: React.FC = () => {
     loadNotifications();
   }, [user?.id, user?.role]);
 
-  const userRole = (user?.role || 'admin').toLowerCase();
+  const userRole = (user?.role || '').toLowerCase();
   const isSeller = userRole === 'seller';
   const isCustomer = userRole === 'customer' || userRole === 'user';
   const isSupport = userRole === 'support';
@@ -300,7 +307,7 @@ export const AuthorizedLayout: React.FC = () => {
   };
 
   useEffect(() => {
-    if (token) {
+    if (token && userRole) {
       fetchMenus(userRole);
     }
   }, [userRole, token]);
@@ -311,7 +318,7 @@ export const AuthorizedLayout: React.FC = () => {
       setExpandedMenus((prev) => {
         const next = { ...prev };
         dynamicMenus.forEach((m) => {
-          if (m.subItems && m.subItems.some((s) => location.pathname === s.path || (s.path !== '/admin' && location.pathname.startsWith(s.path)))) {
+          if (m.subItems && m.subItems.some((s) => location.pathname === s.path || (s.path !== '/portal' && location.pathname.startsWith(s.path)))) {
             next[m.name] = true;
           }
         });
@@ -332,8 +339,8 @@ export const AuthorizedLayout: React.FC = () => {
 
   const isActive = (itemPath: string) => {
     if (!itemPath || itemPath === '#') return false;
-    if (itemPath === '/admin' || itemPath === '/dashboard') {
-      return location.pathname === '/admin' || location.pathname === '/dashboard';
+    if (itemPath === '/portal' || itemPath === '/dashboard') {
+      return location.pathname === '/portal' || location.pathname === '/dashboard';
     }
     return location.pathname === itemPath || (itemPath !== '/' && location.pathname.startsWith(itemPath));
   };
@@ -355,10 +362,10 @@ export const AuthorizedLayout: React.FC = () => {
       ecommerceService.markNotificationRead(notif.id).catch(() => {});
     }
     setNotificationsOpen(false);
-    if (notif.type === 'order') navigate('/admin/orders');
-    else if (notif.type === 'stock') navigate('/admin/inventory');
-    else if (notif.type === 'user') navigate('/admin/accounts/clients');
-    else navigate('/admin/notifications');
+    if (notif.type === 'order') navigate('/portal/orders');
+    else if (notif.type === 'stock') navigate('/portal/inventory');
+    else if (notif.type === 'user') navigate('/portal/accounts/clients');
+    else navigate('/portal/notifications');
   };
 
   const unreadCount = notifications.filter((n) => !n.read).length;
@@ -468,7 +475,7 @@ export const AuthorizedLayout: React.FC = () => {
       {/* Account Navigation Links */}
       <div className="space-y-0.5 py-1 text-xs font-semibold text-slate-700">
         <Link
-          to="/admin/profile"
+          to="/portal/profile"
           onClick={() => setAccountMenuOpen(false)}
           className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-slate-50 hover:text-[#0284c7] transition-colors"
         >
@@ -528,7 +535,7 @@ export const AuthorizedLayout: React.FC = () => {
       description: 'Full database, system settings & security',
       badgeColor: '#0284c7',
       icon: <SafetyCertificateOutlined className="text-[#0284c7]" />,
-      defaultPage: '/admin',
+      defaultPage: '/portal',
     },
     {
       key: 'seller',
@@ -536,7 +543,7 @@ export const AuthorizedLayout: React.FC = () => {
       description: 'Vendor products, stock, profile & orders',
       badgeColor: '#f97316',
       icon: <ShopOutlined className="text-[#f97316]" />,
-      defaultPage: '/admin',
+      defaultPage: '/portal',
     },
     {
       key: 'customer',
@@ -552,7 +559,7 @@ export const AuthorizedLayout: React.FC = () => {
       description: 'Order fulfillment & customer care inquiries',
       badgeColor: '#10b981',
       icon: <CustomerServiceOutlined className="text-[#10b981]" />,
-      defaultPage: '/admin/orders',
+      defaultPage: '/portal/orders',
     },
     {
       key: 'manager',
@@ -560,13 +567,13 @@ export const AuthorizedLayout: React.FC = () => {
       description: 'Inventory thresholds, categories & catalog',
       badgeColor: '#a855f7',
       icon: <AppstoreOutlined className="text-[#a855f7]" />,
-      defaultPage: '/admin/inventory',
+      defaultPage: '/portal/inventory',
     },
   ];
 
   const handleRoleSwitch = async (newRole: Role) => {
     switchRole(newRole);
-    const targetPage = availableRoles.find((r) => r.key === newRole)?.defaultPage || '/admin';
+    const targetPage = availableRoles.find((r) => r.key === newRole)?.defaultPage || '/portal';
     await fetchMenus(newRole);
     navigate(targetPage);
     showToast(`Switched to ${newRole.toUpperCase()} perspective. Navigated to: ${targetPage}`, 'info');
@@ -642,6 +649,26 @@ export const AuthorizedLayout: React.FC = () => {
     </div>
   );
 
+  const renderPageSkeleton = () => {
+    const p = location.pathname.toLowerCase();
+    if (p === '/portal' || p === '/portal/' || p.startsWith('/portal/dashboard')) {
+      return <DashboardSkeleton />;
+    }
+    if (p.startsWith('/portal/permissions')) {
+      return <MatrixSkeleton />;
+    }
+    if (
+      p.startsWith('/portal/profile') ||
+      p.startsWith('/portal/seller-profile') ||
+      p.startsWith('/portal/security') ||
+      p.startsWith('/portal/system-setup') ||
+      p.startsWith('/portal/payment-setup')
+    ) {
+      return <CardSkeleton count={3} />;
+    }
+    return <TableSkeleton columns={5} rows={6} hasAvatar={p.startsWith('/portal/products')} />;
+  };
+
   // Auth Middleware check: if not logged in, block rendering and show verification skeleton
   if (!token) {
     return (
@@ -657,7 +684,7 @@ export const AuthorizedLayout: React.FC = () => {
             ))}
           </div>
           <div className="flex-1 p-6">
-            <DashboardSkeleton />
+            {renderPageSkeleton()}
           </div>
         </div>
       </div>
@@ -683,18 +710,17 @@ export const AuthorizedLayout: React.FC = () => {
         if (!matchName && !matchNepali && !matchPath && !matchSub) return false;
       }
       // Strictly filter to legitimate E-Commerce platform pages only
-      if (m.path && !m.path.startsWith('/admin') && m.path !== '#') {
+      if (m.path && !m.path.startsWith('/portal') && m.path !== '#') {
         return false;
       }
 
       // Filter subItems to only valid E-Commerce platform paths
       if (Array.isArray(m.subItems)) {
         m.subItems = m.subItems.filter(
-          (s) => s.path && (s.path.startsWith('/admin') || s.path === '#')
+          (s) => s.path && (s.path.startsWith('/portal') || s.path === '#')
         );
       }
 
-      if (isAdmin || userRole === 'admin') return true;
       // Direct path check if no subItems
       const hasSub = Array.isArray(m.subItems) && m.subItems.length > 0;
       if (!hasSub && m.path && !canAccessPage(m.path)) return false;
@@ -706,6 +732,65 @@ export const AuthorizedLayout: React.FC = () => {
       return true;
     })
     .sort((a, b) => (a.order || 0) - (b.order || 0));
+
+  if (isCustomer) {
+    if (!filteredMenus.some((m) => m.path === '/portal/my-orders')) {
+      filteredMenus.push({
+        menuId: 901,
+        name: 'My Orders',
+        path: '/portal/my-orders',
+        icon: 'shopping_bag',
+        order: 2,
+        isSinglePage: true,
+        subItems: [],
+      } as any);
+    }
+    if (!filteredMenus.some((m) => m.path === '/portal/my-payments')) {
+      filteredMenus.push({
+        menuId: 902,
+        name: 'My Payments',
+        path: '/portal/my-payments',
+        icon: 'payments',
+        order: 3,
+        isSinglePage: true,
+        subItems: [],
+      } as any);
+    }
+    filteredMenus.sort((a, b) => (a.order || 0) - (b.order || 0));
+  }
+
+  const firstAllowedRoute = filteredMenus
+    .flatMap((m) =>
+      Array.isArray(m.subItems) && m.subItems.length > 0
+        ? m.subItems.map((s) => s.path)
+        : [m.path]
+    )
+    .find((p) => p && p !== '#' && canAccessPage(p));
+
+  useEffect(() => {
+    if (!token || !userRole || permissionsLoading || loadingMenus) return;
+    if (canAccessPage(location.pathname)) {
+      lastDeniedPathRef.current = '';
+      return;
+    }
+    if (firstAllowedRoute && firstAllowedRoute !== location.pathname) {
+      if (lastDeniedPathRef.current !== location.pathname) {
+        lastDeniedPathRef.current = location.pathname;
+        showToast("You don't have permission to access this page", 'error');
+      }
+      navigate(firstAllowedRoute, { replace: true });
+    }
+  }, [
+    token,
+    userRole,
+    permissionsLoading,
+    loadingMenus,
+    location.pathname,
+    firstAllowedRoute,
+    canAccessPage,
+    navigate,
+    showToast,
+  ]);
 
   // Notification Popover Content (Live Socket Stream)
   const notificationContent = (
@@ -766,7 +851,7 @@ export const AuthorizedLayout: React.FC = () => {
 
       <div className="pt-2.5 mt-2 border-t border-slate-100 text-center">
         <Link
-          to="/admin/notifications"
+          to="/portal/notifications"
           onClick={() => setNotificationsOpen(false)}
           className="text-xs font-semibold text-[#0284c7] hover:underline"
         >
@@ -777,27 +862,31 @@ export const AuthorizedLayout: React.FC = () => {
   );
 
   const isFullHeightPage =
-    location.pathname.startsWith('/admin/notifications') ||
-    location.pathname.startsWith('/admin/profile') ||
-    location.pathname.startsWith('/admin/brands') ||
-    location.pathname.startsWith('/admin/products') ||
-    location.pathname.startsWith('/admin/categories') ||
-    location.pathname.startsWith('/admin/inventory') ||
-    location.pathname.startsWith('/admin/orders') ||
-    location.pathname.startsWith('/admin/billing') ||
-    location.pathname.startsWith('/admin/reviews') ||
-    location.pathname.startsWith('/admin/discounts') ||
-    location.pathname.startsWith('/admin/banners') ||
-    location.pathname.startsWith('/admin/customers') ||
-    location.pathname.startsWith('/admin/accounts') ||
-    location.pathname.startsWith('/admin/employees') ||
-    location.pathname.startsWith('/admin/clients') ||
-    location.pathname.startsWith('/admin/audit-logs') ||
-    location.pathname.startsWith('/admin/security') ||
-    location.pathname.startsWith('/admin/roles') ||
-    location.pathname.startsWith('/admin/permissions') ||
-    location.pathname.startsWith('/admin/user-roles') ||
-    location.pathname.startsWith('/admin/menus');
+    location.pathname.startsWith('/portal/notifications') ||
+    location.pathname.startsWith('/portal/profile') ||
+    location.pathname.startsWith('/portal/brands') ||
+    location.pathname.startsWith('/portal/products') ||
+    location.pathname.startsWith('/portal/categories') ||
+    location.pathname.startsWith('/portal/inventory') ||
+    location.pathname.startsWith('/portal/orders') ||
+    location.pathname.startsWith('/portal/billing') ||
+    location.pathname.startsWith('/portal/reviews') ||
+    location.pathname.startsWith('/portal/discounts') ||
+    location.pathname.startsWith('/portal/banners') ||
+    location.pathname.startsWith('/portal/customers') ||
+    location.pathname.startsWith('/portal/accounts') ||
+    location.pathname.startsWith('/portal/employees') ||
+    location.pathname.startsWith('/portal/clients') ||
+    location.pathname.startsWith('/portal/audit-logs') ||
+    location.pathname.startsWith('/portal/security') ||
+    location.pathname.startsWith('/portal/roles') ||
+    location.pathname.startsWith('/portal/permissions') ||
+    location.pathname.startsWith('/portal/user-roles') ||
+    location.pathname.startsWith('/portal/menus') ||
+    location.pathname.startsWith('/portal/tag-setup') ||
+    location.pathname.startsWith('/portal/my-orders') ||
+    location.pathname.startsWith('/portal/cancelled-orders') ||
+    location.pathname.startsWith('/portal/my-payments');
 
   return (
     <div className="h-screen w-full bg-white text-[#1e293b] flex flex-col font-['Poppins','Inter',sans-serif] antialiased overflow-hidden">
@@ -822,7 +911,7 @@ export const AuthorizedLayout: React.FC = () => {
 
           {/* Company Brand Logo & Name */}
           <Link
-            to="/admin"
+            to="/portal"
             className="flex items-center gap-2.5 text-decoration-none group outline-none border-0 focus:outline-none ring-0"
             title="Himalaya Online Shop"
           >
@@ -933,7 +1022,7 @@ export const AuthorizedLayout: React.FC = () => {
         {/* Top Pinned Logo Section */}
         <div className="h-24 px-4 flex items-center justify-between border-b border-slate-100 bg-white relative">
           <Link
-            to="/admin"
+            to="/portal"
             className="flex items-center gap-2 group"
             onClick={() => setSidebarOpen(false)}
           >
@@ -972,7 +1061,7 @@ export const AuthorizedLayout: React.FC = () => {
                 item.subItems!.some(
                   (sub) =>
                     location.pathname === sub.path ||
-                    (sub.path !== '/admin' && location.pathname.startsWith(sub.path))
+                    (sub.path !== '/portal' && location.pathname.startsWith(sub.path))
                 );
               const active = isActive(item.path) || isChildActive;
               const isOpen = expandedMenus[item.name] ?? isChildActive;
@@ -1090,7 +1179,7 @@ export const AuthorizedLayout: React.FC = () => {
                         .map((sub) => {
                           const subActive =
                             location.pathname === sub.path ||
-                            (sub.path !== '/admin' &&
+                            (sub.path !== '/portal' &&
                               sub.path !== '/dashboard' &&
                               location.pathname.startsWith(sub.path));
                           return (
@@ -1143,8 +1232,16 @@ export const AuthorizedLayout: React.FC = () => {
               : 'p-4'
           }`}
         >
-          {canAccessPage(location.pathname) ? (
+          {permissionsLoading || loadingMenus || !userRole ? (
+            <div className="p-2">
+              {renderPageSkeleton()}
+            </div>
+          ) : canAccessPage(location.pathname) ? (
             <Outlet />
+          ) : firstAllowedRoute && firstAllowedRoute !== location.pathname ? (
+            <div className="p-2">
+              {renderPageSkeleton()}
+            </div>
           ) : (
             <div className="bg-white rounded-2xl border border-slate-200 p-8 sm:p-12 text-center max-w-lg mx-auto my-12 shadow-xs">
               <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center mx-auto mb-4 text-2xl border border-amber-100">
@@ -1159,7 +1256,7 @@ export const AuthorizedLayout: React.FC = () => {
               <div className="flex items-center justify-center gap-3">
                 <AppButton
                   type="primary"
-                  onClick={() => navigate('/admin')}
+                  onClick={() => navigate('/portal')}
                   style={{ backgroundColor: '#0096C7' }}
                 >
                   Return to Dashboard

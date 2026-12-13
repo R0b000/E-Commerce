@@ -297,15 +297,19 @@ export const PublicLayout: React.FC = () => {
                           <span>My Orders</span>
                         </button>
 
-                        {(isSeller || isAdmin) && (
-                          <Link
-                            to="/admin"
-                            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors text-left"
-                          >
-                            <ShopOutlined className="text-slate-400" />
-                            <span>{isSeller ? 'Seller Dashboard' : 'Admin Dashboard'}</span>
-                          </Link>
-                        )}
+                        <Link
+                          to="/portal"
+                          className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors text-left"
+                        >
+                          <ShopOutlined className="text-slate-400" />
+                          <span>
+                            {isSeller
+                              ? 'Seller Dashboard'
+                              : isAdmin
+                              ? 'Admin Dashboard'
+                              : 'Admin Portal'}
+                          </span>
+                        </Link>
 
                         <button
                           type="button"
@@ -788,7 +792,7 @@ export const PublicLayout: React.FC = () => {
                 ) : (
                   (isSeller || isAdmin) && (
                     <li>
-                      <Link to="/admin" className="text-slate-700 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
+                      <Link to="/portal" className="text-slate-700 hover:text-[#0096C7] inline-flex items-center gap-1.5 transition-colors">
                         {isSeller ? 'Seller Dashboard' : 'Admin Dashboard'}
                       </Link>
                     </li>

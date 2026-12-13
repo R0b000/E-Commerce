@@ -37,6 +37,7 @@ export const OrderManagement: React.FC = () => {
   const { can } = usePermissions();
 
   const canEditOrders = can('edit', 'orders');
+  const canTrackOrders = can('tracking', 'orders');
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -195,7 +196,7 @@ export const OrderManagement: React.FC = () => {
           items={[
             {
               title: (
-                <Link to="/admin" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
+                <Link to="/portal" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
                   {isSeller ? 'Seller' : 'Admin'}
                 </Link>
               ),
@@ -307,6 +308,28 @@ export const OrderManagement: React.FC = () => {
                         <td className="py-4 px-4">
                           <div className="font-semibold text-slate-800 text-xs">{order.customer?.name}</div>
                           <div className="text-[11px] text-slate-400">{order.customer?.email}</div>
+                          {Array.isArray(order.items) && order.items.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              {Array.from(
+                                new Set(
+                                  order.items.map((it: any) => {
+                                    const s = typeof it.seller === 'object' ? it.seller : null;
+                                    return (
+                                      s?.vendorProfile?.vendorName ||
+                                      (s?.firstName ? `${s.firstName} ${s.lastName || ''}`.trim() : 'Main Store')
+                                    );
+                                  })
+                                )
+                              ).map((sellerLabel) => (
+                                <span
+                                  key={sellerLabel}
+                                  className="text-[9px] font-semibold px-1.5 py-0.2 rounded bg-sky-50 text-[#0096C7] border border-sky-100"
+                                >
+                                  {sellerLabel}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </td>
 
                         <td className="py-4 px-4 font-bold text-slate-900 text-sm">
@@ -339,14 +362,18 @@ export const OrderManagement: React.FC = () => {
 
                         <td className="py-4 px-6 text-center">
                           <div className="flex items-center justify-center gap-2" onClick={(e) => e.stopPropagation()}>
-                            <AppButton
-                              size="small"
-                              type="primary"
-                              icon={<CompassOutlined />}
-                              onClick={() => openOrderDetail(order)}
-                              style={{ backgroundColor: '#0096c7' }}
-                              title="Track & Map"
-                            />
+                            {canTrackOrders ? (
+                              <AppButton
+                                size="small"
+                                type="primary"
+                                icon={<CompassOutlined />}
+                                onClick={() => openOrderDetail(order)}
+                                style={{ backgroundColor: '#0096c7' }}
+                                title="Track & Map"
+                              />
+                            ) : (
+                              <span className="text-[10px] text-slate-400 font-mono">No Access</span>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -535,8 +562,26 @@ export const OrderManagement: React.FC = () => {
           order={selectedOrder}
           onClose={() => setSelectedOrder(null)}
           onUpdateStatus={handleUpdateOrderStatusFromMap}
+          onUpdateItemHubStatus={async (oId, productId, hubStatus) => {
+            try {
+              const res = await ecommerceService.updateOrderItemHubStatus(oId, { productId, hubStatus });
+              if (res.success && res.data) {
+                setSelectedOrder(res.data);
+                setOrders((prev) =>
+                  prev.map((o) => ((o._id || o.id) === oId ? res.data : o))
+                );
+                showToast('Item hub status updated', 'success');
+              } else {
+                showToast(res.messages?.[0] || 'Failed to update item hub status', 'error');
+              }
+            } catch (err: any) {
+              showToast(err.response?.data?.messages?.[0] || 'Failed to update item hub status', 'error');
+            }
+          }}
           updating={updatingStatus}
           isSeller={isSeller}
+          canEdit={canEditOrders}
+          currentUserId={user?.id || (user as any)?._id || ''}
         />
       )}
     </div>

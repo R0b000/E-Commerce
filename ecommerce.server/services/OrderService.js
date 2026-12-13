@@ -25,13 +25,15 @@ class OrderService {
       const filter = {};
 
       // Role-Based Filtering
-      if (user && user.role === 'customer') {
+      const role = (user?.role || '').toLowerCase();
+      const userId = user?.id || user?._id;
+      if (role === 'customer' && userId) {
         filter.$or = [
-          { user: user.id },
+          { user: userId },
           { 'customer.email': user.email },
         ];
-      } else if (user && user.role === 'seller') {
-        filter['items.seller'] = user.id;
+      } else if (role === 'seller' && userId) {
+        filter['items.seller'] = userId;
       }
 
       if (status && status !== 'all') {
@@ -78,21 +80,30 @@ class OrderService {
           .skip(skip)
           .limit(pageSize)
           .populate('items.product', 'name sku price images')
-          .populate('items.seller', 'firstName lastName email')
+          .populate('items.seller', 'firstName lastName email vendorProfile')
           .lean(),
         Order.countDocuments(filter),
       ]);
 
-      // If seller, calculate seller-specific earnings for items in the order
+      // If seller, scope items and earnings strictly to this seller's own products
       const processedOrders = orders.map((o) => {
         let sellerEarnings = o.totalAmount;
-        if (user && user.role === 'seller') {
-          sellerEarnings = o.items
-            .filter((item) => item.seller && (item.seller._id?.toString() === user.id || item.seller.toString() === user.id))
-            .reduce((sum, item) => sum + (item.price * item.quantity), 0);
+        let scopedItems = o.items;
+        if (role === 'seller' && userId) {
+          scopedItems = (o.items || []).filter(
+            (item) =>
+              item.seller &&
+              (item.seller._id?.toString() === String(userId) ||
+                item.seller.toString() === String(userId))
+          );
+          sellerEarnings = scopedItems.reduce(
+            (sum, item) => sum + item.price * item.quantity,
+            0
+          );
         }
         return {
           ...o,
+          items: scopedItems,
           id: o._id,
           sellerEarnings: Math.round(sellerEarnings * 100) / 100,
         };
@@ -119,7 +130,7 @@ class OrderService {
     try {
       const order = await Order.findById(id)
         .populate('items.product')
-        .populate('items.seller', 'firstName lastName email')
+        .populate('items.seller', 'firstName lastName email vendorProfile')
         .lean();
 
       if (!order) {
@@ -134,14 +145,18 @@ class OrderService {
         }
       }
 
-      // Seller check: order must contain at least one item from this seller
-      if (user && user.role === 'seller') {
-        const hasSellerItem = order.items.some(
-          (item) => item.seller && (item.seller._id?.toString() === user.id || item.seller.toString() === user.id)
+      // Seller check: order must contain at least one item from this seller, and scope items to seller
+      if (user && user.role?.toLowerCase() === 'seller') {
+        const sellerId = String(user.id || user._id);
+        const sellerItems = (order.items || []).filter(
+          (item) =>
+            item.seller &&
+            (item.seller._id?.toString() === sellerId || item.seller.toString() === sellerId)
         );
-        if (!hasSellerItem) {
+        if (sellerItems.length === 0) {
           return ApiResponse.fail('Access denied: This order does not contain products from your store', [], 403);
         }
+        order.items = sellerItems;
       }
 
       return ApiResponse.success({ ...order, id: order._id });
@@ -199,6 +214,9 @@ class OrderService {
         });
       }
 
+      const { BillingService } = require('./BillingService');
+      await new BillingService().syncInvoiceForOrder(order);
+
       emitNotification({
         title: 'New Customer Order',
         message: `Order #${order.orderNumber} placed for $${order.totalAmount?.toFixed(2)} by ${order.customer?.name}`,
@@ -236,7 +254,211 @@ class OrderService {
         { new: true, runValidators: true }
       );
 
+      const { BillingService } = require('./BillingService');
+      await new BillingService().syncInvoiceForOrder(order);
+
       return ApiResponse.success(order, ['Order updated successfully']);
+    } catch (error) {
+      return ApiResponse.fail(error.message, [error.message], 400);
+    }
+  }
+
+  /**
+   * Customer: Cancel own order (only when unpaid and status is pending or processing)
+   */
+  async cancelMyOrder(id, user = null, remarks = '') {
+    try {
+      const order = await Order.findById(id);
+      if (!order) {
+        return ApiResponse.fail('Order not found', [], 404);
+      }
+
+      const isOwner =
+        user?.role === 'admin' ||
+        (order.user && user?.id && order.user.toString() === user.id) ||
+        (order.customer?.email &&
+          user?.email &&
+          order.customer.email.toLowerCase() === user.email.toLowerCase());
+
+      if (!isOwner) {
+        return ApiResponse.fail('Access denied: You can only cancel your own orders', [], 403);
+      }
+
+      if (order.paymentStatus === 'paid') {
+        return ApiResponse.fail('Paid orders cannot be cancelled', [], 400);
+      }
+
+      if (!['pending', 'processing'].includes(order.orderStatus)) {
+        return ApiResponse.fail(
+          'Order can only be cancelled while pending or processing',
+          [],
+          400
+        );
+      }
+
+      const trimmedRemarks = String(remarks || '').trim();
+      if (!trimmedRemarks) {
+        return ApiResponse.fail('Please provide cancellation remarks', [], 400);
+      }
+
+      order.orderStatus = 'cancelled';
+      order.cancellationRemarks = trimmedRemarks;
+      order.cancelledAt = new Date();
+      await order.save();
+
+      // Restore stock for cancelled items
+      for (const item of order.items || []) {
+        if (item.product && item.quantity > 0) {
+          await Product.findByIdAndUpdate(item.product, {
+            $inc: { stock: item.quantity },
+          }).catch(() => {});
+        }
+      }
+
+      return ApiResponse.success(order, ['Order cancelled successfully']);
+    } catch (error) {
+      return ApiResponse.fail(error.message, [error.message], 400);
+    }
+  }
+
+  /**
+   * Customer: Edit own unpaid order (only when paymentStatus !== 'paid' and orderStatus is pending/processing)
+   */
+  async updateMyOrder(id, payload = {}, user = null) {
+    try {
+      const order = await Order.findById(id);
+      if (!order) {
+        return ApiResponse.fail('Order not found', [], 404);
+      }
+
+      const isOwner =
+        user?.role === 'admin' ||
+        (order.user && user?.id && order.user.toString() === user.id) ||
+        (order.customer?.email &&
+          user?.email &&
+          order.customer.email.toLowerCase() === user.email.toLowerCase());
+
+      if (!isOwner) {
+        return ApiResponse.fail('Access denied: You can only edit your own orders', [], 403);
+      }
+
+      if (order.paymentStatus === 'paid') {
+        return ApiResponse.fail('Paid orders cannot be edited', [], 400);
+      }
+
+      if (order.paymentStatus === 'paid') {
+        return ApiResponse.fail('Paid orders cannot be cancelled', [], 400);
+      }
+
+      if (!['pending', 'processing'].includes(order.orderStatus)) {
+        return ApiResponse.fail(
+          'Order can only be edited while pending or processing',
+          [],
+          400
+        );
+      }
+
+      if (payload.customer) {
+        if (payload.customer.name) order.customer.name = String(payload.customer.name).trim();
+        if (payload.customer.phone !== undefined) {
+          order.customer.phone = String(payload.customer.phone).trim();
+        }
+      }
+
+      if (payload.shippingAddress) {
+        if (payload.shippingAddress.street) {
+          order.shippingAddress.street = String(payload.shippingAddress.street).trim();
+        }
+        if (payload.shippingAddress.city) {
+          order.shippingAddress.city = String(payload.shippingAddress.city).trim();
+        }
+        if (payload.shippingAddress.state !== undefined) {
+          order.shippingAddress.state = String(payload.shippingAddress.state).trim();
+        }
+      }
+
+      if (Array.isArray(payload.items) && payload.items.length > 0) {
+        const qtyMap = new Map(
+          payload.items.map((i) => [String(i.product), Math.max(1, parseInt(i.quantity, 10) || 1)])
+        );
+        order.items = order.items.map((item) => {
+          const nextQty = qtyMap.get(String(item.product));
+          if (nextQty !== undefined) {
+            item.quantity = nextQty;
+          }
+          return item;
+        });
+
+        const subtotal = order.items.reduce(
+          (sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 1),
+          0
+        );
+        const taxRate = order.subtotal > 0 ? Number(order.taxAmount || 0) / order.subtotal : 0.08;
+        const taxAmount = Number((subtotal * taxRate).toFixed(2));
+        const shippingCost = Number(order.shippingCost || 0);
+        order.subtotal = Number(subtotal.toFixed(2));
+        order.taxAmount = taxAmount;
+        order.totalAmount = Number((subtotal + taxAmount + shippingCost).toFixed(2));
+      }
+
+      await order.save();
+      return ApiResponse.success(order, ['Order updated successfully']);
+    } catch (error) {
+      return ApiResponse.fail(error.message, [error.message], 400);
+    }
+  }
+
+  /**
+   * Multi-Seller Hub Fulfillment: update hubStatus on a specific item in an order
+   * - Seller: can update own item(s) to 'packed_by_seller' or 'sent_to_hub'
+   * - Admin / Manager: can mark any item 'received_at_hub' or 'final_packed'
+   */
+  async updateItemHubStatus(id, { productId, hubStatus }, user = null) {
+    try {
+      const allowed = ['pending', 'packed_by_seller', 'sent_to_hub', 'received_at_hub', 'final_packed'];
+      if (!allowed.includes(hubStatus)) {
+        return ApiResponse.fail('Invalid hub status', [], 400);
+      }
+
+      const order = await Order.findById(id);
+      if (!order) {
+        return ApiResponse.fail('Order not found', [], 404);
+      }
+
+      const role = (user?.role || '').toLowerCase();
+      if (role === 'seller' && !['packed_by_seller', 'sent_to_hub'].includes(hubStatus)) {
+        return ApiResponse.fail('Sellers can only mark items packed or sent to main store', [], 403);
+      }
+
+      let updatedAny = false;
+      order.items = order.items.map((item) => {
+        const matchesProduct = !productId || String(item.product) === String(productId);
+        const matchesSeller =
+          role !== 'seller' || (item.seller && String(item.seller) === String(user.id));
+
+        if (matchesProduct && matchesSeller) {
+          item.hubStatus = hubStatus;
+          updatedAny = true;
+        }
+        return item;
+      });
+
+      if (!updatedAny) {
+        return ApiResponse.fail('No matching item found for update', [], 404);
+      }
+
+      // Auto-advance orderStatus to processing when seller packs/sends to hub
+      if (order.orderStatus === 'pending' && hubStatus !== 'pending') {
+        order.orderStatus = 'processing';
+      }
+
+      await order.save();
+      const populated = await Order.findById(id)
+        .populate('items.product', 'name sku price images')
+        .populate('items.seller', 'firstName lastName email vendorProfile')
+        .lean();
+
+      return ApiResponse.success(populated, ['Item fulfillment stage updated']);
     } catch (error) {
       return ApiResponse.fail(error.message, [error.message], 400);
     }

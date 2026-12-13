@@ -436,14 +436,14 @@ export const BrandManagement: React.FC<BrandManagementProps> = () => {
           items={[
             {
               title: (
-                <Link to="/admin" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
+                <Link to="/portal" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
                   Admin
                 </Link>
               ),
             },
             {
               title: (
-                <Link to="/admin/products" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
+                <Link to="/portal/products" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
                   Products
                 </Link>
               ),
@@ -587,7 +587,7 @@ export const BrandManagement: React.FC<BrandManagementProps> = () => {
                           {b.productCount > 0 && (
                             <button
                               type="button"
-                              onClick={() => navigate(`/admin/products?search=${encodeURIComponent(b.name)}`)}
+                              onClick={() => navigate(`/portal/products?search=${encodeURIComponent(b.name)}`)}
                               className="text-[10px] text-[#0096C7] hover:underline flex items-center gap-0.5 ml-1 font-bold cursor-pointer"
                               title="Filter products by this brand"
                             >

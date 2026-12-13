@@ -87,6 +87,21 @@ const ProductSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    warranty: {
+      type: String,
+      default: '100% Authentic Guarantee',
+      trim: true,
+    },
+    returns: {
+      type: String,
+      default: '14 Days Free Returns',
+      trim: true,
+    },
+    packaging: {
+      type: String,
+      default: 'Eco-Friendly Artisan Cured Box',
+      trim: true,
+    },
   },
   {
     timestamps: true,

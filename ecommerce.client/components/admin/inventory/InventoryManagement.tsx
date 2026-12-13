@@ -165,7 +165,7 @@ export const InventoryManagement: React.FC = () => {
           items={[
             {
               title: (
-                <Link to="/admin" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
+                <Link to="/portal" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
                   Admin
                 </Link>
               ),
@@ -492,7 +492,7 @@ export const InventoryManagement: React.FC = () => {
           {/* Card 1: Add New Stock Item */}
           <div className="bg-white rounded-2xl shadow-xs px-4 py-3 flex items-center">
             <Link
-              to="/admin/products?action=new"
+              to="/portal/products?action=new"
               className="w-full h-[32px] flex items-center justify-center gap-1.5 bg-[#0096C7] hover:bg-[#0083ae] active:bg-[#007096] text-white font-semibold text-xs rounded-md shadow-xs transition-colors cursor-pointer"
             >
               <PlusOutlined className="text-xs" />
