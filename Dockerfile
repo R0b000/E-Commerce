@@ -56,7 +56,7 @@ COPY --from=builder --chown=node:node /app/dist ./dist
 # Copy package manifest and backend server source
 COPY --chown=node:node package.json index.js ./
 COPY --chown=node:node Shared ./Shared
-COPY --chown=node:node Auth.Server ./Auth.Server
+COPY --chown=node:node auth.server ./auth.server
 COPY --chown=node:node ecommerce.server ./ecommerce.server
 
 # Copy TTS server & voices and install Python dependencies into venv
