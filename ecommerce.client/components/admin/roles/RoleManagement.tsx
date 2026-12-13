@@ -244,7 +244,7 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
           items={[
             {
               title: (
-                <Link to="/admin" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
+                <Link to="/portal" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
                   Admin
                 </Link>
               ),
@@ -624,7 +624,7 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
                   Granular capabilities and route access for this role are managed via the dedicated Permissions Matrix.
                 </p>
                 <Link
-                  to="/admin/permissions"
+                  to="/portal/permissions"
                   className="inline-flex items-center gap-1 font-semibold text-[#0284c7] hover:text-[#0096c7] mt-1.5 text-xs hover:underline"
                 >
                   Open Permissions Matrix <RightOutlined className="text-[10px]" />

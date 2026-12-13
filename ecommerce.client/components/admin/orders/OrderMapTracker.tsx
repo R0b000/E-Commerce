@@ -25,8 +25,11 @@ interface OrderMapTrackerProps {
   order: Order;
   onClose: () => void;
   onUpdateStatus?: (orderId: string, status: string, paymentStatus: string, trackingNumber: string) => Promise<void>;
+  onUpdateItemHubStatus?: (orderId: string, productId: string, hubStatus: string) => Promise<void>;
   updating?: boolean;
   isSeller?: boolean;
+  canEdit?: boolean;
+  currentUserId?: string;
 }
 
 type MapMode = 'streets' | 'satellite' | 'dark';
@@ -35,8 +38,11 @@ export const OrderMapTracker: React.FC<OrderMapTrackerProps> = ({
   order,
   onClose,
   onUpdateStatus,
+  onUpdateItemHubStatus,
   updating = false,
   isSeller = false,
+  canEdit = true,
+  currentUserId = '',
 }) => {
   const [mapMode, setMapMode] = useState<MapMode>('dark');
   const [zoom, setZoom] = useState(1);
@@ -599,84 +605,171 @@ export const OrderMapTracker: React.FC<OrderMapTrackerProps> = ({
             </div>
 
             {/* Admin / Seller Order Status Update Panel */}
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
-                <SafetyCertificateOutlined className="text-[#0096c7]" />
-                <span>Admin / Seller Dispatch Controls</span>
+            {canEdit && (
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                  <SafetyCertificateOutlined className="text-[#0096c7]" />
+                  <span>
+                    {isSeller
+                      ? 'Seller Packaging Status'
+                      : 'Main Store Hub & Final Dispatch Controls'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <AppSelect
+                    label="Order Fulfillment Status"
+                    value={status}
+                    onChange={(val) => setStatus(val as any)}
+                    options={
+                      isSeller
+                        ? [
+                            { label: 'Pending (At Seller)', value: 'pending' },
+                            { label: 'Processing (Packing for Hub)', value: 'processing' },
+                          ]
+                        : [
+                            { label: 'Pending (At Workshop)', value: 'pending' },
+                            { label: 'Processing (Hub Consolidation)', value: 'processing' },
+                            { label: 'In Transit (Dispatched)', value: 'shipped' },
+                            { label: 'Delivered (Completed)', value: 'delivered' },
+                            { label: 'Cancelled', value: 'cancelled' },
+                          ]
+                    }
+                  />
+
+                  <AppSelect
+                    label="Payment Status"
+                    value={paymentStatus}
+                    onChange={(val) => setPaymentStatus(val as any)}
+                    disabled={isSeller}
+                    options={[
+                      { label: 'Pending', value: 'pending' },
+                      { label: 'Paid', value: 'paid' },
+                      { label: 'Refunded', value: 'refunded' },
+                    ]}
+                  />
+
+                  <AppInput
+                    label="Courier Tracking Number"
+                    value={trackingNumber}
+                    onChange={(e) => setTrackingNumber(e.target.value)}
+                    placeholder="TRK-NP-..."
+                  />
+                </div>
+
+                <div className="flex justify-end pt-1">
+                  <AppButton
+                    type="primary"
+                    loading={updating}
+                    onClick={handleSave}
+                    style={{ backgroundColor: '#0096c7' }}
+                    icon={<SaveOutlined />}
+                  >
+                    {updating ? 'Updating Dispatch...' : 'Save Dispatch & Sync Map'}
+                  </AppButton>
+                </div>
               </div>
+            )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <AppSelect
-                  label="Order Fulfillment Status"
-                  value={status}
-                  onChange={(val) => setStatus(val as any)}
-                  options={[
-                    { label: 'Pending (At Workshop)', value: 'pending' },
-                    { label: 'Processing (Packaging)', value: 'processing' },
-                    { label: 'In Transit (With Courier)', value: 'shipped' },
-                    { label: 'Delivered (Completed)', value: 'delivered' },
-                    { label: 'Cancelled', value: 'cancelled' },
-                  ]}
-                />
-
-                <AppSelect
-                  label="Payment Status"
-                  value={paymentStatus}
-                  onChange={(val) => setPaymentStatus(val as any)}
-                  options={[
-                    { label: 'Pending', value: 'pending' },
-                    { label: 'Paid', value: 'paid' },
-                    { label: 'Refunded', value: 'refunded' },
-                  ]}
-                />
-
-                <AppInput
-                  label="Courier Tracking Number"
-                  value={trackingNumber}
-                  onChange={(e) => setTrackingNumber(e.target.value)}
-                  placeholder="TRK-NP-..."
-                />
-              </div>
-
-              <div className="flex justify-end pt-1">
-                <AppButton
-                  type="primary"
-                  loading={updating}
-                  onClick={handleSave}
-                  style={{ backgroundColor: '#0096c7' }}
-                  icon={<SaveOutlined />}
-                >
-                  {updating ? 'Updating Dispatch...' : 'Save Dispatch & Sync Map'}
-                </AppButton>
-              </div>
-            </div>
-
-            {/* Purchased Items List */}
+            {/* Purchased Items List with Seller & Hub Fulfillment Stage */}
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
-                Package Contents ({order.items?.length || 0} Items)
+                Package Contents &amp; Seller Hub Flow ({order.items?.length || 0} Items)
               </div>
               <div className="divide-y divide-slate-100 rounded-xl bg-white border border-slate-200 overflow-hidden">
-                {order.items?.map((item, idx) => (
-                  <div key={idx} className="p-3 flex items-center justify-between gap-3 text-xs">
-                    <div className="flex items-center gap-3">
-                      {item.image && (
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          className="w-10 h-10 rounded-lg object-cover border border-slate-200"
-                        />
-                      )}
-                      <div>
-                        <div className="font-semibold text-slate-800">{item.name}</div>
-                        <div className="text-[11px] text-slate-400">
-                          Qty: {item.quantity} × ${item.price?.toFixed(2)}
+                {order.items?.map((item: any, idx) => {
+                  const sellerObj = typeof item.seller === 'object' ? item.seller : null;
+                  const sellerId = sellerObj?._id || sellerObj?.id || (typeof item.seller === 'string' ? item.seller : '');
+                  const sellerName =
+                    sellerObj?.vendorProfile?.vendorName ||
+                    (sellerObj?.firstName ? `${sellerObj.firstName} ${sellerObj.lastName || ''}`.trim() : 'Main Store');
+                  const itemProdId =
+                    typeof item.product === 'object' ? item.product?._id || item.product?.id : String(item.product || '');
+                  const hubStatus = item.hubStatus || 'pending';
+                  const isOwnSellerItem = !isSeller || (currentUserId && String(sellerId) === String(currentUserId));
+
+                  const hubBadgeMap: Record<string, { color: string; label: string }> = {
+                    pending: { color: 'default', label: 'Pending Seller Pack' },
+                    packed_by_seller: { color: 'blue', label: 'Packed by Seller' },
+                    sent_to_hub: { color: 'cyan', label: 'Sent to Main Store' },
+                    received_at_hub: { color: 'gold', label: 'Received at Main Store' },
+                    final_packed: { color: 'green', label: 'Final Packed (Ready)' },
+                  };
+                  const badge = hubBadgeMap[hubStatus] || hubBadgeMap.pending;
+
+                  return (
+                    <div key={idx} className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                      <div className="flex items-center gap-3 min-w-0">
+                        {item.image && (
+                          <img
+                            src={item.image}
+                            alt={item.name}
+                            className="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-800 truncate">{item.name}</div>
+                          <div className="text-[11px] text-slate-400 flex flex-wrap items-center gap-1.5 mt-0.5">
+                            <span>Qty: {item.quantity} × ${item.price?.toFixed(2)}</span>
+                            <span>·</span>
+                            <span className="text-[#0096C7] font-semibold">Seller: {sellerName}</span>
+                          </div>
                         </div>
                       </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <Tag color={badge.color} className="m-0 text-[10px] font-bold rounded-full px-2 py-0.5">
+                          {badge.label}
+                        </Tag>
+
+                        {canEdit && onUpdateItemHubStatus && isOwnSellerItem && (
+                          <>
+                            {isSeller && hubStatus === 'pending' && (
+                              <AppButton
+                                size="small"
+                                onClick={() => onUpdateItemHubStatus(orderId, itemProdId, 'packed_by_seller')}
+                              >
+                                Mark Packed
+                              </AppButton>
+                            )}
+                            {isSeller && hubStatus === 'packed_by_seller' && (
+                              <AppButton
+                                size="small"
+                                type="primary"
+                                style={{ backgroundColor: '#0096c7' }}
+                                onClick={() => onUpdateItemHubStatus(orderId, itemProdId, 'sent_to_hub')}
+                              >
+                                Send to Main Store
+                              </AppButton>
+                            )}
+                            {!isSeller && (hubStatus === 'pending' || hubStatus === 'packed_by_seller' || hubStatus === 'sent_to_hub') && (
+                              <AppButton
+                                size="small"
+                                onClick={() => onUpdateItemHubStatus(orderId, itemProdId, 'received_at_hub')}
+                              >
+                                Receive at Hub
+                              </AppButton>
+                            )}
+                            {!isSeller && hubStatus === 'received_at_hub' && (
+                              <AppButton
+                                size="small"
+                                type="primary"
+                                style={{ backgroundColor: '#059669' }}
+                                onClick={() => onUpdateItemHubStatus(orderId, itemProdId, 'final_packed')}
+                              >
+                                Final Pack Ready
+                              </AppButton>
+                            )}
+                          </>
+                        )}
+
+                        <span className="font-bold text-slate-900 ml-1">
+                          ${(item.quantity * item.price)?.toFixed(2)}
+                        </span>
+                      </div>
                     </div>
-                    <div className="font-bold text-slate-900">${(item.quantity * item.price)?.toFixed(2)}</div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 

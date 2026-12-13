@@ -478,7 +478,7 @@ export const PaymentVerificationPage: React.FC = () => {
 
                 <div className="pt-1 print:hidden">
                   <Link
-                    to="/admin/orders"
+                    to="/portal/orders"
                     className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors"
                   >
                     <FileText className="w-4 h-4 text-slate-500" />

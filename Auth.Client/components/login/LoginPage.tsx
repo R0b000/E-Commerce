@@ -48,7 +48,7 @@ export const LoginPage = () => {
 
   useEffect(() => {
     if (isAuthenticated && !needsNameSetup) {
-      navigate(redirectFrom || '/admin', { replace: true });
+      navigate(redirectFrom || '/portal', { replace: true });
     }
   }, [isAuthenticated, needsNameSetup, user, navigate, redirectFrom]);
 

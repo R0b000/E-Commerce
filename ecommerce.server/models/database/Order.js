@@ -30,6 +30,11 @@ const OrderItemSchema = new mongoose.Schema(
       required: false,
       index: true,
     },
+    hubStatus: {
+      type: String,
+      enum: ['pending', 'packed_by_seller', 'sent_to_hub', 'received_at_hub', 'final_packed'],
+      default: 'pending',
+    },
   },
   { _id: false }
 );
@@ -55,7 +60,7 @@ const OrderSchema = new mongoose.Schema(
       street: { type: String, required: true },
       city: { type: String, required: true },
       state: { type: String, default: '' },
-      zipCode: { type: String, required: true },
+      zipCode: { type: String, default: '' },
       country: { type: String, default: 'USA' },
     },
     items: [OrderItemSchema],
@@ -103,6 +108,15 @@ const OrderSchema = new mongoose.Schema(
     trackingNumber: {
       type: String,
       default: '',
+    },
+    cancellationRemarks: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    cancelledAt: {
+      type: Date,
+      default: null,
     },
     notes: {
       type: String,

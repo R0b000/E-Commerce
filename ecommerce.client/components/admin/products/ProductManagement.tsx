@@ -18,7 +18,7 @@ import {
   CheckCircleOutlined,
   QrcodeOutlined,
 } from '@ant-design/icons';
-import { Tag, Checkbox, Spin, Popconfirm, Breadcrumb, Upload, Dropdown, Tooltip } from 'antd';
+import { Tag, Checkbox, Spin, Popconfirm, Breadcrumb, Upload, Dropdown, Tooltip, Select } from 'antd';
 import { ecommerceService } from '../../../services/EcommerceAPIService';
 import { Product, Category } from '../../../types/ecommerce.types';
 import { useToast } from '../../../context/ToastContext';
@@ -31,9 +31,11 @@ import {
   AppInput,
   AppSelect,
   AppModal,
+  AppImageUpload,
   DeleteConfirmModal,
   StatusBadge,
   TableSkeleton,
+  generateProductSku,
 } from 'shared-components';
 
 export const ProductManagement: React.FC = () => {
@@ -84,8 +86,40 @@ export const ProductManagement: React.FC = () => {
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [dbTags, setDbTags] = useState<{ _id: string; name: string; category: string; isActive?: boolean }[]>([]);
+  const [newDbTagName, setNewDbTagName] = useState('');
+  const [newDbTagCategory, setNewDbTagCategory] = useState<'brand' | 'preset'>('preset');
+  const [addingDbTag, setAddingDbTag] = useState(false);
+
+  useEffect(() => {
+    ecommerceService.getTags().then((res) => {
+      if (res.success && Array.isArray(res.data)) {
+        setDbTags(res.data);
+      }
+    }).catch(() => {});
+  }, []);
+
+  const handleAddDbTag = async () => {
+    const trimmed = newDbTagName.trim();
+    if (!trimmed) return;
+    setAddingDbTag(true);
+    try {
+      const res = await ecommerceService.createTag({ name: trimmed, category: newDbTagCategory });
+      if (res.success && res.data) {
+        setDbTags((prev) => (prev.some((t) => t._id === res.data._id) ? prev : [...prev, res.data]));
+        setNewDbTagName('');
+        showToast(`Tag "${res.data.name}" added to database`, 'success');
+      }
+    } catch {
+      showToast('Failed to add tag', 'error');
+    } finally {
+      setAddingDbTag(false);
+    }
+  };
 
   // Form State
+  const [modalStep, setModalStep] = useState<1 | 2>(1);
+  const [skuManuallyEdited, setSkuManuallyEdited] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     sku: '',
@@ -97,9 +131,13 @@ export const ProductManagement: React.FC = () => {
     description: '',
     shortDescription: '',
     image: '',
+    images: [] as string[],
     isFeatured: false,
     status: 'active',
     tags: [] as string[],
+    warranty: '100% Authentic Guarantee',
+    returns: '14 Days Free Returns',
+    packaging: 'Eco-Friendly Artisan Cured Box',
   });
   const [tagInput, setTagInput] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -120,6 +158,10 @@ export const ProductManagement: React.FC = () => {
   ];
 
   const handleAddTag = (tagToAdd?: string) => {
+    if (!formData.category) {
+      showToast('Please select category first', 'error');
+      return;
+    }
     const rawTag = (tagToAdd !== undefined ? tagToAdd : tagInput).trim();
     if (!rawTag) return;
     if (!formData.tags.some((t) => t.toLowerCase() === rawTag.toLowerCase())) {
@@ -137,7 +179,25 @@ export const ProductManagement: React.FC = () => {
     }));
   };
 
+  const selectedCategoryName = useMemo(() => {
+    const found = categories.find((c) => (c._id || c.id) === formData.category);
+    return found?.name || '';
+  }, [categories, formData.category]);
+
+  const categoryScopedTags = useMemo(() => {
+    if (!selectedCategoryName) return [];
+    return dbTags.filter(
+      (t) =>
+        t.isActive !== false &&
+        t.category?.toLowerCase() === selectedCategoryName.toLowerCase()
+    );
+  }, [dbTags, selectedCategoryName]);
+
   const handleTogglePresetTag = (preset: string) => {
+    if (!formData.category) {
+      showToast('Please select category first', 'error');
+      return;
+    }
     if (formData.tags.some((t) => t.toLowerCase() === preset.toLowerCase())) {
       handleRemoveTag(preset);
     } else {
@@ -224,20 +284,26 @@ export const ProductManagement: React.FC = () => {
       return;
     }
     setEditingProduct(null);
+    setModalStep(1);
+    setSkuManuallyEdited(false);
     setFormData({
       name: '',
-      sku: 'SKU-' + Math.floor(1000 + Math.random() * 9000),
+      sku: generateProductSku('', '', products.map((p) => p.sku)),
       brand: '',
-      category: categories[0]?._id || categories[0]?.id || '',
+      category: '',
       price: '',
       salePrice: '',
       stock: '25',
       description: '',
       shortDescription: '',
       image: '',
+      images: [],
       isFeatured: false,
       status: 'active',
       tags: [],
+      warranty: '100% Authentic Guarantee',
+      returns: '14 Days Free Returns',
+      packaging: 'Eco-Friendly Artisan Cured Box',
     });
     setTagInput('');
     setIsModalOpen(true);
@@ -249,6 +315,8 @@ export const ProductManagement: React.FC = () => {
       return;
     }
     setEditingProduct(product);
+    setModalStep(1);
+    setSkuManuallyEdited(true);
     const catId = typeof product.category === 'object' ? (product.category._id || product.category.id) : product.category;
     setFormData({
       name: product.name,
@@ -261,16 +329,28 @@ export const ProductManagement: React.FC = () => {
       description: product.description || '',
       shortDescription: product.shortDescription || '',
       image: product.images?.[0] || '',
+      images: Array.isArray(product.images) ? product.images : [],
       isFeatured: product.isFeatured || false,
       status: product.status || 'active',
       tags: product.tags || [],
+      warranty: product.warranty || '100% Authentic Guarantee',
+      returns: product.returns || '14 Days Free Returns',
+      packaging: product.packaging || 'Eco-Friendly Artisan Cured Box',
     });
     setTagInput('');
     setIsModalOpen(true);
   };
 
-  const handleFormSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleNextStep = () => {
+    if (!formData.name || !formData.sku || !formData.category || !formData.price || !formData.stock) {
+      showToast('Please fill out all required primary fields first', 'error');
+      return;
+    }
+    setModalStep(2);
+  };
+
+  const handleFormSubmit = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!formData.name || !formData.sku || !formData.price || !formData.stock) {
       showToast('Please fill out all required product fields', 'error');
       return;
@@ -288,10 +368,13 @@ export const ProductManagement: React.FC = () => {
         stock: parseInt(formData.stock, 10),
         description: formData.description,
         shortDescription: formData.shortDescription,
-        images: formData.image ? [formData.image] : [],
+        images: formData.images.length ? formData.images : (formData.image ? [formData.image] : []),
         isFeatured: formData.isFeatured,
         status: formData.status,
         tags: formData.tags,
+        warranty: formData.warranty.trim() || '100% Authentic Guarantee',
+        returns: formData.returns.trim() || '14 Days Free Returns',
+        packaging: formData.packaging.trim() || 'Eco-Friendly Artisan Cured Box',
       };
 
       if (editingProduct) {
@@ -374,7 +457,7 @@ export const ProductManagement: React.FC = () => {
           items={[
             {
               title: (
-                <Link to="/admin" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
+                <Link to="/portal" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
                   {isSeller ? 'Seller' : 'Admin'}
                 </Link>
               ),
@@ -809,29 +892,120 @@ export const ProductManagement: React.FC = () => {
         open={isModalOpen}
         title={editingProduct ? 'Edit Product' : 'Create New Product'}
         onCancel={() => setIsModalOpen(false)}
-        onOk={handleFormSubmit}
-        confirmLoading={submitting}
-        okText={editingProduct ? 'Update Product' : 'Create Product'}
         width={720}
+        footer={
+          <div className="flex items-center justify-between pt-2">
+            <div>
+              {modalStep === 2 && (
+                <AppButton onClick={() => setModalStep(1)}>
+                  ← Back to Primary
+                </AppButton>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <AppButton onClick={() => setIsModalOpen(false)}>Cancel</AppButton>
+              {modalStep === 1 ? (
+                <AppButton type="primary" onClick={handleNextStep}>
+                  Next: Additional →
+                </AppButton>
+              ) : (
+                <AppButton
+                  type="primary"
+                  loading={submitting}
+                  onClick={() => handleFormSubmit()}
+                >
+                  {editingProduct ? 'Update Product' : 'Create Product'}
+                </AppButton>
+              )}
+            </div>
+          </div>
+        }
       >
+        {/* 2-Step Progress Tabs */}
+        <div className="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100">
+          <button
+            type="button"
+            onClick={() => setModalStep(1)}
+            className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
+              modalStep === 1
+                ? 'bg-[#0096C7] text-white shadow-xs'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            <span className={`w-5 h-5 rounded-full text-[11px] flex items-center justify-center font-bold ${
+              modalStep === 1 ? 'bg-white text-[#0096C7]' : 'bg-white text-slate-600'
+            }`}>
+              1
+            </span>
+            <span>Primary Details</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleNextStep}
+            className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
+              modalStep === 2
+                ? 'bg-[#0096C7] text-white shadow-xs'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            <span className={`w-5 h-5 rounded-full text-[11px] flex items-center justify-center font-bold ${
+              modalStep === 2 ? 'bg-white text-[#0096C7]' : 'bg-white text-slate-600'
+            }`}>
+              2
+            </span>
+            <span>Additional &amp; Specs</span>
+          </button>
+        </div>
+
         <form onSubmit={handleFormSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {modalStep === 1 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <AppInput
                 label="Product Title *"
                 required
                 value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                onChange={(e) => {
+                  const nextName = e.target.value;
+                  setFormData((prev) => ({
+                    ...prev,
+                    name: nextName,
+                    sku:
+                      !editingProduct && !skuManuallyEdited
+                        ? generateProductSku(nextName, prev.brand, products.map((p) => p.sku))
+                        : prev.sku,
+                  }));
+                }}
                 placeholder="e.g. AeroPulse Wireless Headphones"
               />
             </div>
 
             <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-semibold text-slate-700">
+                  SKU Identifier *
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSkuManuallyEdited(false);
+                    setFormData((prev) => ({
+                      ...prev,
+                      sku: generateProductSku(prev.name, prev.brand, products.map((p) => p.sku)),
+                    }));
+                  }}
+                  className="text-[10px] font-semibold text-[#0096C7] hover:text-[#0077b6] cursor-pointer"
+                >
+                  Auto-generate
+                </button>
+              </div>
               <AppInput
-                label="SKU Identifier *"
                 required
                 value={formData.sku}
-                onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
+                onChange={(e) => {
+                  setSkuManuallyEdited(true);
+                  setFormData({ ...formData, sku: e.target.value });
+                }}
                 placeholder="AP-ANC-01"
               />
             </div>
@@ -840,35 +1014,25 @@ export const ProductManagement: React.FC = () => {
               <AppInput
                 label="Brand / Manufacturer"
                 value={formData.brand}
-                onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
+                onChange={(e) => {
+                  const nextBrand = e.target.value;
+                  setFormData((prev) => ({
+                    ...prev,
+                    brand: nextBrand,
+                    sku:
+                      !editingProduct && !skuManuallyEdited
+                        ? generateProductSku(prev.name, nextBrand, products.map((p) => p.sku))
+                        : prev.sku,
+                  }));
+                }}
                 placeholder="e.g. Himalaya Herbals, The Ordinary, CeraVe"
               />
-              {formData.brand.trim() && (
-                <div className="mt-1 flex items-center justify-between">
-                  <span className="text-[10px] text-slate-400">Tag product by brand:</span>
-                  <button
-                    type="button"
-                    onClick={() => handleAddTag(formData.brand.trim())}
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold transition cursor-pointer ${
-                      formData.tags.some((t) => t.toLowerCase() === formData.brand.trim().toLowerCase())
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'
-                    }`}
-                  >
-                    <span>🏷️</span>
-                    <span>
-                      {formData.tags.some((t) => t.toLowerCase() === formData.brand.trim().toLowerCase())
-                        ? `Tagged as #${formData.brand.trim()} ✓`
-                        : `+ Add #${formData.brand.trim()} as Tag`}
-                    </span>
-                  </button>
-                </div>
-              )}
             </div>
 
             <div>
               <AppSelect
                 label="Department Category *"
+                placeholder="Select category..."
                 value={formData.category}
                 onChange={(val) => setFormData({ ...formData, category: val as string })}
                 options={categories.map((c) => ({
@@ -876,6 +1040,100 @@ export const ProductManagement: React.FC = () => {
                   value: c._id || c.id || '',
                 }))}
               />
+            </div>
+
+            <div>
+              <AppSelect
+                label="Visibility Status"
+                value={formData.status}
+                onChange={(val) => setFormData({ ...formData, status: val as string })}
+                options={[
+                  { label: 'Active (Storefront visible)', value: 'active' },
+                  { label: 'Draft (Internal hidden)', value: 'draft' },
+                  { label: 'Archived', value: 'archived' },
+                ]}
+              />
+            </div>
+
+            <div
+              className="sm:col-span-2"
+              onClickCapture={(e) => {
+                if (!formData.category) {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  showToast('Please select category first', 'error');
+                }
+              }}
+            >
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Category Tags
+              </label>
+              <Select
+                mode="multiple"
+                allowClear
+                showSearch
+                className="w-full"
+                placeholder={
+                  !formData.category
+                    ? 'Select category first...'
+                    : categoryScopedTags.length > 0
+                    ? 'Select one or more tags...'
+                    : 'No tags for this category'
+                }
+                value={formData.tags}
+                open={formData.category ? undefined : false}
+                onChange={(vals) => {
+                  if (!formData.category) {
+                    showToast('Please select category first', 'error');
+                    return;
+                  }
+                  setFormData((prev) => ({ ...prev, tags: vals as string[] }));
+                }}
+                options={categoryScopedTags.map((t) => ({
+                  label: t.name,
+                  value: t.name.replace(/^#/, ''),
+                }))}
+              />
+            </div>
+
+            <div className="sm:col-span-2 p-3 bg-slate-50 border border-slate-200/90 rounded-xl space-y-2">
+              <div>
+                <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                  <span>
+                    {selectedCategoryName
+                      ? `${selectedCategoryName} & Most Used Tags (Click to toggle):`
+                      : 'Most Used Tags (Select category first to toggle):'}
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-normal">
+                    {formData.tags.length} selected
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {(categoryScopedTags.length > 0
+                    ? categoryScopedTags.map((t) => t.name.replace(/^#/, ''))
+                    : PRESET_TAGS
+                  ).map((tagName) => {
+                    const isSelected = formData.tags.some(
+                      (t) => t.toLowerCase() === tagName.toLowerCase()
+                    );
+                    return (
+                      <button
+                        key={tagName}
+                        type="button"
+                        onClick={() => handleTogglePresetTag(tagName)}
+                        className={`text-[11px] px-2.5 py-0.5 rounded-full border transition cursor-pointer font-medium ${
+                          isSelected
+                            ? 'bg-sky-600 border-sky-600 text-white shadow-xs'
+                            : 'bg-white border-slate-200 text-slate-600 hover:border-sky-400 hover:text-[#0096C7]'
+                        }`}
+                      >
+                        {isSelected ? '✓ ' : '+ '}
+                        {tagName}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
             <div>
@@ -903,7 +1161,7 @@ export const ProductManagement: React.FC = () => {
               />
             </div>
 
-            <div>
+            <div className="sm:col-span-2">
               <AppInput
                 label="Warehouse Stock Units *"
                 type="number"
@@ -915,195 +1173,33 @@ export const ProductManagement: React.FC = () => {
               />
             </div>
 
-            <div>
-              <AppSelect
-                label="Visibility Status"
-                value={formData.status}
-                onChange={(val) => setFormData({ ...formData, status: val as string })}
-                options={[
-                  { label: 'Active (Storefront visible)', value: 'active' },
-                  { label: 'Draft (Internal hidden)', value: 'draft' },
-                  { label: 'Archived', value: 'archived' },
-                ]}
+            <div className="sm:col-span-2">
+              <AppImageUpload
+                type="multiple"
+                label="Product Images (Cloudinary)"
+                values={formData.images.length ? formData.images : (formData.image ? [formData.image] : [])}
+                onChangeMultiple={(urls) =>
+                  setFormData((prev) => ({ ...prev, images: urls, image: urls[0] || '' }))
+                }
+                onUpload={async (file) => {
+                  const res = await ecommerceService.uploadImage(file, 'HimalayaOnlineShop');
+                  if (res.success && res.data?.url) {
+                    showToast('Image uploaded to Cloudinary successfully', 'success');
+                    return res.data.url;
+                  }
+                  showToast(res.messages?.[0] || 'Image upload failed', 'error');
+                }}
               />
             </div>
-
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Product Image (Cloudinary)
-              </label>
-              <div className="flex flex-col sm:flex-row items-start gap-4 p-3 bg-slate-50 border border-slate-200 rounded-lg">
-                {formData.image ? (
-                  <div className="relative group w-24 h-24 rounded-lg overflow-hidden border border-slate-300 bg-white flex-shrink-0 shadow-sm">
-                    <img
-                      src={formData.image}
-                      alt="Product preview"
-                      className="w-full h-full object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setFormData((prev) => ({ ...prev, image: '' }))}
-                      className="absolute inset-0 bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs font-medium cursor-pointer"
-                    >
-                      <DeleteOutlined className="mr-1" /> Remove
-                    </button>
-                  </div>
-                ) : (
-                  <div className="w-24 h-24 rounded-lg border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center text-slate-400 flex-shrink-0">
-                    <PictureOutlined style={{ fontSize: '24px' }} />
-                    <span className="text-[10px] mt-1 text-slate-500">No Image</span>
-                  </div>
-                )}
-
-                <div className="flex-1 space-y-2">
-                  <Upload
-                    beforeUpload={(file) => {
-                      handleImageUpload(file);
-                      return false;
-                    }}
-                    showUploadList={false}
-                    accept="image/*"
-                    disabled={uploadingImage}
-                  >
-                    <button
-                      type="button"
-                      disabled={uploadingImage}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors shadow-sm cursor-pointer disabled:opacity-50"
-                    >
-                      {uploadingImage ? <LoadingOutlined spin /> : <UploadOutlined />}
-                      <span>{uploadingImage ? 'Uploading to Cloudinary...' : (formData.image ? 'Replace Image' : 'Upload Image')}</span>
-                    </button>
-                  </Upload>
-                  <p className="text-[11px] text-slate-500 leading-tight">
-                    Uploads directly to Cloudinary folder <code className="text-[10px] bg-slate-200 px-1 py-0.5 rounded font-mono text-slate-700">HimalayaOnlineShop</code>. Only the secure URL is saved in the database.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Product Tags & Classification Section */}
-            <div className="sm:col-span-2 p-3.5 bg-slate-50 border border-slate-200/90 rounded-xl space-y-2.5">
-              <div className="flex items-center justify-between">
-                <label className="block text-xs font-bold text-slate-800">
-                  Product Tags & Classifications (e.g., Oily Skin, Fair Skin, Organic)
-                </label>
-                <span className="text-[10px] text-slate-500 font-medium">
-                  {formData.tags.length} tag{formData.tags.length === 1 ? '' : 's'} added
-                </span>
-              </div>
-
-              {/* Tag Input Field & Add Button */}
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={tagInput}
-                  onChange={(e) => setTagInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAddTag();
-                    }
-                  }}
-                  placeholder="Type tag (e.g. Oily Skin, Fair Skin, Anti-Aging) & press Enter..."
-                  className="flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-xs text-slate-800 bg-white focus:outline-none focus:border-[#0096C7]"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleAddTag()}
-                  className="px-3.5 py-1.5 bg-[#0096C7] hover:bg-[#0077b6] text-white text-xs font-semibold rounded-lg transition cursor-pointer shrink-0 shadow-xs"
-                >
-                  + Add Tag
-                </button>
-              </div>
-
-              {/* Active Selected Tags Pills */}
-              {formData.tags.length > 0 && (
-                <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                  {formData.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800 border border-sky-200 shadow-xs"
-                    >
-                      <span>#{tag}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveTag(tag)}
-                        className="text-sky-600 hover:text-rose-600 font-bold ml-0.5 text-xs cursor-pointer transition-colors"
-                        title="Remove tag"
-                      >
-                        &times;
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {/* Quick Tag by Brand */}
-              <div className="pt-2 border-t border-slate-200/80">
-                <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5 flex items-center justify-between">
-                  <span>🏷️ Quick Tag by Brand (Click to assign brand tag):</span>
-                  <span className="text-[10px] text-slate-400 font-normal">Click to toggle tag</span>
-                </div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {allAvailableBrands.map((brandName) => {
-                    const isSelected = formData.tags.some(
-                      (t) => t.toLowerCase() === brandName.toLowerCase()
-                    );
-                    return (
-                      <button
-                        key={brandName}
-                        type="button"
-                        onClick={() => handleTogglePresetTag(brandName)}
-                        className={`text-[11px] px-2.5 py-0.5 rounded-full border transition cursor-pointer font-medium ${
-                          isSelected
-                            ? 'bg-amber-500 border-amber-500 text-white shadow-xs'
-                            : 'bg-amber-50/70 border-amber-200 text-amber-800 hover:border-amber-400 hover:bg-amber-100'
-                        }`}
-                      >
-                        {isSelected ? '✓ #' : '+ #'}
-                        {brandName}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Quick Presets / Suggestions */}
-              <div className="pt-2 border-t border-slate-200/80">
-                <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
-                  Popular & Beauty / Skincare Presets (Click to toggle):
-                </div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {PRESET_TAGS.map((preset) => {
-                    const isSelected = formData.tags.some(
-                      (t) => t.toLowerCase() === preset.toLowerCase()
-                    );
-                    return (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => handleTogglePresetTag(preset)}
-                        className={`text-[11px] px-2.5 py-0.5 rounded-full border transition cursor-pointer font-medium ${
-                          isSelected
-                            ? 'bg-sky-600 border-sky-600 text-white shadow-xs'
-                            : 'bg-white border-slate-200 text-slate-600 hover:border-sky-400 hover:text-[#0096C7]'
-                        }`}
-                      >
-                        {isSelected ? '✓ ' : '+ '}
-                        {preset}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
+          </div>
+          ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <AppInput
                 label="Short Description / Highlights"
                 value={formData.shortDescription}
                 onChange={(e) => setFormData({ ...formData, shortDescription: e.target.value })}
-                placeholder="Brief summary sentence..."
+                placeholder="Hi-Res dual-driver wireless earbuds with 32hr charging case."
               />
             </div>
 
@@ -1120,17 +1216,34 @@ export const ProductManagement: React.FC = () => {
               />
             </div>
 
-            <div className="sm:col-span-2 pt-1">
-              <Checkbox
-                checked={formData.isFeatured}
-                onChange={(e) => setFormData({ ...formData, isFeatured: e.target.checked })}
-              >
-                <span className="text-xs font-medium text-slate-700">
-                  Feature in storefront showcase header banner
-                </span>
-              </Checkbox>
+            <div className="sm:col-span-2 pt-2 border-t border-slate-100">
+              <div className="text-xs font-bold text-slate-800 mb-3 flex items-center gap-2">
+                <span className="w-1 h-4 rounded-full bg-[#0096C7]" />
+                <span>Specifications &amp; Technical Details</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <AppInput
+                  label="Warranty"
+                  value={formData.warranty}
+                  onChange={(e) => setFormData({ ...formData, warranty: e.target.value })}
+                  placeholder="100% Authentic Guarantee"
+                />
+                <AppInput
+                  label="Returns"
+                  value={formData.returns}
+                  onChange={(e) => setFormData({ ...formData, returns: e.target.value })}
+                  placeholder="14 Days Free Returns"
+                />
+                <AppInput
+                  label="Packaging"
+                  value={formData.packaging}
+                  onChange={(e) => setFormData({ ...formData, packaging: e.target.value })}
+                  placeholder="Eco-Friendly Artisan Cured Box"
+                />
+              </div>
             </div>
           </div>
+          )}
         </form>
       </AppModal>
 

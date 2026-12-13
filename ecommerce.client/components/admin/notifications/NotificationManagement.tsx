@@ -81,11 +81,11 @@ export const NotificationManagement: React.FC = () => {
     if (notif.link) {
       navigate(notif.link);
     } else if (notif.type === 'order') {
-      navigate('/admin/orders');
+      navigate('/portal/orders');
     } else if (notif.type === 'stock') {
-      navigate('/admin/inventory');
+      navigate('/portal/inventory');
     } else if (notif.type === 'user') {
-      navigate('/admin/accounts/clients');
+      navigate('/portal/accounts/clients');
     }
   };
 
@@ -141,7 +141,7 @@ export const NotificationManagement: React.FC = () => {
           items={[
             {
               title: (
-                <Link to="/admin" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
+                <Link to="/portal" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
                   Admin
                 </Link>
               ),

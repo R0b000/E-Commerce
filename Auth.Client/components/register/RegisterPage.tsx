@@ -14,7 +14,7 @@ export const RegisterPage = () => {
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/admin');
+      navigate('/portal');
     }
   }, [isAuthenticated, navigate]);
 
@@ -23,7 +23,7 @@ export const RegisterPage = () => {
     setError(null);
     try {
       await register(data);
-      navigate('/admin');
+      navigate('/portal');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed');
     } finally {

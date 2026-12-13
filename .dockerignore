@@ -7,7 +7,8 @@
 Dockerfile*
 .dockerignore
 docs
-tts
+tts/api/venv
+tts/api/__pycache__
 deploy
 *.zip
 npm-debug.log*

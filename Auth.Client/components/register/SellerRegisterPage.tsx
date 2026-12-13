@@ -34,7 +34,7 @@ export const SellerRegisterPage = () => {
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/admin');
+      navigate('/portal');
     }
   }, [isAuthenticated, navigate]);
 

@@ -278,15 +278,15 @@ export const UserRoleManagement: React.FC = () => {
           items={[
             {
               title: (
-                <Link to="/admin" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
+                <Link to="/portal" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
                   Admin
                 </Link>
               ),
             },
             {
               title: (
-                <Link to="/admin/roles" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
-                  Designation Setup
+                <Link to="/portal/roles" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
+                  Role Setup
                 </Link>
               ),
             },
@@ -297,7 +297,7 @@ export const UserRoleManagement: React.FC = () => {
         />
 
         <Link
-          to="/admin/permissions"
+          to="/portal/permissions"
           className="text-[11px] text-[#0096C7] hover:underline font-semibold flex items-center gap-1"
         >
           <SafetyCertificateOutlined />
@@ -534,7 +534,7 @@ export const UserRoleManagement: React.FC = () => {
               <span>Refresh</span>
             </button>
             <Link
-              to="/admin/roles"
+              to="/portal/roles"
               className="flex-1 h-[32px] flex items-center justify-center gap-1.5 bg-sky-50 hover:bg-sky-100 text-[#0096C7] border border-sky-200 font-semibold text-xs rounded-md transition-colors"
             >
               <KeyOutlined className="text-xs" />

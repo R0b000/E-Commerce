@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { RouteConfig } from 'shared-ui/router/RouteRenderer.types';
+import { useToast } from '../context/ToastContext';
 import { PublicLayout } from '../components/store/PublicLayout';
 import { StoreHomePage } from '../components/store/StoreHomePage';
 import { ProductDetailPage } from '../components/store/ProductDetailPage';
@@ -34,10 +36,30 @@ import SalesReviewReport from '../components/admin/reports/SalesReviewReport';
 import SellerReviewReport from '../components/admin/reports/SellerReviewReport';
 import SystemSetupPage from '../components/admin/setup/SystemSetupPage';
 import PaymentSetupPage from '../components/admin/setup/PaymentSetupPage';
+import TagSetupPage from '../components/admin/setup/TagSetupPage';
+import MyOrdersPage from '../components/admin/orders/MyOrdersPage';
+import CancelledOrdersPage from '../components/admin/orders/CancelledOrdersPage';
+import MyPaymentsPage from '../components/admin/billing/MyPaymentsPage';
 
 import { LoginPage } from '../../Auth.Client/components/login/LoginPage';
 import { RegisterPage } from '../../Auth.Client/components/register/RegisterPage';
 import { SellerRegisterPage } from '../../Auth.Client/components/register/SellerRegisterPage';
+
+const InvalidRouteFallback: React.FC = () => {
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+  const notifiedRef = useRef(false);
+
+  useEffect(() => {
+    if (!notifiedRef.current) {
+      notifiedRef.current = true;
+      showToast('Invalid route — redirected to home', 'error');
+    }
+    navigate('/', { replace: true });
+  }, [navigate, showToast]);
+
+  return null;
+};
 
 export const EcommerceRoutes: RouteConfig = {
   layout: '',
@@ -60,7 +82,7 @@ export const EcommerceRoutes: RouteConfig = {
       ],
     },
     {
-      path: '/admin',
+      path: '/portal',
       element: AuthorizedLayout,
       children: [
         { index: true, element: DashboardOverview },
@@ -93,10 +115,16 @@ export const EcommerceRoutes: RouteConfig = {
         { path: 'reports/seller-review', element: SellerReviewReport },
         { path: 'system-setup', element: SystemSetupPage },
         { path: 'payment-setup', element: PaymentSetupPage },
+        { path: 'tag-setup', element: TagSetupPage },
+        { path: 'my-orders', element: MyOrdersPage },
+        { path: 'cancelled-orders', element: CancelledOrdersPage },
+        { path: 'my-payments', element: MyPaymentsPage },
+        { path: '*', element: InvalidRouteFallback },
       ],
     },
     { path: '/login', element: LoginPage },
     { path: '/register', element: RegisterPage },
     { path: '/register/seller', element: SellerRegisterPage },
+    { path: '*', element: InvalidRouteFallback },
   ],
 };

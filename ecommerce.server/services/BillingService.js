@@ -4,74 +4,115 @@ const { Response: ApiResponse } = require('../../Shared/API/wrappers/Response');
 
 class BillingService {
   /**
-   * Helper: Automatically generate invoices from existing orders if none exist
+   * Helper: Create or update a Billing invoice for a given Order
+   */
+  async syncInvoiceForOrder(order) {
+    try {
+      if (!order || !order.orderNumber) return null;
+      const isPaid = order.paymentStatus === 'paid';
+      const mappedStatus = isPaid
+        ? 'paid'
+        : order.paymentStatus === 'failed'
+        ? 'overdue'
+        : order.paymentStatus === 'refunded'
+        ? 'refunded'
+        : 'pending';
+
+      const existing = await Billing.findOne({
+        $or: [{ order: order._id }, { orderNumber: order.orderNumber }],
+      });
+
+      if (existing) {
+        let dirty = false;
+        if (existing.paymentStatus !== mappedStatus) {
+          existing.paymentStatus = mappedStatus;
+          if (isPaid && !existing.paidAt) existing.paidAt = order.updatedAt || new Date();
+          dirty = true;
+        }
+        if (order.paymentMethod && existing.paymentMethod !== order.paymentMethod) {
+          existing.paymentMethod = order.paymentMethod;
+          dirty = true;
+        }
+        if (dirty) await existing.save();
+        return existing;
+      }
+
+      const billingItems = (order.items || []).map((it) => ({
+        name: it.name || 'Himalayan Artisan Item',
+        description: `Product item from order ${order.orderNumber}`,
+        quantity: it.quantity || 1,
+        unitPrice: it.price || 0,
+        total: (it.price || 0) * (it.quantity || 1),
+      }));
+
+      const subtotal = order.subtotal || order.totalAmount || 0;
+      const taxAmount = order.taxAmount ?? Math.round(subtotal * 0.13 * 100) / 100;
+      const shippingAmount = order.shippingAmount || order.shippingCost || 0;
+      const totalAmount = order.totalAmount || subtotal + taxAmount + shippingAmount;
+
+      const count = await Billing.countDocuments();
+      const invNum = `INV-${new Date().getFullYear()}-${String(1001 + count).padStart(4, '0')}`;
+
+      return await Billing.create({
+        invoiceNumber: invNum,
+        order: order._id,
+        orderNumber: order.orderNumber,
+        customer: {
+          userId: order.user || null,
+          name: order.customer?.name || 'Valued Customer',
+          email: order.customer?.email || 'customer@example.com',
+          phone: order.customer?.phone || '',
+        },
+        billingAddress: {
+          street: order.shippingAddress?.street || 'Durbar Marg',
+          city: order.shippingAddress?.city || 'Kathmandu',
+          state: order.shippingAddress?.state || 'Bagmati',
+          zipCode: order.shippingAddress?.zipCode || '',
+          country: order.shippingAddress?.country || 'Nepal',
+        },
+        items:
+          billingItems.length > 0
+            ? billingItems
+            : [
+                {
+                  name: 'Order Fulfillment Package',
+                  description: `Transaction for order ${order.orderNumber}`,
+                  quantity: 1,
+                  unitPrice: subtotal,
+                  total: subtotal,
+                },
+              ],
+        subtotal,
+        taxRate: 13,
+        taxAmount,
+        shippingAmount,
+        totalAmount,
+        currency: 'USD',
+        paymentMethod: order.paymentMethod || 'credit_card',
+        paymentStatus: mappedStatus,
+        issuedDate: order.createdAt || new Date(),
+        dueDate: new Date(
+          new Date(order.createdAt || Date.now()).getTime() + 14 * 24 * 60 * 60 * 1000
+        ),
+        paidAt: isPaid ? order.updatedAt || order.createdAt || new Date() : null,
+        notes: `Generated from Order ${order.orderNumber}`,
+      });
+    } catch (err) {
+      console.error('[BillingService.syncInvoiceForOrder] Error:', err);
+      return null;
+    }
+  }
+
+  /**
+   * Helper: Automatically generate or sync invoices for any orders missing an invoice
    */
   async autoSyncFromOrders() {
     try {
-      const billingCount = await Billing.countDocuments();
-      if (billingCount > 0) return;
-
       const orders = await Order.find().sort({ createdAt: 1 }).lean();
       if (!orders || orders.length === 0) return;
 
-      let counter = 1001;
       for (const order of orders) {
-        const invNum = `INV-2026-${String(counter).padStart(4, '0')}`;
-        counter++;
-
-        const billingItems = (order.items || []).map((it) => ({
-          name: it.name || 'Himalayan Artisan Item',
-          description: `Product item from order ${order.orderNumber}`,
-          quantity: it.quantity || 1,
-          unitPrice: it.price || 0,
-          total: (it.price || 0) * (it.quantity || 1),
-        }));
-
-        const isPaid = order.paymentStatus === 'paid';
-        const subtotal = order.subtotal || order.totalAmount || 0;
-        const taxAmount = order.taxAmount || Math.round(subtotal * 0.13 * 100) / 100;
-        const shippingAmount = order.shippingAmount || 0;
-        const totalAmount = order.totalAmount || (subtotal + taxAmount + shippingAmount);
-
-        await Billing.create({
-          invoiceNumber: invNum,
-          order: order._id,
-          orderNumber: order.orderNumber,
-          customer: {
-            userId: order.user || null,
-            name: order.customer?.name || 'Valued Customer',
-            email: order.customer?.email || 'customer@example.com',
-            phone: order.customer?.phone || '',
-          },
-          billingAddress: {
-            street: order.shippingAddress?.street || 'Durbar Marg',
-            city: order.shippingAddress?.city || 'Kathmandu',
-            state: order.shippingAddress?.state || 'Bagmati',
-            zipCode: order.shippingAddress?.zipCode || '44600',
-            country: order.shippingAddress?.country || 'Nepal',
-          },
-          items: billingItems.length > 0 ? billingItems : [
-            {
-              name: 'Order Fulfillment Package',
-              description: `Transaction for order ${order.orderNumber}`,
-              quantity: 1,
-              unitPrice: subtotal,
-              total: subtotal,
-            },
-          ],
-          subtotal,
-          taxRate: 13,
-          taxAmount,
-          shippingAmount,
-          totalAmount,
-          currency: 'USD',
-          paymentMethod: order.paymentMethod || 'credit_card',
-          paymentStatus: isPaid ? 'paid' : (order.paymentStatus === 'failed' ? 'overdue' : 'pending'),
-          issuedDate: order.createdAt || new Date(),
-          dueDate: new Date(new Date(order.createdAt || Date.now()).getTime() + 14 * 24 * 60 * 60 * 1000),
-          paidAt: isPaid ? (order.updatedAt || order.createdAt || new Date()) : null,
-          notes: `Generated from Order ${order.orderNumber}`,
-        });
+        await this.syncInvoiceForOrder(order);
       }
     } catch (err) {
       console.error('[BillingService.autoSyncFromOrders] Error:', err);

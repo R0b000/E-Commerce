@@ -10,8 +10,6 @@ const DEFAULT_GATEWAYS = [
   { gateway: 'cash_on_delivery', displayName: 'Cash on Delivery', enabled: true, mode: 'live' },
   { gateway: 'esewa', displayName: 'eSewa ePay', enabled: true, mode: 'sandbox' },
   { gateway: 'khalti', displayName: 'Khalti Pay', enabled: true, mode: 'sandbox' },
-  { gateway: 'stripe', displayName: 'Stripe (Credit / Debit Card)', enabled: false, mode: 'sandbox' },
-  { gateway: 'paypal', displayName: 'PayPal', enabled: false, mode: 'sandbox' },
 ];
 
 async function ensureDefaultGateways() {

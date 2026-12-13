@@ -28,7 +28,8 @@ import {
   LoadingOutlined,
   FullscreenOutlined,
 } from '@ant-design/icons';
-import { Tag, Spin, Tooltip, Upload, Modal, Progress } from 'antd';
+import { Tag, Spin, Tooltip, Modal, Progress } from 'antd';
+import { AppImageUpload } from 'shared-components';
 import { Link } from 'react-router-dom';
 import { useAuth } from 'auth-client/hooks/useAuth';
 import { authAPIService } from 'auth-client/services/AuthAPIService';
@@ -86,7 +87,7 @@ export const UserProfile: React.FC = () => {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
 
-  const handleAvatarUpload = async (file: File) => {
+  const handleAvatarUpload = async (file: File): Promise<string | void> => {
     setUploadingAvatar(true);
     setUploadProgress(0);
     try {
@@ -96,6 +97,7 @@ export const UserProfile: React.FC = () => {
       if (res.success && res.data?.url) {
         setAvatarUrl(res.data.url);
         showToast('Avatar uploaded to Cloudinary! Click "Save Profile Changes" to persist.', 'success');
+        return res.data.url;
       } else {
         showToast(res.messages?.[0] || 'Image upload failed', 'error');
       }
@@ -105,7 +107,6 @@ export const UserProfile: React.FC = () => {
       setUploadingAvatar(false);
       setUploadProgress(0);
     }
-    return false;
   };
 
   const handleRemovePhoto = () => {
@@ -547,7 +548,7 @@ export const UserProfile: React.FC = () => {
 
                     <div className="mt-4 pt-3 border-t border-slate-100">
                       <Link
-                        to="/admin/security"
+                        to="/portal/security"
                         className="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold flex items-center justify-center gap-2 transition"
                       >
                         <KeyOutlined className="text-purple-500 text-xs" />
@@ -592,53 +593,16 @@ export const UserProfile: React.FC = () => {
               <div className={`p-5 rounded-2xl ${fbPanel} space-y-4`}>
                 <div className={`text-xs font-bold ${fbTextPrimary}`}>Profile Photograph</div>
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-                  <div className="w-20 h-20 rounded-full overflow-hidden bg-gradient-to-tr from-[#0096c7] to-cyan-400 text-white flex items-center justify-center text-2xl font-bold shrink-0 border-2 border-[#0096c7]/50 shadow-md">
-                    {avatarUrl ? (
-                      <img src={avatarUrl} alt="Avatar Preview" className="w-full h-full object-cover" />
-                    ) : (
-                      avatarInitial
-                    )}
-                  </div>
+                  <AppImageUpload
+                    type="single"
+                    value={avatarUrl}
+                    onChange={(url) => setAvatarUrl(url)}
+                    onUpload={handleAvatarUpload}
+                    loading={uploadingAvatar}
+                    fallbackInitial={avatarInitial}
+                  />
 
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Upload
-                        beforeUpload={(file) => {
-                          handleAvatarUpload(file);
-                          return false;
-                        }}
-                        showUploadList={false}
-                        accept="image/*"
-                        disabled={uploadingAvatar}
-                      >
-                        <button
-                          type="button"
-                          disabled={uploadingAvatar}
-                          className="px-3.5 py-1.5 rounded-lg bg-[#0096c7] hover:bg-[#0077b6] text-white text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer shadow-sm disabled:opacity-50"
-                        >
-                          {uploadingAvatar ? <LoadingOutlined spin className="text-xs" /> : <UploadOutlined className="text-xs" />}
-                          <span>
-                            {uploadingAvatar
-                              ? uploadProgress === 100
-                                ? 'Processing on Cloudinary...'
-                                : `Uploading ${uploadProgress}%...`
-                              : 'Upload New Photo'}
-                          </span>
-                        </button>
-                      </Upload>
-
-                      {avatarUrl && (
-                        <button
-                          type="button"
-                          onClick={handleRemovePhoto}
-                          className={`px-3 py-1.5 rounded-lg ${fbSubPanel} hover:bg-rose-500/20 hover:text-rose-400 text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer ${fbTextPrimary}`}
-                        >
-                          <DeleteOutlined className="text-xs text-rose-400" />
-                          <span>Remove</span>
-                        </button>
-                      )}
-                    </div>
-
+                  <div className="space-y-2 flex-1 min-w-0">
                     {uploadingAvatar && (
                       <div className="w-full max-w-xs space-y-1">
                         <div className="flex items-center justify-between text-[11px] font-semibold text-[#0096c7]">
@@ -657,7 +621,7 @@ export const UserProfile: React.FC = () => {
                       </div>
                     )}
                     <p className={`text-[10px] ${fbTextSecondary}`}>
-                      Directly uploads to Cloudinary folder <code className="text-[10px] bg-slate-100 text-slate-700 px-1 py-0.5 rounded font-mono">HimalayaOnlineShop</code>. Click &quot;Save Profile Changes&quot; below to save.
+                      Click to upload, drag &amp; drop, or paste (<kbd className="px-1 py-0.5 bg-slate-100 rounded text-[9px] font-mono">Ctrl+V</kbd>) an image or URL. Directly uploads to Cloudinary folder <code className="text-[10px] bg-slate-100 text-slate-700 px-1 py-0.5 rounded font-mono">HimalayaOnlineShop</code>. Click &quot;Save Profile Changes&quot; below to save.
                     </p>
                   </div>
                 </div>
@@ -887,7 +851,7 @@ export const UserProfile: React.FC = () => {
 
                 <div className="pt-2 flex items-center justify-between">
                   <Link
-                    to="/admin/security"
+                    to="/portal/security"
                     className="text-xs text-[#0096c7] font-semibold hover:underline inline-flex items-center gap-1.5"
                   >
                     <KeyOutlined />

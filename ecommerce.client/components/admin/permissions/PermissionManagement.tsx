@@ -149,7 +149,7 @@ export const PermissionManagement: React.FC = () => {
     const getCodePrefix = (path?: string, name?: string) => {
       if (path) {
         const clean = path
-          .replace(/^\/admin\/?/, '')
+          .replace(/^\/(portal|admin)\/?/, '')
           .replace(/^\//, '')
           .replace(/\//g, '_')
           .replace(/-/g, '_');
@@ -257,7 +257,10 @@ export const PermissionManagement: React.FC = () => {
           flattenedMenus.push(childMenu);
 
           const prefix = getCodePrefix(child.path, child.name);
-          const types = ['Read', 'Create', 'Update', 'Delete'];
+          const types =
+            prefix === 'orders'
+              ? ['Read', 'Create', 'Update', 'Delete', 'Tracking']
+              : ['Read', 'Create', 'Update', 'Delete'];
           permMap.set(
             childId,
             types.map((type) => {
@@ -482,14 +485,14 @@ export const PermissionManagement: React.FC = () => {
           items={[
             {
               title: (
-                <Link to="/admin" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
+                <Link to="/portal" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
                   Admin
                 </Link>
               ),
             },
             {
               title: (
-                <Link to="/admin/roles" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
+                <Link to="/portal/roles" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
                   Roles & Access
                 </Link>
               ),
@@ -502,7 +505,7 @@ export const PermissionManagement: React.FC = () => {
 
         <div className="flex items-center gap-2">
           <Link
-            to="/admin/user-roles"
+            to="/portal/user-roles"
             className="text-xs text-[#0096c7] hover:underline font-semibold flex items-center gap-1"
           >
             <TeamOutlined />
@@ -531,7 +534,7 @@ export const PermissionManagement: React.FC = () => {
                   setCurrentPage(1);
                 }}
                 options={roles.map((r) => ({
-                  label: `${r.label || r.name} (${r.name})`,
+                  label: r.name.charAt(0).toUpperCase() + r.name.slice(1),
                   value: r.name,
                 }))}
               />
@@ -662,15 +665,16 @@ export const PermissionManagement: React.FC = () => {
                 <th className="py-2.5 px-3 !text-center font-medium text-[12px]">Create / Add</th>
                 <th className="py-2.5 px-3 !text-center font-medium text-[12px]">Update / Edit</th>
                 <th className="py-2.5 px-3 !text-center font-medium text-[12px]">Delete / Remove</th>
+                <th className="py-2.5 px-3 !text-center font-medium text-[12px]">Tracking</th>
                 <th className="py-2.5 px-6 !text-right font-medium text-[12px]">Row Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
-                <TableSkeleton columns={7} rows={8} hasAvatar={false} />
+                <TableSkeleton columns={8} rows={8} hasAvatar={false} />
               ) : displayedMenus.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400 text-xs">
+                  <td colSpan={8} className="py-12 text-center text-slate-400 text-xs">
                     No modules found matching your search or filters.
                   </td>
                 </tr>
@@ -683,6 +687,7 @@ export const PermissionManagement: React.FC = () => {
                     (p) => p.type.toLowerCase() === 'update' || p.type.toLowerCase() === 'edit'
                   );
                   const deletePerm = perms.find((p) => p.type.toLowerCase() === 'delete');
+                  const trackingPerm = perms.find((p) => p.type.toLowerCase() === 'tracking');
 
                   const allRowChecked =
                     perms.length > 0 && perms.every((p) => isPermissionAssigned(p.code));
@@ -802,6 +807,29 @@ export const PermissionManagement: React.FC = () => {
                               <CheckOutlined className="text-[10px]" />
                             ) : null}
                             <span>Delete</span>
+                          </button>
+                        ) : (
+                          <span className="text-slate-300 font-mono">-</span>
+                        )}
+                      </td>
+
+                      {/* Tracking Permission Pill (Orders) */}
+                      <td className="py-3 px-3 text-center whitespace-nowrap">
+                        {trackingPerm ? (
+                          <button
+                            type="button"
+                            onClick={() => handleToggle(trackingPerm.code)}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-bold transition-all cursor-pointer ${
+                              isPermissionAssigned(trackingPerm.code)
+                                ? 'bg-[#0096C7] text-white shadow-2xs'
+                                : 'bg-slate-100 text-slate-400 hover:bg-slate-200 border border-slate-200'
+                            }`}
+                            title={trackingPerm.code}
+                          >
+                            {isPermissionAssigned(trackingPerm.code) ? (
+                              <CheckOutlined className="text-[10px]" />
+                            ) : null}
+                            <span>Tracking</span>
                           </button>
                         ) : (
                           <span className="text-slate-300 font-mono">-</span>

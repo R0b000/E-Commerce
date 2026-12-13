@@ -163,7 +163,7 @@ export const MenuManagement: React.FC = () => {
       if (menusRes.success && menusRes.data) {
         setMenus(
           menusRes.data.filter(
-            (m: MenuItem) => m.path && (m.path.startsWith('/admin') || m.path === '#')
+            (m: MenuItem) => m.path && (m.path.startsWith('/portal') || m.path === '#')
           )
         );
       }
@@ -338,7 +338,7 @@ export const MenuManagement: React.FC = () => {
     setEditingMenu(null);
     setFormName('');
     setFormNameNepali('');
-    setFormPath('/admin/');
+    setFormPath('/portal/');
     const nextOrder = menus.length > 0 ? Math.max(...menus.map((m) => m.order || 0)) + 1 : 1;
     setFormOrder(nextOrder);
     setFormIcon('dashboard');
@@ -472,7 +472,7 @@ export const MenuManagement: React.FC = () => {
           items={[
             {
               title: (
-                <Link to="/admin" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
+                <Link to="/portal" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
                   Admin
                 </Link>
               ),
@@ -791,7 +791,7 @@ export const MenuManagement: React.FC = () => {
               </label>
               <input
                 type="text"
-                placeholder="/admin/example"
+                placeholder="/portal/example"
                 value={formPath}
                 onChange={(e) => setFormPath(e.target.value)}
                 required

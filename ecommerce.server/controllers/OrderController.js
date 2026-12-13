@@ -24,8 +24,30 @@ orderRouter.post('/', optionalAuth, async (req, res) => {
 });
 
 // Admin & Seller: Update order status / tracking number
-orderRouter.patch('/:id/status', authenticateToken, requireRole('admin', 'seller'), async (req, res) => {
+orderRouter.patch('/:id/status', authenticateToken, requireRole('admin', 'seller', 'manager'), async (req, res) => {
   const result = await orderService.updateOrderStatus(req.params.id, req.body, req.user);
+  res.status(result.statusCode || 200).json(result);
+});
+
+// Multi-Seller Hub Fulfillment: Update per-item hubStatus
+orderRouter.patch('/:id/item-hub-status', authenticateToken, requireRole('admin', 'seller', 'manager'), async (req, res) => {
+  const result = await orderService.updateItemHubStatus(req.params.id, req.body, req.user);
+  res.status(result.statusCode || 200).json(result);
+});
+
+// Customer: Cancel own order (pending or processing only, with remarks)
+orderRouter.patch('/:id/cancel', authenticateToken, async (req, res) => {
+  const result = await orderService.cancelMyOrder(
+    req.params.id,
+    req.user,
+    req.body?.remarks || req.body?.cancellationRemarks || ''
+  );
+  res.status(result.statusCode || 200).json(result);
+});
+
+// Customer: Edit own unpaid order (pending or processing only)
+orderRouter.patch('/:id/edit', authenticateToken, async (req, res) => {
+  const result = await orderService.updateMyOrder(req.params.id, req.body, req.user);
   res.status(result.statusCode || 200).json(result);
 });
 

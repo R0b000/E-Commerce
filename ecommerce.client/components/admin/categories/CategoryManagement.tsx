@@ -26,6 +26,7 @@ import {
   AppInput,
   AppSelect,
   AppModal,
+  AppImageUpload,
   TableSkeleton,
   StatusBadge,
 } from 'shared-components';
@@ -262,7 +263,7 @@ export const CategoryManagement: React.FC = () => {
           items={[
             {
               title: (
-                <Link to="/admin" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
+                <Link to="/portal" className="text-slate-500 hover:text-[#0096C7] transition-colors font-semibold">
                   Admin
                 </Link>
               ),
@@ -672,56 +673,20 @@ export const CategoryManagement: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Category Image (Cloudinary)
-            </label>
-            <div className="flex flex-col sm:flex-row items-start gap-4 p-3 bg-slate-50 border border-slate-200 rounded-lg">
-              {formData.image ? (
-                <div className="relative group w-20 h-20 rounded-lg overflow-hidden border border-slate-300 bg-white flex-shrink-0 shadow-sm">
-                  <img
-                    src={formData.image}
-                    alt="Category preview"
-                    className="w-full h-full object-cover"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setFormData((prev) => ({ ...prev, image: '' }))}
-                    className="absolute inset-0 bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs font-medium cursor-pointer"
-                  >
-                    <DeleteOutlined className="mr-1" /> Remove
-                  </button>
-                </div>
-              ) : (
-                <div className="w-20 h-20 rounded-lg border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center text-slate-400 flex-shrink-0">
-                  <PictureOutlined style={{ fontSize: '22px' }} />
-                  <span className="text-[10px] mt-1 text-slate-500">No Image</span>
-                </div>
-              )}
-
-              <div className="flex-1 space-y-2">
-                <Upload
-                  beforeUpload={(file) => {
-                    handleImageUpload(file);
-                    return false;
-                  }}
-                  showUploadList={false}
-                  accept="image/*"
-                  disabled={uploadingImage}
-                >
-                  <button
-                    type="button"
-                    disabled={uploadingImage}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors shadow-sm cursor-pointer disabled:opacity-50"
-                  >
-                    {uploadingImage ? <LoadingOutlined spin /> : <UploadOutlined />}
-                    <span>{uploadingImage ? 'Uploading to Cloudinary...' : (formData.image ? 'Replace Image' : 'Upload Image')}</span>
-                  </button>
-                </Upload>
-                <p className="text-[11px] text-slate-500 leading-tight">
-                  Uploads directly to Cloudinary folder <code className="text-[10px] bg-slate-200 px-1 py-0.5 rounded font-mono text-slate-700">HimalayaOnlineShop</code>.
-                </p>
-              </div>
-            </div>
+            <AppImageUpload
+              type="single"
+              label="Category Image (Cloudinary)"
+              value={formData.image}
+              onChange={(url) => setFormData((prev) => ({ ...prev, image: url }))}
+              onUpload={async (file) => {
+                const res = await ecommerceService.uploadImage(file, 'HimalayaOnlineShop');
+                if (res.success && res.data?.url) {
+                  showToast('Category image uploaded to Cloudinary successfully', 'success');
+                  return res.data.url;
+                }
+                showToast(res.messages?.[0] || 'Image upload failed', 'error');
+              }}
+            />
           </div>
 
           <div>

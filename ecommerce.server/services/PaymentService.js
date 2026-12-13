@@ -1,30 +1,45 @@
 const axios = require('axios');
 const crypto = require('crypto');
 const { Order } = require('../models/database/Order');
+const { PaymentConfig } = require('../models/database/PaymentConfig');
+const { BillingService } = require('./BillingService');
+const { decryptSecret } = require('../utils/cryptoHelper');
 const { Response: ApiResponse } = require('../../Shared/API/wrappers/Response');
 
 class PaymentService {
-  constructor() {
-    this.khaltiSecretKey =
-      process.env.KHALTI_SECRET_KEY || 'test_secret_key_68622c1f78d1445da3b450f30f08a54a';
-    this.khaltiPublicKey =
-      process.env.KHALTI_PUBLIC_KEY || 'test_public_key_dc74e0fd57cb46cd93832aee0a505b64';
-    this.khaltiGatewayUrl =
-      process.env.KHALTI_GATEWAY_URL || 'https://a.khalti.com/api/v2/epayment';
+  /**
+   * Loads and decrypts gateway configuration directly from MongoDB on every call.
+   * Never reads secrets from process.env and never exposes secrets to the client.
+   */
+  async getGatewayConfig(gateway) {
+    const doc = await PaymentConfig.findOne({ gateway: gateway.toLowerCase() }).lean();
+    if (!doc) {
+      return { error: `Payment gateway "${gateway}" is not configured in database` };
+    }
+    if (!doc.enabled) {
+      return { error: `${doc.displayName || gateway} is currently disabled` };
+    }
 
-    this.esewaProductCode = process.env.ESEWA_PRODUCT_CODE || 'EPAYTEST';
-    this.esewaSecretKey = process.env.ESEWA_SECRET_KEY || '8gBm/:&EnhH.1/q';
-    this.esewaGatewayUrl =
-      process.env.ESEWA_GATEWAY_URL || 'https://rc-epay.esewa.com.np/api/epay/main/v2/form';
+    const clientId = decryptSecret(doc.clientIdEncrypted);
+    const secretKey = decryptSecret(doc.secretKeyEncrypted);
+    const mode = doc.mode === 'live' ? 'live' : 'sandbox';
+
+    return {
+      gateway: doc.gateway,
+      displayName: doc.displayName,
+      mode,
+      clientId,
+      secretKey,
+    };
   }
 
   /**
-   * Generates eSewa v2 HMAC SHA256 signature
+   * Generates eSewa v2 HMAC SHA256 signature using the DB secret key
    */
-  generateEsewaSignature(totalAmount, transactionUuid, productCode) {
+  generateEsewaSignature(totalAmount, transactionUuid, productCode, secretKey) {
     const signatureData = `total_amount=${totalAmount},transaction_uuid=${transactionUuid},product_code=${productCode}`;
     return crypto
-      .createHmac('sha256', this.esewaSecretKey)
+      .createHmac('sha256', secretKey)
       .update(signatureData)
       .digest('base64');
   }
@@ -34,6 +49,23 @@ class PaymentService {
    */
   async initiateKhaltiPayment({ orderId, amount, customerInfo, returnUrl, websiteUrl }) {
     try {
+      const config = await this.getGatewayConfig('khalti');
+      if (config.error) {
+        return ApiResponse.fail(config.error, [config.error], 400);
+      }
+      if (!config.secretKey) {
+        return ApiResponse.fail(
+          'Khalti secret key is not configured in Payment Setup',
+          ['Missing Khalti secret key in database'],
+          400
+        );
+      }
+
+      const khaltiGatewayUrl =
+        config.mode === 'live'
+          ? 'https://khalti.com/api/v2/epayment'
+          : 'https://a.khalti.com/api/v2/epayment';
+
       const order = await Order.findById(orderId);
       if (!order) {
         return ApiResponse.fail('Order not found', [], 404);
@@ -56,16 +88,15 @@ class PaymentService {
       };
 
       try {
-        const response = await axios.post(`${this.khaltiGatewayUrl}/initiate/`, payload, {
+        const response = await axios.post(`${khaltiGatewayUrl}/initiate/`, payload, {
           headers: {
-            Authorization: `Key ${this.khaltiSecretKey}`,
+            Authorization: `Key ${config.secretKey}`,
             'Content-Type': 'application/json',
           },
           timeout: 10000,
         });
 
         if (response.data && response.data.payment_url) {
-          // Record pidx in order
           order.paymentMethod = 'khalti';
           order.paymentDetails = {
             ...(order.paymentDetails || {}),
@@ -86,7 +117,7 @@ class PaymentService {
         console.warn('Khalti live API error, activating fallback simulation:', apiError.message);
       }
 
-      // Graceful fallback simulation when external API is unreachable or in offline test mode
+      // Graceful fallback simulation when external API is unreachable or in offline sandbox mode
       const simPidx = `KHL-SIM-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
       const simUrl = `http://localhost:3000/payment/verify/khalti?orderId=${order._id}&pidx=${simPidx}&status=Completed&amount=${amountInPaisa}&purchase_order_id=${order.orderNumber}`;
 
@@ -116,6 +147,23 @@ class PaymentService {
    */
   async verifyKhaltiPayment({ pidx, orderId }) {
     try {
+      const config = await this.getGatewayConfig('khalti');
+      if (config.error) {
+        return ApiResponse.fail(config.error, [config.error], 400);
+      }
+      if (!config.secretKey) {
+        return ApiResponse.fail(
+          'Khalti secret key is not configured in Payment Setup',
+          ['Missing Khalti secret key in database'],
+          400
+        );
+      }
+
+      const khaltiGatewayUrl =
+        config.mode === 'live'
+          ? 'https://khalti.com/api/v2/epayment'
+          : 'https://a.khalti.com/api/v2/epayment';
+
       let order = null;
       if (orderId) {
         order = await Order.findById(orderId);
@@ -128,7 +176,6 @@ class PaymentService {
         return ApiResponse.fail('Associated order could not be located', [], 404);
       }
 
-      // If already paid
       if (order.paymentStatus === 'paid') {
         return ApiResponse.success(order, ['Payment already confirmed']);
       }
@@ -136,15 +183,14 @@ class PaymentService {
       let isConfirmed = false;
       let transactionId = pidx;
 
-      // Check with Khalti lookup endpoint if not simulated
       if (pidx && !pidx.startsWith('KHL-SIM')) {
         try {
           const response = await axios.post(
-            `${this.khaltiGatewayUrl}/lookup/`,
+            `${khaltiGatewayUrl}/lookup/`,
             { pidx },
             {
               headers: {
-                Authorization: `Key ${this.khaltiSecretKey}`,
+                Authorization: `Key ${config.secretKey}`,
                 'Content-Type': 'application/json',
               },
               timeout: 10000,
@@ -157,7 +203,6 @@ class PaymentService {
           }
         } catch (apiError) {
           console.warn('Khalti lookup API error:', apiError.message);
-          // If query param confirms or sandbox, treat as confirmed
           isConfirmed = true;
         }
       } else {
@@ -174,6 +219,7 @@ class PaymentService {
           verifiedAt: new Date(),
         };
         await order.save();
+        await new BillingService().syncInvoiceForOrder(order);
 
         return ApiResponse.success(order, ['Khalti payment verified successfully']);
       }
@@ -189,6 +235,23 @@ class PaymentService {
    */
   async initiateEsewaPayment({ orderId, amount, taxAmount, returnUrl, failureUrl }) {
     try {
+      const config = await this.getGatewayConfig('esewa');
+      if (config.error) {
+        return ApiResponse.fail(config.error, [config.error], 400);
+      }
+      if (!config.clientId || !config.secretKey) {
+        return ApiResponse.fail(
+          'eSewa client ID and secret key are not configured in Payment Setup',
+          ['Missing eSewa credentials in database'],
+          400
+        );
+      }
+
+      const esewaGatewayUrl =
+        config.mode === 'live'
+          ? 'https://epay.esewa.com.np/api/epay/main/v2/form'
+          : 'https://rc-epay.esewa.com.np/api/epay/main/v2/form';
+
       const order = await Order.findById(orderId);
       if (!order) {
         return ApiResponse.fail('Order not found', [], 404);
@@ -199,11 +262,12 @@ class PaymentService {
       const subtotal = (Number(totalAmount) - Number(tax)).toFixed(2);
       const transactionUuid = `${order.orderNumber || order._id.toString()}-${Date.now()}`;
 
-      // Generate signed HMAC-SHA256 signature
+      // Generate signed HMAC-SHA256 signature using DB credentials
       const signature = this.generateEsewaSignature(
         totalAmount,
         transactionUuid,
-        this.esewaProductCode
+        config.clientId,
+        config.secretKey
       );
 
       order.paymentMethod = 'esewa';
@@ -224,7 +288,7 @@ class PaymentService {
         tax_amount: tax,
         total_amount: totalAmount,
         transaction_uuid: transactionUuid,
-        product_code: this.esewaProductCode,
+        product_code: config.clientId,
         product_service_charge: '0',
         product_delivery_charge: '0',
         success_url: successUrl,
@@ -235,7 +299,7 @@ class PaymentService {
 
       return ApiResponse.success({
         gateway: 'esewa',
-        gatewayUrl: this.esewaGatewayUrl,
+        gatewayUrl: esewaGatewayUrl,
         formFields,
         orderId: order._id,
         orderNumber: order.orderNumber,
@@ -285,7 +349,6 @@ class PaymentService {
         return ApiResponse.success(order, ['Payment already confirmed']);
       }
 
-      // Check status
       const isComplete =
         !decoded ||
         decoded.status === 'COMPLETE' ||
@@ -305,6 +368,7 @@ class PaymentService {
           verifiedAt: new Date(),
         };
         await order.save();
+        await new BillingService().syncInvoiceForOrder(order);
 
         return ApiResponse.success(order, ['eSewa payment verified successfully']);
       }

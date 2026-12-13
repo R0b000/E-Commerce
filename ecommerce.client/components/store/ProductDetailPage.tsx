@@ -811,20 +811,20 @@ export const ProductDetailPage: React.FC = () => {
               <div className="flex justify-between py-2.5 border-b border-slate-100">
                 <span className="text-slate-500 font-medium">Warranty</span>
                 <span className="text-slate-900 font-semibold flex items-center gap-1 text-emerald-700">
-                  <SafetyCertificateOutlined /> 100% Authentic Guarantee
+                  <SafetyCertificateOutlined /> {product.warranty || '100% Authentic Guarantee'}
                 </span>
               </div>
 
               <div className="flex justify-between py-2.5 border-b border-slate-100">
                 <span className="text-slate-500 font-medium">Returns</span>
                 <span className="text-slate-900 font-semibold flex items-center gap-1 text-slate-800">
-                  <RollbackOutlined /> 14 Days Free Returns
+                  <RollbackOutlined /> {product.returns || '14 Days Free Returns'}
                 </span>
               </div>
 
               <div className="flex justify-between py-2.5 border-b border-slate-100">
                 <span className="text-slate-500 font-medium">Packaging</span>
-                <span className="text-slate-900 font-semibold">Eco-Friendly Artisan Cured Box</span>
+                <span className="text-slate-900 font-semibold">{product.packaging || 'Eco-Friendly Artisan Cured Box'}</span>
               </div>
             </div>
 
