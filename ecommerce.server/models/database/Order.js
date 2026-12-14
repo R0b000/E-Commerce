@@ -62,6 +62,8 @@ const OrderSchema = new mongoose.Schema(
       state: { type: String, default: '' },
       zipCode: { type: String, default: '' },
       country: { type: String, default: 'USA' },
+      lat: { type: Number, default: null },
+      lng: { type: Number, default: null },
     },
     items: [OrderItemSchema],
     paymentMethod: {

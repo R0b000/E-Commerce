@@ -16,6 +16,7 @@ import { useToast } from '../../context/ToastContext';
 import { ecommerceService } from '../../services/EcommerceAPIService';
 import { useAuth } from 'auth-client/hooks/useAuth';
 import { AppCard, AppInput, AppButton, AppSelect } from 'shared-components';
+import { LocationPickerMap } from './LocationPickerMap';
 
 export const CheckoutPage: React.FC = () => {
   const { cart, cartTotal, clearCart, updateQuantity, removeFromCart, cartCount, setIsCartOpen } = useCart();
@@ -36,7 +37,15 @@ export const CheckoutPage: React.FC = () => {
     phone: '',
   });
 
-  const [shipping, setShipping] = useState({
+  const [shipping, setShipping] = useState<{
+    street: string;
+    city: string;
+    state: string;
+    zipCode: string;
+    country: string;
+    lat?: number;
+    lng?: number;
+  }>({
     street: '',
     city: '',
     state: '',
@@ -94,6 +103,76 @@ export const CheckoutPage: React.FC = () => {
       city: districtName,
       state: distObj ? `${distObj.zoneName} (${distObj.province})` : prev.state,
     }));
+  };
+
+  const handleMapLocationSelect = async ({
+    lat,
+    lng,
+    street,
+    district,
+    zone,
+  }: {
+    lat: number;
+    lng: number;
+    street?: string;
+    district?: string;
+    zone?: string;
+  }) => {
+    setShipping((prev) => ({
+      ...prev,
+      lat,
+      lng,
+      street: street || prev.street,
+    }));
+
+    // Auto-match Zone and District from reverse-geocoded location
+    const clean = (s?: string) => (s || '').toLowerCase().replace(/\b(province|zone|district)\b/g, '').trim();
+    const zoneHint = clean(zone);
+    const distHint = clean(district);
+
+    if (zones.length > 0 && (zoneHint || distHint)) {
+      let matchedZone = zones.find(
+        (z) =>
+          zoneHint &&
+          (z.name.toLowerCase().includes(zoneHint) || zoneHint.includes(z.name.toLowerCase()))
+      );
+
+      // Fallback: if Kathmandu/Lalitpur/Bhaktapur is in district, default to Bagmati zone
+      if (!matchedZone && distHint) {
+        if (['kathmandu', 'lalitpur', 'bhaktapur', 'kavre', 'nuwakot', 'rasuwa', 'sindhupalchok', 'dhading'].some((d) => distHint.includes(d))) {
+          matchedZone = zones.find((z) => z.name.toLowerCase().includes('bagmati'));
+        } else if (['kaski', 'pokhara', 'syangja', 'tanahun', 'gorkha', 'lamjung', 'manang'].some((d) => distHint.includes(d))) {
+          matchedZone = zones.find((z) => z.name.toLowerCase().includes('gandaki'));
+        }
+      }
+
+      if (matchedZone) {
+        setSelectedZoneId(matchedZone.id);
+        setLoadingDistricts(true);
+        try {
+          const res = await ecommerceService.getDistricts(matchedZone.id);
+          if (res.success && Array.isArray(res.data)) {
+            setDistricts(res.data);
+            const matchedDist = res.data.find(
+              (d: any) =>
+                distHint &&
+                (d.name.toLowerCase().includes(distHint) || distHint.includes(d.name.toLowerCase()))
+            );
+            setShipping((prev) => ({
+              ...prev,
+              state: matchedDist
+                ? `${matchedDist.zoneName} (${matchedDist.province})`
+                : matchedZone!.name,
+              city: matchedDist ? matchedDist.name : prev.city,
+            }));
+          }
+        } catch {
+          // ignore
+        } finally {
+          setLoadingDistricts(false);
+        }
+      }
+    }
   };
 
   const [paymentMethod, setPaymentMethod] = useState<
@@ -555,6 +634,13 @@ export const CheckoutPage: React.FC = () => {
                     {cartTotal > 150 ? 'Free Nationwide Delivery' : 'Standard Delivery'}
                   </span>
                 </div>
+
+                <LocationPickerMap
+                  lat={shipping.lat}
+                  lng={shipping.lng}
+                  cityHint={shipping.city}
+                  onSelectLocation={handleMapLocationSelect}
+                />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>

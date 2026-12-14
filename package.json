@@ -25,6 +25,7 @@
     "helmet": "^7.0.0",
     "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.0",
+    "leaflet": "^1.9.4",
     "lucide-react": "^1.73.0",
     "mongoose": "^8.0.0",
     "morgan": "^1.11.0",
@@ -37,6 +38,7 @@
     "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
+    "@types/leaflet": "^1.9.23",
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
     "@vitejs/plugin-react": "^4.2.0",
