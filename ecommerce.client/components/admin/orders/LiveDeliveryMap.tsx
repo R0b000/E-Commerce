@@ -225,17 +225,32 @@ export const LiveDeliveryMap: React.FC<LiveDeliveryMapProps> = ({
       map.removeLayer(tileLayerRef.current);
     }
 
-    let tileUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
-    let attribution = 'Tiles &copy; Esri';
+    let tileUrl = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+    let attribution = '&copy; OpenStreetMap contributors';
 
     if (mapMode === 'dark') {
       tileUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}';
+      attribution = 'Tiles &copy; Esri';
     } else if (mapMode === 'satellite') {
       tileUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
       attribution = '&copy; Esri World Imagery';
     }
 
-    tileLayerRef.current = L.tileLayer(tileUrl, { maxZoom: 19, attribution }).addTo(map);
+    const layer = L.tileLayer(tileUrl, { maxZoom: 19, attribution });
+    if (mapMode === 'streets') {
+      let errors = 0;
+      layer.on('tileerror', () => {
+        errors += 1;
+        if (errors === 3 && tileLayerRef.current === layer) {
+          map.removeLayer(layer);
+          tileLayerRef.current = L.tileLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+            { maxZoom: 19, attribution: 'Tiles &copy; Esri' }
+          ).addTo(map);
+        }
+      });
+    }
+    tileLayerRef.current = layer.addTo(map);
   }, [mapMode]);
 
   // Draw Origin, Destination, and Route Polyline
