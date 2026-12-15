@@ -107,7 +107,7 @@ export const OrderMapTracker: React.FC<OrderMapTrackerProps> = ({
         {/* Modal Body: Map + Detail Grid */}
         <div className="flex-1 overflow-y-auto">
           {/* =========================================================================
-              INTERACTIVE LIVE MAP SECTION (OSM / Galli Maps / Google Maps + GPS)
+              INTERACTIVE LIVE MAP SECTION (Leaflet + CARTO / OSM + OSRM + GPS)
              ========================================================================= */}
           <LiveDeliveryMap order={order} status={status} progress={progress} />
 

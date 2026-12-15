@@ -57,7 +57,6 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
   });
   const [locating, setLocating] = useState(false);
   const [gpsError, setGpsError] = useState<string | null>(null);
-  const [provider, setProvider] = useState<'osm' | 'galli'>('osm');
   const [isExpanded, setIsExpanded] = useState(false);
 
   // Trigger Leaflet resize & tile redraw when toggling between inline and modal view
@@ -75,11 +74,6 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
       clearTimeout(t2);
     };
   }, [isExpanded, coords.lat, coords.lng]);
-
-  const galliToken =
-    (import.meta as any).env?.VITE_GALLI_MAPS_TOKEN ||
-    (typeof window !== 'undefined' ? localStorage.getItem('galli_maps_token') : '') ||
-    '';
 
   const reverseGeocodeAndNotify = useCallback(
     async (nextLat: number, nextLng: number) => {
@@ -152,7 +146,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Update tile layer when switching OSM / Galli
+  // Set free Esri World Street Map tile layer (no API key required)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -161,14 +155,14 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
       map.removeLayer(tileRef.current);
     }
 
-    const useGalli = provider === 'galli' && Boolean(galliToken);
-    const tileUrl = useGalli
-      ? `https://map.gallimap.com/maps/v1/raster/{z}/{x}/{y}.png?accessToken=${encodeURIComponent(galliToken)}`
-      : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-    const attribution = useGalli ? '&copy; Galli Maps Nepal' : '&copy; OpenStreetMap contributors';
-
-    tileRef.current = L.tileLayer(tileUrl, { maxZoom: 19, attribution }).addTo(map);
-  }, [provider, galliToken]);
+    tileRef.current = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      {
+        maxZoom: 19,
+        attribution: 'Tiles &copy; Esri',
+      }
+    ).addTo(map);
+  }, []);
 
   // Recenter map gently when user picks a District/City if they haven't pinned GPS yet
   useEffect(() => {
@@ -247,29 +241,6 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5">
-            {galliToken && (
-              <div className="flex items-center bg-slate-100 rounded-lg p-0.5 text-[10px] font-bold">
-                <button
-                  type="button"
-                  onClick={() => setProvider('osm')}
-                  className={`px-2 py-0.5 rounded-md cursor-pointer transition ${
-                    provider === 'osm' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'
-                  }`}
-                >
-                  OSM
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setProvider('galli')}
-                  className={`px-2 py-0.5 rounded-md cursor-pointer transition ${
-                    provider === 'galli' ? 'bg-amber-500 text-white shadow-2xs' : 'text-slate-500'
-                  }`}
-                >
-                  Galli NP
-                </button>
-              </div>
-            )}
-
             <button
               type="button"
               onClick={handleUseCurrentLocation}
