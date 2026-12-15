@@ -60,6 +60,8 @@ export interface ShippingAddress {
   state: string;
   zipCode: string;
   country: string;
+  lat?: number;
+  lng?: number;
 }
 
 export interface CustomerInfo {
