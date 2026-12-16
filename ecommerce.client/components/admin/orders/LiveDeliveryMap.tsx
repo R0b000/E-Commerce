@@ -8,12 +8,10 @@ import {
   AimOutlined,
   PlayCircleOutlined,
   PauseCircleOutlined,
-  KeyOutlined,
 } from '@ant-design/icons';
 import { Order } from '../../../types/ecommerce.types';
 
-export type MapProvider = 'osm' | 'galli';
-export type MapMode = 'dark' | 'streets' | 'satellite';
+export type MapMode = 'streets' | 'dark' | 'satellite';
 
 interface LiveDeliveryMapProps {
   order: Order;
@@ -89,7 +87,6 @@ export const LiveDeliveryMap: React.FC<LiveDeliveryMapProps> = ({
   const gpsCircleRef = useRef<L.Circle | null>(null);
   const watchIdRef = useRef<number | null>(null);
 
-  const [provider, setProvider] = useState<MapProvider>('osm');
   const [mapMode, setMapMode] = useState<MapMode>('streets');
   const [destCoords, setDestCoords] = useState<LatLng>(() => getFallbackDestination(order));
   const [routeCoords, setRouteCoords] = useState<[number, number][]>([
@@ -106,13 +103,6 @@ export const LiveDeliveryMap: React.FC<LiveDeliveryMapProps> = ({
   // Simulated courier animation along real road route
   const [isSimulating, setIsSimulating] = useState(false);
   const [simProgress, setSimProgress] = useState(progress);
-
-  // Optional API key for Galli Maps
-  const [galliToken, setGalliToken] = useState<string>(
-    () => (import.meta as any).env?.VITE_GALLI_MAPS_TOKEN || localStorage.getItem('galli_maps_token') || ''
-  );
-  const [showKeyModal, setShowKeyModal] = useState(false);
-  const [tempGalliToken, setTempGalliToken] = useState(galliToken);
 
   useEffect(() => {
     setSimProgress(progress);
@@ -215,7 +205,7 @@ export const LiveDeliveryMap: React.FC<LiveDeliveryMapProps> = ({
     return () => clearInterval(interval);
   }, [isSimulating]);
 
-  // Initialize Leaflet map (for OSM and Galli Maps)
+  // Initialize Leaflet map (free CARTO / Esri tiles + OSRM)
   useEffect(() => {
     if (!mapContainerRef.current) return;
 
@@ -230,7 +220,7 @@ export const LiveDeliveryMap: React.FC<LiveDeliveryMapProps> = ({
 
     const map = mapInstanceRef.current;
 
-    // Update tile layer based on provider + mode
+    // Update tile layer based on mode
     if (tileLayerRef.current) {
       map.removeLayer(tileLayerRef.current);
     }
@@ -238,19 +228,30 @@ export const LiveDeliveryMap: React.FC<LiveDeliveryMapProps> = ({
     let tileUrl = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
     let attribution = '&copy; OpenStreetMap contributors';
 
-    if (provider === 'galli' && galliToken) {
-      tileUrl = `https://map.gallimap.com/maps/v1/raster/{z}/{x}/{y}.png?accessToken=${encodeURIComponent(galliToken)}`;
-      attribution = '&copy; Galli Maps Nepal';
-    } else if (mapMode === 'dark') {
-      tileUrl = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-      attribution = '&copy; OpenStreetMap &copy; CARTO';
+    if (mapMode === 'dark') {
+      tileUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}';
+      attribution = 'Tiles &copy; Esri';
     } else if (mapMode === 'satellite') {
       tileUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
       attribution = '&copy; Esri World Imagery';
     }
 
-    tileLayerRef.current = L.tileLayer(tileUrl, { maxZoom: 19, attribution }).addTo(map);
-  }, [provider, mapMode, galliToken]);
+    const layer = L.tileLayer(tileUrl, { maxZoom: 19, attribution });
+    if (mapMode === 'streets') {
+      let errors = 0;
+      layer.on('tileerror', () => {
+        errors += 1;
+        if (errors === 3 && tileLayerRef.current === layer) {
+          map.removeLayer(layer);
+          tileLayerRef.current = L.tileLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+            { maxZoom: 19, attribution: 'Tiles &copy; Esri' }
+          ).addTo(map);
+        }
+      });
+    }
+    tileLayerRef.current = layer.addTo(map);
+  }, [mapMode]);
 
   // Draw Origin, Destination, and Route Polyline
   useEffect(() => {
@@ -289,7 +290,7 @@ export const LiveDeliveryMap: React.FC<LiveDeliveryMapProps> = ({
     return () => {
       map.removeLayer(staticGroup);
     };
-  }, [routeCoords, destCoords, order.shippingAddress?.city, provider, status]);
+  }, [routeCoords, destCoords, order.shippingAddress?.city, status]);
 
   // Update Courier Marker Position
   useEffect(() => {
@@ -308,7 +309,7 @@ export const LiveDeliveryMap: React.FC<LiveDeliveryMapProps> = ({
       courierMarkerRef.current.setLatLng([pos.lat, pos.lng]);
       courierMarkerRef.current.setIcon(createPinIcon('#0096c7', label, true));
     }
-  }, [simProgress, getCourierPosition, status, provider]);
+  }, [simProgress, getCourierPosition, status]);
 
   // Update Live Browser GPS Marker
   useEffect(() => {
@@ -340,7 +341,7 @@ export const LiveDeliveryMap: React.FC<LiveDeliveryMapProps> = ({
         }
       }
     }
-  }, [gpsCoords, provider]);
+  }, [gpsCoords]);
 
   // Cleanup geolocation & map on unmount
   useEffect(() => {
@@ -403,12 +404,6 @@ export const LiveDeliveryMap: React.FC<LiveDeliveryMapProps> = ({
     }
   };
 
-  const handleSaveKeys = () => {
-    localStorage.setItem('galli_maps_token', tempGalliToken.trim());
-    setGalliToken(tempGalliToken.trim());
-    setShowKeyModal(false);
-  };
-
   const courierPos = getCourierPosition(simProgress);
 
   return (
@@ -422,7 +417,7 @@ export const LiveDeliveryMap: React.FC<LiveDeliveryMapProps> = ({
           </span>
           <span className="text-slate-400">·</span>
           <span className="text-slate-200 truncate">
-            {provider === 'osm' ? 'OpenStreetMap + OSRM' : 'Galli Maps (Nepal)'}
+            Leaflet + OSRM
           </span>
         </div>
 
@@ -440,55 +435,23 @@ export const LiveDeliveryMap: React.FC<LiveDeliveryMapProps> = ({
         )}
       </div>
 
-      {/* Top-Right Provider, Style & Live Controls */}
+      {/* Top-Right Style & Live Controls */}
       <div className="absolute right-3 top-3 z-[450] flex flex-col items-end gap-2">
-        {/* Map Provider Switcher: OSM vs Galli Maps */}
+        {/* Tile Mode Switcher */}
         <div className="bg-slate-900/90 backdrop-blur-md p-1 rounded-xl border border-white/15 flex items-center gap-1 shadow-lg text-[10px] font-bold">
-          <button
-            type="button"
-            onClick={() => setProvider('osm')}
-            className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
-              provider === 'osm' ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            OSM Live
-          </button>
-          <button
-            type="button"
-            onClick={() => setProvider('galli')}
-            className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
-              provider === 'galli' ? 'bg-amber-600 text-white' : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            Galli Maps (NP)
-          </button>
-          <button
-            type="button"
-            title="Configure Galli Maps Access Token"
-            onClick={() => setShowKeyModal((v) => !v)}
-            className="px-2 py-1 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition cursor-pointer"
-          >
-            <KeyOutlined />
-          </button>
+          {(['streets', 'dark', 'satellite'] as MapMode[]).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setMapMode(mode)}
+              className={`px-2 py-0.5 rounded-lg capitalize transition cursor-pointer ${
+                mapMode === mode ? 'bg-[#0096c7] text-white' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              {mode}
+            </button>
+          ))}
         </div>
-
-        {/* Tile Mode Switcher (for OSM) */}
-        {provider === 'osm' && (
-          <div className="bg-slate-900/90 backdrop-blur-md p-1 rounded-xl border border-white/15 flex items-center gap-1 shadow-lg text-[10px] font-bold">
-            {(['streets', 'dark', 'satellite'] as MapMode[]).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setMapMode(mode)}
-                className={`px-2 py-0.5 rounded-lg capitalize transition cursor-pointer ${
-                  mapMode === mode ? 'bg-[#0096c7] text-white' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                {mode}
-              </button>
-            ))}
-          </div>
-        )}
 
         {/* Action & Zoom Controls */}
         <div className="bg-slate-900/90 backdrop-blur-md p-1 rounded-xl border border-white/15 flex flex-col gap-1 shadow-lg">
@@ -538,48 +501,6 @@ export const LiveDeliveryMap: React.FC<LiveDeliveryMapProps> = ({
           </button>
         </div>
       </div>
-
-      {/* API Key Configuration Popover */}
-      {showKeyModal && (
-        <div className="absolute right-3 top-28 z-[500] w-80 rounded-xl bg-slate-900/95 backdrop-blur-md border border-white/20 p-3.5 text-white shadow-2xl space-y-2.5">
-          <div className="text-xs font-bold flex items-center justify-between">
-            <span>Galli Maps Token</span>
-            <button
-              type="button"
-              onClick={() => setShowKeyModal(false)}
-              className="text-slate-400 hover:text-white text-xs cursor-pointer"
-            >
-              ✕
-            </button>
-          </div>
-          <div className="space-y-1">
-            <label className="text-[10px] text-slate-300 block">Galli Maps Access Token (gallimaps.com)</label>
-            <input
-              type="text"
-              value={tempGalliToken}
-              onChange={(e) => setTempGalliToken(e.target.value)}
-              placeholder="Paste VITE_GALLI_MAPS_TOKEN..."
-              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500"
-            />
-          </div>
-          <button
-            type="button"
-            onClick={handleSaveKeys}
-            className="w-full py-1.5 rounded-lg bg-[#0096c7] hover:bg-[#007ea8] text-white text-xs font-bold transition cursor-pointer"
-          >
-            Save & Apply Token
-          </button>
-        </div>
-      )}
-
-      {/* Galli Maps Missing Token Notice */}
-      {provider === 'galli' && !galliToken && (
-        <div className="absolute left-3 top-14 z-[450] max-w-sm px-3 py-2 rounded-xl bg-amber-950/90 border border-amber-500/40 text-amber-100 text-[11px] shadow-lg">
-          <b>Galli Maps Token Needed:</b> Showing OSM base layer until you add your{' '}
-          <code className="text-amber-300">accessToken</code> via the <KeyOutlined /> button or{' '}
-          <code>VITE_GALLI_MAPS_TOKEN</code> in <code>.env</code>.
-        </div>
-      )}
 
       {/* GPS Error Notice */}
       {gpsError && (

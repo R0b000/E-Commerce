@@ -52,6 +52,7 @@ export const CheckoutPage: React.FC = () => {
     zipCode: '',
     country: 'Nepal',
   });
+  const [isMapOpen, setIsMapOpen] = useState(false);
 
   // Cascading Zone -> District state
   const [zones, setZones] = useState<Array<{ id: string; name: string; code: string }>>([]);
@@ -449,7 +450,7 @@ export const CheckoutPage: React.FC = () => {
         </Link>
       </div>
 
-      <form onSubmit={handleSubmit} className="w-full lg:w-[80vw] max-w-7xl mx-auto px-2 sm:px-4">
+      <form onSubmit={handleSubmit} className="w-full lg:w-[90vw] max-w-[1600px] mx-auto px-2 sm:px-4">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           {/* Left Column: Review Items Table & Checkout Form (8 Columns) */}
           <div className="lg:col-span-8 space-y-3.5">
@@ -625,20 +626,39 @@ export const CheckoutPage: React.FC = () => {
 
               {/* Step 2: Shipping Destination */}
               <div className="space-y-3 pt-1">
-                <div className="flex items-center justify-between">
-                  <h3 className="header-font-size font-medium text-black flex items-center gap-2">
-                    <span className="text-[#0284c7] font-medium">2.</span>
-                    <span>Delivery Address</span>
-                  </h3>
-                  <span className="text-[11px] font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">
-                    {cartTotal > 150 ? 'Free Nationwide Delivery' : 'Standard Delivery'}
-                  </span>
+                <h3 className="header-font-size font-medium text-black flex items-center gap-2">
+                  <span className="text-[#0284c7] font-medium">2.</span>
+                  <span>Delivery Address</span>
+                </h3>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setIsMapOpen(true)}
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100/80 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 hover:text-[#0284c7] text-xs font-medium transition cursor-pointer"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-[#0284c7]" />
+                    <span>
+                      {shipping.lat !== undefined && shipping.lng !== undefined
+                        ? 'Change Map Pin'
+                        : 'Pin Location on Map'}
+                    </span>
+                  </button>
+
+                  {shipping.lat !== undefined && shipping.lng !== undefined && (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      {shipping.lat.toFixed(5)}, {shipping.lng.toFixed(5)}
+                    </span>
+                  )}
                 </div>
 
                 <LocationPickerMap
                   lat={shipping.lat}
                   lng={shipping.lng}
                   cityHint={shipping.city}
+                  isOpen={isMapOpen}
+                  onClose={() => setIsMapOpen(false)}
                   onSelectLocation={handleMapLocationSelect}
                 />
 

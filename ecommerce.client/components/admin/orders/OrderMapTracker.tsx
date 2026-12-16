@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   EnvironmentOutlined,
   CompassOutlined,
@@ -68,9 +69,9 @@ export const OrderMapTracker: React.FC<OrderMapTrackerProps> = ({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-6 animate-in fade-in duration-200 font-['Nunito_Sans','Poppins',sans-serif]">
-      <div className="relative w-full max-w-5xl max-h-[92vh] overflow-hidden rounded-2xl bg-white shadow-2xl flex flex-col border border-slate-200">
+  const modalContent = (
+    <div className="fixed inset-0 w-screen h-screen z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-md p-2 sm:p-4 animate-in fade-in duration-200 font-['Nunito_Sans','Poppins',sans-serif]">
+      <div className="relative w-[90vw] h-[90vh] overflow-hidden rounded-2xl bg-white shadow-2xl flex flex-col border border-slate-200">
         {/* Header Bar */}
         <div className="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
@@ -107,7 +108,7 @@ export const OrderMapTracker: React.FC<OrderMapTrackerProps> = ({
         {/* Modal Body: Map + Detail Grid */}
         <div className="flex-1 overflow-y-auto">
           {/* =========================================================================
-              INTERACTIVE LIVE MAP SECTION (OSM / Galli Maps / Google Maps + GPS)
+              INTERACTIVE LIVE MAP SECTION (Leaflet + CARTO / OSM + OSRM + GPS)
              ========================================================================= */}
           <LiveDeliveryMap order={order} status={status} progress={progress} />
 
@@ -432,6 +433,8 @@ export const OrderMapTracker: React.FC<OrderMapTrackerProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };
 
 export default OrderMapTracker;
