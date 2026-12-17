@@ -21,9 +21,16 @@ const SystemSettingSchema = new mongoose.Schema(
     address: { type: String, default: 'Thamel, Kathmandu', trim: true },
     city: { type: String, default: 'Kathmandu', trim: true },
     country: { type: String, default: 'Nepal', trim: true },
+    latitude: { type: Number, default: null },
+    longitude: { type: Number, default: null },
     websiteUrl: { type: String, default: 'https://himalayaonlineshop.com', trim: true },
 
     // Step 3: Storefront & Business Settings
+    fulfillmentMode: {
+      type: String,
+      enum: ['hub_consolidation', 'seller_sub_orders'],
+      default: 'hub_consolidation',
+    },
     currency: { type: String, default: 'USD', trim: true },
     freeShippingThreshold: { type: Number, default: 150 },
     taxRate: { type: Number, default: 0 },

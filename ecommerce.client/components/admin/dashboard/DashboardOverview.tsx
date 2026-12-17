@@ -40,6 +40,7 @@ import { DashboardMetrics, Order } from '../../../types/ecommerce.types';
 import { useToast } from '../../../context/ToastContext';
 import { StatusBadge, DashboardSkeleton, AppButton } from 'shared-components';
 import { OrderMapTracker } from '../orders/OrderMapTracker';
+import { SellersMapPanel } from './SellersMapPanel';
 
 export const DashboardOverview: React.FC = () => {
   const { user } = useAuth();
@@ -946,6 +947,9 @@ export const DashboardOverview: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Admin-Only: Registered Sellers Map */}
+      {userRole === 'admin' && <SellersMapPanel />}
 
       {/* Live Order GPS Tracking Map Modal */}
       {selectedOrder && (

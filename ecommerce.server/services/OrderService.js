@@ -1,7 +1,28 @@
 const { Order } = require('../models/database/Order');
 const { Product } = require('../models/database/Product');
+const { SystemSetting } = require('../models/database/SystemSetting');
+const { User } = require('../../auth.server/models/database/User');
 const { Response: ApiResponse } = require('../../Shared/API/wrappers/Response');
 const { emitNotification } = require('../socket/SocketServer');
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  if (
+    typeof lat1 !== 'number' ||
+    typeof lng1 !== 'number' ||
+    typeof lat2 !== 'number' ||
+    typeof lng2 !== 'number'
+  ) {
+    return null;
+  }
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 100) / 100;
+}
 
 class OrderService {
   /**
@@ -198,10 +219,132 @@ class OrderService {
         assignedUser = user.id;
       }
 
+      const settings = await SystemSetting.findOne({ key: 'default' }).lean();
+      const activeMode = settings?.fulfillmentMode || 'hub_consolidation';
+      const { BillingService } = require('./BillingService');
+      const billingService = new BillingService();
+
+      // Mode 1: Seller Sub-Orders (Split multi-seller cart into independent seller shipments)
+      if (activeMode === 'seller_sub_orders') {
+        const sellerGroups = new Map();
+        for (const item of enrichedItems) {
+          const key = item.seller ? String(item.seller) : 'platform';
+          if (!sellerGroups.has(key)) sellerGroups.set(key, []);
+          sellerGroups.get(key).push(item);
+        }
+
+        if (sellerGroups.size > 1) {
+          const totalSubtotal = enrichedItems.reduce((sum, i) => sum + i.price * i.quantity, 0) || 1;
+          const totalTax = Number(data.taxAmount) || 0;
+          const totalShipping = Number(data.shippingAmount) || 0;
+          const createdOrders = [];
+
+          let idx = 0;
+          for (const [, groupItems] of sellerGroups.entries()) {
+            idx += 1;
+            const groupSubtotal = Math.round(groupItems.reduce((s, i) => s + i.price * i.quantity, 0) * 100) / 100;
+            const ratio = groupSubtotal / totalSubtotal;
+            const groupTax = Math.round(totalTax * ratio * 100) / 100;
+            const groupShipping = Math.round(totalShipping * ratio * 100) / 100;
+            const groupTotal = Math.round((groupSubtotal + groupTax + groupShipping) * 100) / 100;
+
+            const subOrder = new Order({
+              ...data,
+              user: assignedUser,
+              orderNumber: `${orderNumber}-S${idx}`,
+              parentOrderNumber: orderNumber,
+              fulfillmentMode: 'seller_sub_orders',
+              items: groupItems,
+              subtotal: groupSubtotal,
+              taxAmount: groupTax,
+              shippingAmount: groupShipping,
+              totalAmount: groupTotal,
+            });
+            await subOrder.save();
+            await billingService.syncInvoiceForOrder(subOrder);
+            createdOrders.push(subOrder);
+          }
+
+          for (const item of data.items) {
+            await Product.findByIdAndUpdate(item.product, {
+              $inc: { stock: -item.quantity },
+            });
+          }
+
+          emitNotification({
+            title: 'New Multi-Seller Order (Split)',
+            message: `Parent Order #${orderNumber} split into ${createdOrders.length} seller sub-orders ($${Number(data.totalAmount || 0).toFixed(2)})`,
+            type: 'order',
+          });
+
+          const primary = createdOrders[0].toObject();
+          primary.subOrders = createdOrders.map((o) => ({
+            _id: o._id,
+            orderNumber: o.orderNumber,
+            totalAmount: o.totalAmount,
+          }));
+          return ApiResponse.success(primary, [
+            `Order split into ${createdOrders.length} seller sub-orders under #${orderNumber}`,
+          ]);
+        }
+      }
+
+      // Mode 2 (or single-seller fallback): Hub & Nearest-Seller Consolidation
+      let consolidationPlan = undefined;
+      if (activeMode === 'hub_consolidation') {
+        const hubLat = typeof settings?.latitude === 'number' ? settings.latitude : 27.7172;
+        const hubLng = typeof settings?.longitude === 'number' ? settings.longitude : 85.324;
+        const buyerLat = data.shippingAddress?.lat ?? null;
+        const buyerLng = data.shippingAddress?.lng ?? null;
+
+        const sellerIds = [
+          ...new Set(enrichedItems.map((i) => (i.seller ? String(i.seller) : null)).filter(Boolean)),
+        ];
+        const sellerDocs = sellerIds.length
+          ? await User.find({ _id: { $in: sellerIds } })
+              .select('firstName lastName vendorProfile')
+              .lean()
+          : [];
+
+        const routes = sellerDocs.map((s) => {
+          const vp = s.vendorProfile || {};
+          const sLat = vp.latitude;
+          const sLng = vp.longitude;
+          return {
+            sellerId: s._id,
+            storeName: vp.vendorName || `${s.firstName || ''} ${s.lastName || ''}`.trim() || 'Seller',
+            distanceToBuyerKm: haversineKm(sLat, sLng, buyerLat, buyerLng),
+            distanceToHubKm: haversineKm(sLat, sLng, hubLat, hubLng),
+            pickupSequence: 1,
+          };
+        });
+
+        routes.sort((a, b) => (b.distanceToBuyerKm ?? 0) - (a.distanceToBuyerKm ?? 0));
+        routes.forEach((r, i) => {
+          r.pickupSequence = i + 1;
+        });
+
+        const nearestToBuyer = [...routes]
+          .filter((r) => r.distanceToBuyerKm !== null)
+          .sort((a, b) => a.distanceToBuyerKm - b.distanceToBuyerKm)[0];
+
+        consolidationPlan = {
+          hubName: settings?.companyName || 'Platform Hub',
+          hubLat,
+          hubLng,
+          nearestSellerId: nearestToBuyer?.sellerId || null,
+          nearestSellerName: nearestToBuyer?.storeName || '',
+          buyerDistanceKm: haversineKm(hubLat, hubLng, buyerLat, buyerLng),
+          sellerRoutes: routes,
+        };
+      }
+
       const order = new Order({
         ...data,
         user: assignedUser,
         orderNumber,
+        fulfillmentMode: activeMode,
+        consolidationPlan,
         items: enrichedItems,
       });
 
@@ -214,8 +357,7 @@ class OrderService {
         });
       }
 
-      const { BillingService } = require('./BillingService');
-      await new BillingService().syncInvoiceForOrder(order);
+      await billingService.syncInvoiceForOrder(order);
 
       emitNotification({
         title: 'New Customer Order',

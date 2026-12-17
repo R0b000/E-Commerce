@@ -87,4 +87,51 @@ dashboardRouter.get(
   }
 );
 
+// Admin-only: All registered sellers with map coordinates
+dashboardRouter.get(
+  '/sellers-map',
+  authenticateToken,
+  requireRole('admin'),
+  async (req, res) => {
+    try {
+      const sellers = await User.find({ role: 'seller' })
+        .select('firstName lastName email phone address isActive createdAt vendorProfile')
+        .sort({ createdAt: -1 })
+        .lean();
+
+      const fallbackCoords = [
+        { lat: 27.7154, lng: 85.3123 }, // Thamel, Kathmandu
+        { lat: 27.6710, lng: 85.4298 }, // Bhaktapur
+        { lat: 27.6644, lng: 85.3188 }, // Lalitpur / Patan
+        { lat: 28.2096, lng: 83.9856 }, // Pokhara
+      ];
+
+      const rows = sellers.map((s, idx) => {
+        const vp = s.vendorProfile || {};
+        const hasExact = typeof vp.latitude === 'number' && typeof vp.longitude === 'number';
+        const fb = fallbackCoords[idx % fallbackCoords.length];
+        return {
+          id: String(s._id),
+          sellerName: `${s.firstName || ''} ${s.lastName || ''}`.trim() || 'Seller',
+          storeName: vp.vendorName || `${s.firstName || 'Seller'}'s Store`,
+          email: s.email,
+          phone: vp.phone || s.phone || '',
+          businessLocation: vp.businessLocation || s.address || 'Kathmandu, Nepal',
+          businessCategory: vp.businessCategory || 'General',
+          isApproved: vp.isApproved !== false,
+          isActive: s.isActive !== false,
+          latitude: hasExact ? vp.latitude : fb.lat,
+          longitude: hasExact ? vp.longitude : fb.lng,
+          hasExactCoords: hasExact,
+          createdAt: s.createdAt,
+        };
+      });
+
+      res.json(ApiResponse.success(rows));
+    } catch (error) {
+      res.status(500).json(ApiResponse.fail(error.message, [error.message], 500));
+    }
+  }
+);
+
 module.exports = { dashboardRouter };
