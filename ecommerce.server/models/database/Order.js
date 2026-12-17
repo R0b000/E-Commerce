@@ -124,6 +124,33 @@ const OrderSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    fulfillmentMode: {
+      type: String,
+      enum: ['hub_consolidation', 'seller_sub_orders'],
+      default: 'hub_consolidation',
+    },
+    parentOrderNumber: {
+      type: String,
+      default: '',
+      index: true,
+    },
+    consolidationPlan: {
+      hubName: { type: String, default: '' },
+      hubLat: { type: Number, default: null },
+      hubLng: { type: Number, default: null },
+      nearestSellerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+      nearestSellerName: { type: String, default: '' },
+      buyerDistanceKm: { type: Number, default: null },
+      sellerRoutes: [
+        {
+          sellerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+          storeName: { type: String, default: '' },
+          distanceToBuyerKm: { type: Number, default: null },
+          distanceToHubKm: { type: Number, default: null },
+          pickupSequence: { type: Number, default: 1 },
+        },
+      ],
+    },
   },
   {
     timestamps: true,

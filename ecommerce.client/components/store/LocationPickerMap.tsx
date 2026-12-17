@@ -16,24 +16,29 @@ interface LocationPickerMapProps {
   cityHint?: string;
   isOpen?: boolean;
   onClose?: () => void;
+  title?: string;
+  pinLabel?: string;
+  buttonLabel?: string;
   onSelectLocation: (loc: {
     lat: number;
     lng: number;
     street?: string;
     district?: string;
     zone?: string;
+    city?: string;
+    country?: string;
   }) => void;
 }
 
 const DEFAULT_CENTER = { lat: 27.7172, lng: 85.3240 }; // Kathmandu, Nepal
 
-function createPickerIcon(): L.DivIcon {
+function createPickerIcon(pinLabel = 'Delivery Pin (Drag or Click)'): L.DivIcon {
   return L.divIcon({
     className: 'checkout-location-pin',
     html: `
       <div style="position:relative;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);">
         <div style="background:#0284c7;color:#fff;padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:700;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,0.35);margin-bottom:3px;border:1.5px solid #fff;">
-          Delivery Pin (Drag or Click)
+          ${pinLabel}
         </div>
         <div style="width:16px;height:16px;border-radius:9999px;background:#0284c7;border:3px solid #ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.45);"></div>
       </div>
@@ -49,6 +54,9 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
   cityHint,
   isOpen: controlledOpen,
   onClose,
+  title,
+  pinLabel,
+  buttonLabel,
   onSelectLocation,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -75,6 +83,13 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
   const [gpsError, setGpsError] = useState<string | null>(null);
   const [tileError, setTileError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (typeof lat === 'number' && typeof lng === 'number' && !Number.isNaN(lat) && !Number.isNaN(lng)) {
+      setCoords({ lat, lng });
+      setHasPinned(true);
+    }
+  }, [lat, lng]);
+
   const reverseGeocodeAndNotify = useCallback(
     async (nextLat: number, nextLng: number) => {
       setCoords({ lat: nextLat, lng: nextLng });
@@ -82,6 +97,8 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
       let streetText: string | undefined;
       let districtText: string | undefined;
       let zoneText: string | undefined;
+      let cityText: string | undefined;
+      let countryText: string | undefined;
       try {
         const res = await fetch(
           `https://nominatim.openstreetmap.org/reverse?format=json&lat=${nextLat}&lon=${nextLng}&zoom=18&addressdetails=1`
@@ -96,6 +113,8 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
           streetText = parts.length > 0 ? parts.join(', ') : data.display_name?.split(',').slice(0, 2).join(', ');
           districtText = a.state_district || a.county || a.city || a.town || a.district;
           zoneText = a.state || a.region || a.province;
+          cityText = a.city || a.town || a.village || a.municipality || a.county || a.state_district;
+          countryText = a.country;
         }
       } catch {
         // Ignore reverse-geocode network errors; still save exact coordinates
@@ -106,6 +125,8 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
         street: streetText,
         district: districtText,
         zone: zoneText,
+        city: cityText,
+        country: countryText,
       });
     },
     [onSelectLocation]
@@ -174,7 +195,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
     attachTileLayer(0);
 
     const marker = L.marker([coords.lat, coords.lng], {
-      icon: createPickerIcon(),
+      icon: createPickerIcon(pinLabel),
       draggable: true,
     }).addTo(map);
     markerRef.current = marker;
@@ -272,7 +293,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
             className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100/80 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 hover:text-[#0284c7] text-xs font-medium transition cursor-pointer"
           >
             <EnvironmentOutlined className="text-[#0284c7]" />
-            <span>{hasPinned ? 'Change Map Pin' : 'Pin Location on Map'}</span>
+            <span>{buttonLabel || (hasPinned ? 'Change Map Pin' : 'Pin Location on Map')}</span>
           </button>
 
           {hasPinned && (
@@ -299,7 +320,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
               <div className="px-3.5 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-medium text-slate-700">
                   <EnvironmentOutlined className="text-[#0284c7]" />
-                  <span>Click map or drag pin to set exact delivery location</span>
+                  <span>{title || 'Click map or drag pin to set exact delivery location'}</span>
                   <span className="hidden sm:inline-block font-mono text-[11px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
                     {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
                   </span>

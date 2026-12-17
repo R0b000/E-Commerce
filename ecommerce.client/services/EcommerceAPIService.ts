@@ -155,6 +155,11 @@ export class EcommerceAPIService {
     return res.data;
   }
 
+  async getSellersMap() {
+    const res = await axiosConfig.get<{ success: boolean; data: any[] }>('/ecommerce/dashboard/sellers-map');
+    return res.data;
+  }
+
   // Customers
   async getCustomers(params?: Record<string, any>) {
     const res = await axiosConfig.get<{ success: boolean; data: Customer[] }>('/ecommerce/customers', { params });

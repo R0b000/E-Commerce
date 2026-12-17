@@ -17,6 +17,8 @@ const VendorProfileSchema = new mongoose.Schema(
   {
     vendorName: { type: String, trim: true, default: '' },
     businessLocation: { type: String, trim: true, default: '' },
+    latitude: { type: Number, default: null },
+    longitude: { type: Number, default: null },
     phone: { type: String, trim: true, default: '' },
     taxId: { type: String, trim: true, default: '' },
     businessCategory: { type: String, trim: true, default: '' },
