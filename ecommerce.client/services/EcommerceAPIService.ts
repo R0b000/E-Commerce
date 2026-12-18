@@ -308,6 +308,35 @@ export class EcommerceAPIService {
     return res.data;
   }
 
+  // Mail Setup (SMTP — credentials encrypted in DB, shown masked)
+  async getMailSetup() {
+    const res = await axiosConfig.get<{ success: boolean; data: any }>('/ecommerce/mail-setup');
+    return res.data;
+  }
+
+  async updateMailSetup(payload: Record<string, any>) {
+    const res = await axiosConfig.put<{ success: boolean; data: any; messages?: string[] }>(
+      '/ecommerce/mail-setup',
+      payload
+    );
+    return res.data;
+  }
+
+  async setMailSetupStatus(enabled: boolean) {
+    const res = await axiosConfig.put<{ success: boolean; data: any; messages?: string[] }>(
+      '/ecommerce/mail-setup/status',
+      { enabled }
+    );
+    return res.data;
+  }
+
+  async verifyMailSetup() {
+    const res = await axiosConfig.post<{ success: boolean; data: any; messages?: string[] }>(
+      '/ecommerce/mail-setup/verify'
+    );
+    return res.data;
+  }
+
   // Product Tags (DB-backed)
   async getTags() {
     const res = await axiosConfig.get<{ success: boolean; data: { _id: string; name: string; category: string; isActive?: boolean }[] }>('/ecommerce/tags');

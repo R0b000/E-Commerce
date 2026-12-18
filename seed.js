@@ -130,6 +130,7 @@ async function seedData() {
       { menuId: 71, name: 'System Setup', menuNameNepali: 'प्रणाली सेटअप', path: '/portal/system-setup', icon: 'tune', order: 4, parentId: 70, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
       { menuId: 72, name: 'Payment Setup', menuNameNepali: 'भुक्तानी सेटअप', path: '/portal/payment-setup', icon: 'receipt', order: 5, parentId: 70, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
       { menuId: 73, name: 'Tag Setup', menuNameNepali: 'ट्याग सेटअप', path: '/portal/tag-setup', icon: 'tag', order: 6, parentId: 70, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
+      { menuId: 74, name: 'Mail Setup', menuNameNepali: 'मेल सेटअप', path: '/portal/mail-setup', icon: 'mail', order: 7, parentId: 70, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
 
       // 9. Report (Parent Menu)
       { menuId: 80, name: 'Report', menuNameNepali: 'रिपोर्ट', path: '/portal/reports/sales-review', icon: 'analytics', order: 9, parentId: null, isSinglePage: false, isPrimary: false, isNotParent: false, isNotChild: true, roles: ['admin', 'seller', 'manager'], isActive: true },

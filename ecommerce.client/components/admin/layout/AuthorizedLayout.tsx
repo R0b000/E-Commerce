@@ -37,6 +37,7 @@ import {
   DollarOutlined,
   CalendarOutlined,
   SoundOutlined,
+  MailOutlined,
 } from '@ant-design/icons';
 import { Avatar, Dropdown, MenuProps, Tooltip, Result, Spin, Popover, Switch } from 'antd';
 import { io, Socket } from 'socket.io-client';
@@ -187,6 +188,13 @@ const renderMenuIcon = (iconName: string) => {
     case 'clockcircleoutlined':
     case 'pending_actions':
       return <ClockCircleOutlined />;
+    case 'mail':
+    case 'mailoutlined':
+    case 'email':
+    case 'send':
+    case 'contact_mail':
+    case 'mark_email_read':
+      return <MailOutlined />;
     default:
       return <AppstoreOutlined />;
   }
@@ -662,7 +670,8 @@ export const AuthorizedLayout: React.FC = () => {
       p.startsWith('/portal/seller-profile') ||
       p.startsWith('/portal/security') ||
       p.startsWith('/portal/system-setup') ||
-      p.startsWith('/portal/payment-setup')
+      p.startsWith('/portal/payment-setup') ||
+      p.startsWith('/portal/mail-setup')
     ) {
       return <CardSkeleton count={3} />;
     }

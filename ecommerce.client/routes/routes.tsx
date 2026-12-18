@@ -36,6 +36,7 @@ import SalesReviewReport from '../components/admin/reports/SalesReviewReport';
 import SellerReviewReport from '../components/admin/reports/SellerReviewReport';
 import SystemSetupPage from '../components/admin/setup/SystemSetupPage';
 import PaymentSetupPage from '../components/admin/setup/PaymentSetupPage';
+import MailSetupPage from '../components/admin/setup/MailSetupPage';
 import TagSetupPage from '../components/admin/setup/TagSetupPage';
 import MyOrdersPage from '../components/admin/orders/MyOrdersPage';
 import CancelledOrdersPage from '../components/admin/orders/CancelledOrdersPage';
@@ -115,6 +116,7 @@ export const EcommerceRoutes: RouteConfig = {
         { path: 'reports/seller-review', element: SellerReviewReport },
         { path: 'system-setup', element: SystemSetupPage },
         { path: 'payment-setup', element: PaymentSetupPage },
+        { path: 'mail-setup', element: MailSetupPage },
         { path: 'tag-setup', element: TagSetupPage },
         { path: 'my-orders', element: MyOrdersPage },
         { path: 'cancelled-orders', element: CancelledOrdersPage },

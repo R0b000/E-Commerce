@@ -53,4 +53,16 @@ function maskSecret(cipherText) {
   return `${'•'.repeat(Math.min(10, plain.length - 4))}${plain.slice(-4)}`;
 }
 
-module.exports = { encryptSecret, decryptSecret, maskSecret };
+/**
+ * Mask keeping only the first N characters visible — the rest is shown as
+ * XXXXX. Used by the Mail Setup page so client key / secret are never
+ * fully revealed (e.g. "abcXXXXX" instead of the full value).
+ */
+function maskSecretLeading(cipherText, visibleChars = 3) {
+  const plain = decryptSecret(cipherText);
+  if (!plain) return '';
+  if (plain.length <= visibleChars) return 'XXXXX';
+  return `${plain.slice(0, visibleChars)}XXXXX`;
+}
+
+module.exports = { encryptSecret, decryptSecret, maskSecret, maskSecretLeading };

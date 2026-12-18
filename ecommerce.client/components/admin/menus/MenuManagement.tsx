@@ -36,6 +36,7 @@ import {
   CheckCircleOutlined,
   ClockCircleOutlined,
   PictureOutlined,
+  MailOutlined,
 } from '@ant-design/icons';
 import { Tag, Switch, Popconfirm, Breadcrumb, Tooltip } from 'antd';
 import { ecommerceService } from '../../../services/EcommerceAPIService';
@@ -107,6 +108,7 @@ export const AVAILABLE_ICONS = [
   { label: 'StarOutlined', value: 'StarOutlined', icon: <StarOutlined /> },
   { label: 'BellOutlined', value: 'BellOutlined', icon: <BellOutlined /> },
   { label: 'HistoryOutlined', value: 'HistoryOutlined', icon: <HistoryOutlined /> },
+  { label: 'mail', value: 'mail', icon: <MailOutlined /> },
 ];
 
 export const getMenuIconElement = (iconName: string) => {

@@ -17,6 +17,7 @@ const { notificationRouter } = require('./NotificationController');
 const { locationRouter } = require('./LocationController');
 const { systemSetupRouter } = require('./SystemSetupController');
 const { paymentSetupRouter } = require('./PaymentSetupController');
+const { mailSetupRouter } = require('./MailSetupController');
 const { tagRouter } = require('./TagController');
 
 const ecommerceRouter = Router();
@@ -39,6 +40,7 @@ ecommerceRouter.use('/notifications', notificationRouter);
 ecommerceRouter.use('/locations', locationRouter);
 ecommerceRouter.use('/system-setup', systemSetupRouter);
 ecommerceRouter.use('/payment-setup', paymentSetupRouter);
+ecommerceRouter.use('/mail-setup', mailSetupRouter);
 ecommerceRouter.use('/tags', tagRouter);
 ecommerceRouter.use('/menus', (req, res, next) => {
   req.url = '/user-menus';
