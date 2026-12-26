@@ -87,6 +87,12 @@ export const PermissionProvider: React.FC<{ children: ReactNode }> = ({ children
           'categories:manage',
           'orders:read',
           'orders:update_status',
+          'pages:main_store',
+          'main_store:read',
+          'pages:seller_orders',
+          'seller_orders:read',
+          'pages:pickup_tasks',
+          'pages:bulk_deliveries',
           'inventory:read',
           'inventory:adjust',
           'inventory:edit',
@@ -99,9 +105,25 @@ export const PermissionProvider: React.FC<{ children: ReactNode }> = ({ children
           'products:delete',
           'orders:read',
           'orders:update_status',
+          'pages:seller_orders',
+          'seller_orders:read',
           'dashboard:read',
           'seller_profile:read',
           'seller_profile:edit',
+        ]);
+      } else if (roleToFetch === 'pickup_rider') {
+        setPermissions([
+          'pages:pickup_tasks',
+          'pickup_tasks:read',
+          'orders:read',
+          'dashboard:view',
+        ]);
+      } else if (roleToFetch === 'delivery_rider') {
+        setPermissions([
+          'pages:bulk_deliveries',
+          'bulk_deliveries:read',
+          'orders:read',
+          'dashboard:view',
         ]);
       } else if (roleToFetch === 'support') {
         setPermissions([

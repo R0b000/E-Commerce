@@ -116,7 +116,7 @@ export class EcommerceAPIService {
     return res.data;
   }
 
-  async updateOrderItemHubStatus(id: string, payload: { productId?: string; hubStatus: string }) {
+  async updateOrderItemHubStatus(id: string, payload: { productId?: string; sellerId?: string; hubStatus: string }) {
     const res = await axiosConfig.patch<{ success: boolean; data: Order; messages?: string[] }>(
       `/ecommerce/orders/${id}/item-hub-status`,
       payload
@@ -141,6 +141,54 @@ export class EcommerceAPIService {
     }
   ) {
     const res = await axiosConfig.patch<{ success: boolean; data: Order; messages?: string[] }>(`/ecommerce/orders/${id}/edit`, payload);
+    return res.data;
+  }
+
+  // Logistics & Main Store Hub
+  async getMainStoreOverview(params?: { hubStage?: string; search?: string }) {
+    const res = await axiosConfig.get<{ success: boolean; data: any }>('/ecommerce/logistics/main-store', { params });
+    return res.data;
+  }
+
+  async getSellerWiseOrders(params?: { status?: string; sellerId?: string; search?: string }) {
+    const res = await axiosConfig.get<{ success: boolean; data: any; messages?: string[] }>(
+      '/ecommerce/logistics/seller-orders',
+      { params }
+    );
+    return res.data;
+  }
+
+  async dispatchBulkOrders(payload: { orderIds: string[]; deliveryRiderId?: string; area?: string; notes?: string }) {
+    const res = await axiosConfig.post<{ success: boolean; data: any; messages?: string[] }>(
+      '/ecommerce/logistics/main-store/dispatch-bulk',
+      payload
+    );
+    return res.data;
+  }
+
+  async getPickupTasks(params?: { status?: string; area?: string }) {
+    const res = await axiosConfig.get<{ success: boolean; data: { tasks: any[] } }>('/ecommerce/logistics/pickup-tasks', { params });
+    return res.data;
+  }
+
+  async updatePickupTaskStatus(taskId: string, payload: { status?: string; assignedRiderId?: string; estimatedPickupWindow?: string }) {
+    const res = await axiosConfig.patch<{ success: boolean; data: any; messages?: string[] }>(
+      `/ecommerce/logistics/pickup-tasks/${taskId}/status`,
+      payload
+    );
+    return res.data;
+  }
+
+  async getDeliveryBatches(params?: { status?: string }) {
+    const res = await axiosConfig.get<{ success: boolean; data: { batches: any[] } }>('/ecommerce/logistics/delivery-batches', { params });
+    return res.data;
+  }
+
+  async updateDeliveryBatchStatus(batchId: string, payload: { status: string; orderId?: string }) {
+    const res = await axiosConfig.patch<{ success: boolean; data: any; messages?: string[] }>(
+      `/ecommerce/logistics/delivery-batches/${batchId}/status`,
+      payload
+    );
     return res.data;
   }
 

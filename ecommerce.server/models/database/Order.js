@@ -30,9 +30,26 @@ const OrderItemSchema = new mongoose.Schema(
       required: false,
       index: true,
     },
+    sellerConfirmed: {
+      type: Boolean,
+      default: false,
+    },
+    sellerConfirmedAt: {
+      type: Date,
+      default: null,
+    },
+    packedAt: {
+      type: Date,
+      default: null,
+    },
+    pickupTask: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'LogisticsTask',
+      default: null,
+    },
     hubStatus: {
       type: String,
-      enum: ['pending', 'packed_by_seller', 'sent_to_hub', 'received_at_hub', 'final_packed'],
+      enum: ['pending', 'confirmed_by_seller', 'packed_by_seller', 'sent_to_hub', 'received_at_hub', 'final_packed'],
       default: 'pending',
     },
   },
@@ -133,6 +150,30 @@ const OrderSchema = new mongoose.Schema(
       type: String,
       default: '',
       index: true,
+    },
+    hubStage: {
+      type: String,
+      enum: ['awaiting_sellers', 'collecting', 'ready_at_hub', 'dispatched', 'delivered'],
+      default: 'awaiting_sellers',
+      index: true,
+    },
+    hubConfirmedAt: {
+      type: Date,
+      default: null,
+    },
+    dispatchedAt: {
+      type: Date,
+      default: null,
+    },
+    deliveryBatch: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'DeliveryBatch',
+      default: null,
+    },
+    assignedDeliveryRider: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
     },
     consolidationPlan: {
       hubName: { type: String, default: '' },

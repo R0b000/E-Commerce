@@ -59,6 +59,9 @@ async function seedData() {
           'products:delete',
           'pages:orders',
           'orders:update_status',
+          'pages:seller_orders',
+          'seller_orders:read',
+          'seller_orders:update_status',
         ],
         isSystem: true,
       },
@@ -96,10 +99,13 @@ async function seedData() {
       { menuId: 23, name: 'Stock & Inventory', menuNameNepali: 'मौज्दात तथा भण्डारण', path: '/portal/inventory', icon: 'inventory_2', order: 4, parentId: 2, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'seller', 'manager'], isActive: true },
 
       // 3. Order (Parent Menu)
-      { menuId: 11, name: 'Order', menuNameNepali: 'अर्डर', path: '/portal/orders', icon: 'receipt_long', order: 3, parentId: null, isSinglePage: false, isPrimary: true, isNotParent: false, isNotChild: true, roles: ['admin', 'seller', 'support', 'manager'], isActive: true },
-      { menuId: 12, name: 'Orders', menuNameNepali: 'अर्डर सूची', path: '/portal/orders', icon: 'receipt_long', order: 1, parentId: 11, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'seller', 'support', 'manager'], isActive: true },
-      { menuId: 13, name: 'Billing', menuNameNepali: 'बिलिङ', path: '/portal/billing', icon: 'receipt', order: 2, parentId: 11, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'seller', 'support', 'manager'], isActive: true },
-      { menuId: 14, name: 'Customer Reviews', menuNameNepali: 'ग्राहक समीक्षाहरू', path: '/portal/reviews', icon: 'star', order: 3, parentId: 11, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'support', 'seller'], isActive: true },
+      { menuId: 11, name: 'Order', menuNameNepali: 'अर्डर', path: '/portal/orders', icon: 'receipt_long', order: 3, parentId: null, isSinglePage: false, isPrimary: true, isNotParent: false, isNotChild: true, roles: ['admin', 'seller', 'support', 'manager', 'pickup_rider', 'delivery_rider'], isActive: true },
+      { menuId: 16, name: 'Main Store Hub', menuNameNepali: 'मुख्य स्टोर हब', path: '/portal/main-store', icon: 'store', order: 1, parentId: 11, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'manager'], isActive: true },
+      { menuId: 19, name: 'Seller Orders', menuNameNepali: 'बिक्रेता अर्डर स्थिति', path: '/portal/seller-orders', icon: 'storefront', order: 2, parentId: 11, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'seller', 'manager'], isActive: true },
+      { menuId: 17, name: 'Pickup Tasks', menuNameNepali: 'पिकअप कार्यहरू', path: '/portal/pickup-tasks', icon: 'local_shipping', order: 3, parentId: 11, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'manager', 'pickup_rider'], isActive: true },
+      { menuId: 18, name: 'Bulk Deliveries', menuNameNepali: 'बल्क डेलिभरी', path: '/portal/bulk-deliveries', icon: 'inventory_2', order: 4, parentId: 11, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'manager', 'delivery_rider'], isActive: true },
+      { menuId: 13, name: 'Billing', menuNameNepali: 'बिलिङ', path: '/portal/billing', icon: 'receipt', order: 5, parentId: 11, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'seller', 'support', 'manager'], isActive: true },
+      { menuId: 14, name: 'Customer Reviews', menuNameNepali: 'ग्राहक समीक्षाहरू', path: '/portal/reviews', icon: 'star', order: 6, parentId: 11, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'support', 'seller'], isActive: true },
 
       // 4. Marketing (Parent Menu)
       { menuId: 4, name: 'Marketing', menuNameNepali: 'बजार व्यवस्थापन', path: '/portal/discounts', icon: 'tune', order: 4, parentId: null, isSinglePage: false, isPrimary: false, isNotParent: false, isNotChild: true, roles: ['admin', 'manager'], isActive: true },

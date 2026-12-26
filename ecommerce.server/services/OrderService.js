@@ -360,10 +360,31 @@ class OrderService {
       await billingService.syncInvoiceForOrder(order);
 
       emitNotification({
+        targetRole: 'admin',
         title: 'New Customer Order',
         message: `Order #${order.orderNumber} placed for $${order.totalAmount?.toFixed(2)} by ${order.customer?.name}`,
         type: 'order',
+        link: '/portal/main-store',
       });
+
+      // Notify each seller individually with only their own product list
+      const sellerMap = new Map();
+      for (const item of enrichedItems) {
+        if (!item.seller) continue;
+        const sid = String(item.seller);
+        if (!sellerMap.has(sid)) sellerMap.set(sid, []);
+        sellerMap.get(sid).push(`${item.quantity}x ${item.name}`);
+      }
+      for (const [sellerId, itemLines] of sellerMap.entries()) {
+        emitNotification({
+          recipient: sellerId,
+          targetRole: 'seller',
+          title: `New Order #${order.orderNumber} — Action Required`,
+          message: `Items to confirm & pack: ${itemLines.join(', ')}. Confirm this order to start fulfillment.`,
+          type: 'order',
+          link: '/portal/seller-orders',
+        });
+      }
 
       return ApiResponse.success(order, ['Order placed successfully']);
     } catch (error) {
@@ -552,12 +573,21 @@ class OrderService {
 
   /**
    * Multi-Seller Hub Fulfillment: update hubStatus on a specific item in an order
-   * - Seller: can update own item(s) to 'packed_by_seller' or 'sent_to_hub'
-   * - Admin / Manager: can mark any item 'received_at_hub' or 'final_packed'
+   * - Seller: can update own item(s) to 'confirmed_by_seller', 'packed_by_seller', or 'sent_to_hub'
+   *   - On 'confirmed_by_seller': marks sellerConfirmed=true and sends confirmation notification
+   *   - On 'packed_by_seller': creates area-based Pickup Task, assigns pickup_rider, and notifies seller & rider
+   * - Admin / Manager: can mark any item 'received_at_hub' or 'final_packed' and syncs Main Store readiness
    */
-  async updateItemHubStatus(id, { productId, hubStatus }, user = null) {
+  async updateItemHubStatus(id, { productId, sellerId, hubStatus }, user = null) {
     try {
-      const allowed = ['pending', 'packed_by_seller', 'sent_to_hub', 'received_at_hub', 'final_packed'];
+      const allowed = [
+        'pending',
+        'confirmed_by_seller',
+        'packed_by_seller',
+        'sent_to_hub',
+        'received_at_hub',
+        'final_packed',
+      ];
       if (!allowed.includes(hubStatus)) {
         return ApiResponse.fail('Invalid hub status', [], 400);
       }
@@ -568,18 +598,39 @@ class OrderService {
       }
 
       const role = (user?.role || '').toLowerCase();
-      if (role === 'seller' && !['packed_by_seller', 'sent_to_hub'].includes(hubStatus)) {
-        return ApiResponse.fail('Sellers can only mark items packed or sent to main store', [], 403);
+      if (
+        role === 'seller' &&
+        !['confirmed_by_seller', 'packed_by_seller', 'sent_to_hub'].includes(hubStatus)
+      ) {
+        return ApiResponse.fail(
+          'Sellers can only confirm, pack, or mark items sent to main store',
+          [],
+          403
+        );
       }
 
+      const affectedSellers = new Set();
       let updatedAny = false;
       order.items = order.items.map((item) => {
         const matchesProduct = !productId || String(item.product) === String(productId);
         const matchesSeller =
-          role !== 'seller' || (item.seller && String(item.seller) === String(user.id));
+          role === 'seller'
+            ? item.seller && String(item.seller) === String(user.id)
+            : !sellerId || (item.seller && String(item.seller) === String(sellerId));
 
         if (matchesProduct && matchesSeller) {
           item.hubStatus = hubStatus;
+          if (hubStatus === 'confirmed_by_seller') {
+            item.sellerConfirmed = true;
+            item.sellerConfirmedAt = item.sellerConfirmedAt || new Date();
+          } else if (hubStatus === 'packed_by_seller') {
+            item.sellerConfirmed = true;
+            item.sellerConfirmedAt = item.sellerConfirmedAt || new Date();
+            item.packedAt = item.packedAt || new Date();
+          }
+          if (item.seller) {
+            affectedSellers.add(String(item.seller));
+          }
           updatedAny = true;
         }
         return item;
@@ -589,12 +640,43 @@ class OrderService {
         return ApiResponse.fail('No matching item found for update', [], 404);
       }
 
-      // Auto-advance orderStatus to processing when seller packs/sends to hub
+      // Auto-advance orderStatus to processing when seller confirms/packs
       if (order.orderStatus === 'pending' && hubStatus !== 'pending') {
         order.orderStatus = 'processing';
       }
 
+      const { LogisticsService } = require('./LogisticsService');
+      const logisticsService = new LogisticsService();
+
+      if (hubStatus === 'confirmed_by_seller') {
+        emitNotification({
+          targetRole: 'admin',
+          title: `Seller Confirmed Order #${order.orderNumber}`,
+          message: `Seller confirmed items for Order #${order.orderNumber} and is preparing packaging.`,
+          type: 'order',
+          link: '/portal/main-store',
+        });
+        if (order.user) {
+          emitNotification({
+            recipient: order.user,
+            targetRole: 'customer',
+            title: `Order #${order.orderNumber} Confirmed by Seller`,
+            message: `Your order #${order.orderNumber} has been confirmed and is being packed.`,
+            type: 'order',
+            link: '/portal/my-orders',
+          });
+        }
+      }
+
+      if (hubStatus === 'packed_by_seller') {
+        for (const sellerId of affectedSellers) {
+          await logisticsService.createPickupTaskForSeller(order, sellerId);
+        }
+      }
+
+      await logisticsService.syncOrderHubReadiness(order);
       await order.save();
+
       const populated = await Order.findById(id)
         .populate('items.product', 'name sku price images')
         .populate('items.seller', 'firstName lastName email vendorProfile')

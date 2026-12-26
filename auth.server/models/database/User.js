@@ -108,6 +108,15 @@ const UserSchema = new mongoose.Schema(
       type: VendorProfileSchema,
       default: null,
     },
+    serviceArea: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    serviceAreas: {
+      type: [String],
+      default: [],
+    },
     fidoCredentials: {
       type: [FidoCredentialSchema],
       default: [],

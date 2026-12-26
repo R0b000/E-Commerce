@@ -112,12 +112,15 @@ const renderMenuIcon = (iconName: string) => {
       return <LineChartOutlined />;
     case 'rocket':
     case 'rocketoutlined':
+    case 'local_shipping':
       return <RocketOutlined />;
     case 'setting':
     case 'settingoutlined':
     case 'settings':
     case 'tune':
       return <SettingOutlined />;
+    case 'store':
+    case 'storefront':
     case 'shop':
     case 'shopoutlined':
     case 'restaurant':

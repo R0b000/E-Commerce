@@ -19,6 +19,7 @@ const { systemSetupRouter } = require('./SystemSetupController');
 const { paymentSetupRouter } = require('./PaymentSetupController');
 const { mailSetupRouter } = require('./MailSetupController');
 const { tagRouter } = require('./TagController');
+const { logisticsRouter } = require('./LogisticsController');
 
 const ecommerceRouter = Router();
 
@@ -42,6 +43,7 @@ ecommerceRouter.use('/system-setup', systemSetupRouter);
 ecommerceRouter.use('/payment-setup', paymentSetupRouter);
 ecommerceRouter.use('/mail-setup', mailSetupRouter);
 ecommerceRouter.use('/tags', tagRouter);
+ecommerceRouter.use('/logistics', logisticsRouter);
 ecommerceRouter.use('/menus', (req, res, next) => {
   req.url = '/user-menus';
   rbacRouter(req, res, next);
