@@ -8,21 +8,26 @@ const DistrictSchema = new mongoose.Schema(
       unique: true,
       trim: true,
     },
+    code: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     zone: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Zone',
-      required: true,
+      default: null,
       index: true,
     },
     zoneName: {
       type: String,
-      required: true,
       trim: true,
+      default: 'Bagmati',
     },
     province: {
       type: String,
-      required: true,
       trim: true,
+      default: 'Bagmati Province',
     },
     isActive: {
       type: Boolean,

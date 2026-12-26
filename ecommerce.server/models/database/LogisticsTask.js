@@ -82,6 +82,44 @@ const LogisticsTaskSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    pickupPin: {
+      type: String,
+      default: '',
+    },
+    pinVerifiedAt: {
+      type: Date,
+      default: null,
+    },
+    sellerLat: {
+      type: Number,
+      default: null,
+    },
+    sellerLng: {
+      type: Number,
+      default: null,
+    },
+    areaId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'TerritoryArea',
+      default: null,
+    },
+    mainStoreId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'MainStoreHub',
+      default: null,
+    },
+    mainStoreName: {
+      type: String,
+      default: '',
+    },
+    mainStoreLat: {
+      type: Number,
+      default: null,
+    },
+    mainStoreLng: {
+      type: Number,
+      default: null,
+    },
   },
   { timestamps: true }
 );

@@ -58,7 +58,7 @@ export const ProductManagement: React.FC = () => {
   const [selectedBrand, setSelectedBrand] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(50);
 
   const POPULAR_BRANDS = [
     'AeroPulse Audio',

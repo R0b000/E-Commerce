@@ -1,5 +1,7 @@
 const { Order } = require('../models/database/Order');
 const { Product } = require('../models/database/Product');
+const { LogisticsTask } = require('../models/database/LogisticsTask');
+const { DeliveryBatch } = require('../models/database/DeliveryBatch');
 const { SystemSetting } = require('../models/database/SystemSetting');
 const { User } = require('../../auth.server/models/database/User');
 const { Response: ApiResponse } = require('../../Shared/API/wrappers/Response');
@@ -35,7 +37,7 @@ class OrderService {
     try {
       const {
         page = 1,
-        limit = 20,
+        limit = 50,
         status,
         paymentStatus,
         search,
@@ -102,6 +104,8 @@ class OrderService {
           .limit(pageSize)
           .populate('items.product', 'name sku price images')
           .populate('items.seller', 'firstName lastName email vendorProfile')
+          .populate('items.pickupTask', 'taskNumber status assignedRiderName area estimatedPickupWindow pickedUpAt deliveredToHubAt')
+          .populate('deliveryBatch', 'batchNumber status assignedRiderName dispatchedAt completedAt')
           .lean(),
         Order.countDocuments(filter),
       ]);
@@ -152,6 +156,8 @@ class OrderService {
       const order = await Order.findById(id)
         .populate('items.product')
         .populate('items.seller', 'firstName lastName email vendorProfile')
+        .populate('items.pickupTask', 'taskNumber status assignedRiderName area estimatedPickupWindow pickedUpAt deliveredToHubAt')
+        .populate('deliveryBatch', 'batchNumber status assignedRiderName dispatchedAt completedAt')
         .lean();
 
       if (!order) {

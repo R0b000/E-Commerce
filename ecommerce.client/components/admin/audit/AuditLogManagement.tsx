@@ -37,7 +37,7 @@ export const AuditLogManagement: React.FC = () => {
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(50);
   const { showToast } = useToast();
 
   const loadLogs = async () => {

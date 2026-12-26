@@ -45,7 +45,7 @@ export const OrderManagement: React.FC = () => {
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(50);
 
   // Detail Modal
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);

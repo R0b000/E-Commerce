@@ -367,45 +367,61 @@ export default function SecurityManagement() {
 
       {/* Main Two-Column Split (fills remaining vertical space) */}
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row items-stretch gap-3 sm:gap-4 overflow-hidden">
-        {/* Left Column: Security Management Tabs Canvas (fills space, independent scroll) */}
-        <div className="flex-1 min-w-0 h-full bg-white rounded-t-2xl rounded-b-[2px] shadow-xs overflow-hidden flex flex-col">
-          {/* Table Top Controls & Integrated Header */}
-          <div className="pl-0 pr-4 py-3 border-b border-slate-100 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-white relative z-20 rounded-t-2xl shrink-0">
-            <div className="flex flex-col min-w-0">
-              <h3 className="text-base font-bold text-slate-900 tracking-tight">
-                Security & Device Management
-              </h3>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Pill Tab Selectors */}
-              <div className="flex items-center gap-1 overflow-x-auto">
-                {[
-                  { key: 'passkeys', label: `Passkeys (${passkeys.length})`, icon: <KeyOutlined /> },
-                  { key: 'sessions', label: `Active Sessions (${sessions.length})`, icon: <DesktopOutlined /> },
-                  { key: '2fa', label: 'Two-Factor (TOTP)', icon: <SafetyCertificateOutlined /> },
-                  { key: 'password', label: 'Password & Alerts', icon: <LockOutlined /> },
-                ].map((tab) => (
+        {/* Left Column: Borderless Sidebar Menu + Security Tab Canvas */}
+        <div className="flex-1 min-w-0 h-full overflow-hidden flex flex-col md:flex-row items-stretch gap-3 sm:gap-4">
+          {/* Security Left Borderless Sidebar Menu */}
+          <aside className="w-full md:w-[225px] shrink-0 bg-white rounded-2xl shadow-xs p-2.5 flex flex-col gap-1 overflow-y-auto">
+            <div className="grid grid-cols-2 md:grid-cols-1 gap-1">
+              {[
+                { key: 'passkeys', label: 'Passkeys', count: passkeys.length, icon: <KeyOutlined /> },
+                { key: 'sessions', label: 'Active Sessions', count: sessions.length, icon: <DesktopOutlined /> },
+                { key: '2fa', label: 'Two-Factor (TOTP)', count: twoFactorEnabled ? 'ON' : 'OFF', icon: <SafetyCertificateOutlined /> },
+                { key: 'password', label: 'Password & Alerts', count: null, icon: <LockOutlined /> },
+              ].map((tab) => {
+                const isActive = activeTab === tab.key;
+                return (
                   <button
                     key={tab.key}
                     type="button"
                     onClick={() => setActiveTab(tab.key as any)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
-                      activeTab === tab.key
-                        ? 'bg-slate-900 text-white shadow-xs'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border-0 text-xs font-semibold transition-all cursor-pointer text-left ${
+                      isActive
+                        ? 'bg-gradient-to-r from-[#0284c7] to-[#0369a1] text-white shadow-xs'
+                        : 'bg-transparent text-slate-700 hover:text-[#0096C7] hover:bg-sky-50/70'
                     }`}
                   >
-                    {tab.icon}
-                    <span>{tab.label}</span>
+                    <span className="flex items-center gap-2 min-w-0 truncate">
+                      <span className={`text-sm shrink-0 ${isActive ? 'text-white' : 'text-[#0284c7]'}`}>
+                        {tab.icon}
+                      </span>
+                      <span className="truncate">{tab.label}</span>
+                    </span>
+                    {tab.count !== null && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${
+                          isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {tab.count}
+                      </span>
+                    )}
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
-          </div>
+          </aside>
 
-          {/* Tab Content Canvas (independent scroll) */}
-          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          {/* Center Borderless Main Security Content Card */}
+          <div className="flex-1 min-w-0 h-full bg-white rounded-t-2xl rounded-b-[2px] shadow-xs flex flex-col overflow-hidden">
+            {/* Active Section Header */}
+            <div className="px-4 py-2.5 flex items-center justify-between gap-3 bg-white shrink-0">
+              <h3 className="text-base font-bold text-slate-900 tracking-tight whitespace-nowrap">
+                Security &amp; Device Management
+              </h3>
+            </div>
+
+            {/* Tab Content Canvas (independent scroll) */}
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
             {/* Tab 1: Biometric Passkeys (AppTable Architecture) */}
             {activeTab === 'passkeys' && (
               <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
@@ -838,6 +854,7 @@ export default function SecurityManagement() {
             </div>
           </div>
         )}
+          </div>
           </div>
         </div>
 

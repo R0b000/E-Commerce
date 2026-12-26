@@ -41,7 +41,7 @@ export const RoleManagement: React.FC<RoleManagementProps> = ({ onRoleSelect }) 
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(50);
 
   // Add Role Modal State
   const [isAddRoleModalOpen, setIsAddRoleModalOpen] = useState(false);

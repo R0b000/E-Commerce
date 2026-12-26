@@ -40,7 +40,7 @@ export const NotificationManagement: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(50);
 
   const loadNotifications = async (manual = false) => {
     if (!manual) setLoading(true);

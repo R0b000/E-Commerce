@@ -85,7 +85,7 @@ class DiscountService {
   /**
    * List discounts with filtering and pagination
    */
-  async getDiscounts({ search, type, status, page = 1, limit = 10 }) {
+  async getDiscounts({ search, type, status, page = 1, limit = 50 }) {
     try {
       await this.ensureSeedDiscounts();
 

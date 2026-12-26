@@ -27,7 +27,7 @@ import {
 import { ecommerceService } from '../../../services/EcommerceAPIService';
 import { Order } from '../../../types/ecommerce.types';
 import { useToast } from '../../../context/ToastContext';
-import { AppSelect, AppButton } from 'shared-components';
+import { AppSelect, AppButton, AppSkeleton } from 'shared-components';
 
 const STATUS_COLORS: Record<string, string> = {
   delivered: '#10b981',
@@ -248,7 +248,7 @@ export const SalesReviewReport: React.FC = () => {
           </div>
           <div className="h-[280px] w-full">
             {loading ? (
-              <div className="h-full flex items-center justify-center text-xs text-slate-400">Loading chart...</div>
+              <AppSkeleton height="100%" rounded="xl" className="w-full" />
             ) : dailyTrendData.length === 0 ? (
               <div className="h-full flex items-center justify-center text-xs text-slate-400">
                 No sales data available to chart yet.
@@ -288,7 +288,7 @@ export const SalesReviewReport: React.FC = () => {
           </div>
           <div className="h-[260px] w-full">
             {loading ? (
-              <div className="h-full flex items-center justify-center text-xs text-slate-400">Loading chart...</div>
+              <AppSkeleton height="100%" rounded="xl" className="w-full" />
             ) : statusBreakdownData.length === 0 ? (
               <div className="h-full flex items-center justify-center text-xs text-slate-400">No order data available.</div>
             ) : (
@@ -324,7 +324,7 @@ export const SalesReviewReport: React.FC = () => {
           </div>
           <div className="h-[260px] w-full">
             {loading ? (
-              <div className="h-full flex items-center justify-center text-xs text-slate-400">Loading chart...</div>
+              <AppSkeleton height="100%" rounded="xl" className="w-full" />
             ) : paymentMethodData.length === 0 ? (
               <div className="h-full flex items-center justify-center text-xs text-slate-400">No payment data available.</div>
             ) : (

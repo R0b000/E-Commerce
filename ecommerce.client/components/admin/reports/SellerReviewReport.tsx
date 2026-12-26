@@ -20,7 +20,7 @@ import {
 } from 'recharts';
 import { ecommerceService } from '../../../services/EcommerceAPIService';
 import { useToast } from '../../../context/ToastContext';
-import { AppTable, AppInput, AppButton, TableSkeleton } from 'shared-components';
+import { AppTable, AppInput, AppButton, TableSkeleton, AppSkeleton } from 'shared-components';
 
 interface SellerReviewRow {
   sellerId: string;
@@ -167,7 +167,7 @@ export const SellerReviewReport: React.FC = () => {
         </div>
         <div className="h-[240px] w-full">
           {loading ? (
-            <div className="h-full flex items-center justify-center text-xs text-slate-400">Loading chart...</div>
+            <AppSkeleton height="100%" rounded="xl" className="w-full" />
           ) : filtered.length === 0 ? (
             <div className="h-full flex items-center justify-center text-xs text-slate-400">No sellers found.</div>
           ) : (

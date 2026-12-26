@@ -84,7 +84,7 @@ export const PermissionManagement: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const [pageSize, setPageSize] = useState<number>(10);
+  const [pageSize, setPageSize] = useState<number>(50);
 
   const { showToast } = useToast();
   const { refreshPermissions, updateActivePermissions, role: activeUserRole } = usePermissions();

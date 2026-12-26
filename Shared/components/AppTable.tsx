@@ -58,7 +58,7 @@ export function AppTable<T extends object = any>({
   // Pagination calculations
   const isPaginationEnabled = pagination !== false && Boolean(pagination);
   const currentPage = pagination && pagination.current ? pagination.current : 1;
-  const pageSize = pagination && pagination.pageSize ? pagination.pageSize : 10;
+  const pageSize = pagination && pagination.pageSize ? pagination.pageSize : 50;
   const totalItems =
     pagination && pagination.total !== undefined ? pagination.total : records.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));

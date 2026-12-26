@@ -38,6 +38,7 @@ import {
   CalendarOutlined,
   SoundOutlined,
   MailOutlined,
+  CarOutlined,
 } from '@ant-design/icons';
 import { Avatar, Dropdown, MenuProps, Tooltip, Result, Spin, Popover, Switch } from 'antd';
 import { io, Socket } from 'socket.io-client';
@@ -47,10 +48,15 @@ import { useToast } from '../../../context/ToastContext';
 import { usePermissions } from '../../../context/PermissionContext';
 import {
   AppButton,
-  CardSkeleton,
   DashboardSkeleton,
-  MatrixSkeleton,
-  TableSkeleton,
+  DirectoryPageSkeleton,
+  MatrixPageSkeleton,
+  FormSetupSkeleton,
+  ReportPageSkeleton,
+  ReviewGridSkeleton,
+  OrderTicketGridSkeleton,
+  ProgressiveTableSkeleton,
+  CalendarPageSkeleton,
 } from 'shared-components';
 import { ecommerceService } from '../../../services/EcommerceAPIService';
 import { MenuItem } from '../../../types/ecommerce.types';
@@ -543,26 +549,42 @@ export const AuthorizedLayout: React.FC = () => {
     {
       key: 'admin',
       label: 'Super Admin',
-      description: 'Full database, system settings & security',
+      description: 'Full database, Main Store & system control',
       badgeColor: '#0284c7',
       icon: <SafetyCertificateOutlined className="text-[#0284c7]" />,
-      defaultPage: '/portal',
+      defaultPage: '/portal/main-store',
+    },
+    {
+      key: 'manager',
+      label: 'Store Operations Manager',
+      description: 'Main Store Hub, dispatch & inventory',
+      badgeColor: '#a855f7',
+      icon: <AppstoreOutlined className="text-[#a855f7]" />,
+      defaultPage: '/portal/main-store',
     },
     {
       key: 'seller',
       label: 'Marketplace Seller',
-      description: 'Vendor products, stock, profile & orders',
+      description: 'Seller-wise order status, stock & products',
       badgeColor: '#f97316',
       icon: <ShopOutlined className="text-[#f97316]" />,
-      defaultPage: '/portal',
+      defaultPage: '/portal/seller-orders',
     },
     {
-      key: 'customer',
-      label: 'Customer / Buyer',
-      description: 'Public catalog, cart & personal purchases',
-      badgeColor: '#3b82f6',
-      icon: <UserOutlined className="text-[#3b82f6]" />,
-      defaultPage: '/',
+      key: 'pickup_rider',
+      label: 'Pickup Rider',
+      description: 'Collect ready seller items & drop at Main Store',
+      badgeColor: '#06b6d4',
+      icon: <CarOutlined className="text-[#06b6d4]" />,
+      defaultPage: '/portal/pickup-tasks',
+    },
+    {
+      key: 'delivery_rider',
+      label: 'Delivery Rider',
+      description: 'Deliver dispatched batches to customers',
+      badgeColor: '#6366f1',
+      icon: <RocketOutlined className="text-[#6366f1]" />,
+      defaultPage: '/portal/bulk-deliveries',
     },
     {
       key: 'support',
@@ -570,15 +592,15 @@ export const AuthorizedLayout: React.FC = () => {
       description: 'Order fulfillment & customer care inquiries',
       badgeColor: '#10b981',
       icon: <CustomerServiceOutlined className="text-[#10b981]" />,
-      defaultPage: '/portal/orders',
+      defaultPage: '/portal/main-store',
     },
     {
-      key: 'manager',
-      label: 'Store Operations Manager',
-      description: 'Inventory thresholds, categories & catalog',
-      badgeColor: '#a855f7',
-      icon: <AppstoreOutlined className="text-[#a855f7]" />,
-      defaultPage: '/portal/inventory',
+      key: 'customer',
+      label: 'Customer / Buyer',
+      description: 'Public catalog, cart & personal purchases',
+      badgeColor: '#3b82f6',
+      icon: <UserOutlined className="text-[#3b82f6]" />,
+      defaultPage: '/portal/my-orders',
     },
   ];
 
@@ -662,23 +684,77 @@ export const AuthorizedLayout: React.FC = () => {
 
   const renderPageSkeleton = () => {
     const p = location.pathname.toLowerCase();
+
     if (p === '/portal' || p === '/portal/' || p.startsWith('/portal/dashboard')) {
       return <DashboardSkeleton />;
     }
     if (p.startsWith('/portal/permissions')) {
-      return <MatrixSkeleton />;
+      return <MatrixPageSkeleton />;
+    }
+    if (p.startsWith('/portal/main-store')) {
+      return <ProgressiveTableSkeleton rows={7} includeHeader={true} />;
+    }
+    if (p.startsWith('/portal/seller-orders')) {
+      return <OrderTicketGridSkeleton count={6} includeHeader={true} />;
+    }
+    if (p.startsWith('/portal/order-workflow')) {
+      return <DirectoryPageSkeleton columns={6} rows={6} hasAvatar={false} hasFilter={true} hasAddButton={false} metricCount={5} />;
+    }
+    if (p.startsWith('/portal/tasks')) {
+      return <CalendarPageSkeleton includeHeader={true} />;
+    }
+    if (p.startsWith('/portal/pickup-tasks')) {
+      return <DirectoryPageSkeleton columns={8} rows={6} hasAvatar={false} hasFilter={true} hasAddButton={false} metricCount={3} />;
+    }
+    if (p.startsWith('/portal/bulk-deliveries')) {
+      return <DirectoryPageSkeleton columns={7} rows={6} hasAvatar={false} hasFilter={true} hasAddButton={false} metricCount={3} />;
+    }
+    if (p.startsWith('/portal/system-setup')) {
+      return <FormSetupSkeleton hasStepper={true} />;
+    }
+    if (p.startsWith('/portal/profile') || p.startsWith('/portal/seller-profile')) {
+      return <FormSetupSkeleton twoColumn={true} />;
+    }
+    if (p.startsWith('/portal/mail-setup')) {
+      return <FormSetupSkeleton />;
+    }
+    if (p.startsWith('/portal/payment-setup') || p.startsWith('/portal/territory-hierarchy')) {
+      return <DirectoryPageSkeleton columns={8} rows={6} hasAvatar={false} hasFilter={true} hasSummaryPanel={true} />;
+    }
+    if (p.startsWith('/portal/reviews')) {
+      return <ReviewGridSkeleton />;
+    }
+    if (p.startsWith('/portal/reports')) {
+      return <ReportPageSkeleton />;
+    }
+    if (p.startsWith('/portal/menus')) {
+      return <DirectoryPageSkeleton columns={8} rows={8} hasAvatar={false} hasFilter={true} hasAddButton={true} metricCount={3} />;
+    }
+    if (p.startsWith('/portal/products') || p.startsWith('/portal/categories')) {
+      return <DirectoryPageSkeleton columns={6} rows={6} hasAvatar={true} hasFilter={true} hasAddButton={true} metricCount={4} />;
     }
     if (
-      p.startsWith('/portal/profile') ||
-      p.startsWith('/portal/seller-profile') ||
-      p.startsWith('/portal/security') ||
-      p.startsWith('/portal/system-setup') ||
-      p.startsWith('/portal/payment-setup') ||
-      p.startsWith('/portal/mail-setup')
+      p.startsWith('/portal/customers') ||
+      p.startsWith('/portal/accounts') ||
+      p.startsWith('/portal/employees') ||
+      p.startsWith('/portal/clients') ||
+      p.startsWith('/portal/billing')
     ) {
-      return <CardSkeleton count={3} />;
+      return <DirectoryPageSkeleton columns={7} rows={6} hasAvatar={true} hasFilter={true} hasAddButton={false} metricCount={4} />;
     }
-    return <TableSkeleton columns={5} rows={6} hasAvatar={p.startsWith('/portal/products')} />;
+    if (p.startsWith('/portal/security')) {
+      return <DirectoryPageSkeleton columns={5} rows={5} hasAvatar={false} hasFilter={false} hasAddButton={true} hasTabs={true} metricCount={3} />;
+    }
+    if (
+      p.startsWith('/portal/audit-logs') ||
+      p.startsWith('/portal/notifications') ||
+      p.startsWith('/portal/my-orders') ||
+      p.startsWith('/portal/my-payments') ||
+      p.startsWith('/portal/cancelled-orders')
+    ) {
+      return <DirectoryPageSkeleton columns={6} rows={6} hasAvatar={false} hasFilter={true} hasAddButton={false} metricCount={3} />;
+    }
+    return <DirectoryPageSkeleton columns={6} rows={6} hasAvatar={false} hasFilter={true} hasAddButton={true} metricCount={4} />;
   };
 
   // Auth Middleware check: if not logged in, block rendering and show verification skeleton
@@ -881,6 +957,12 @@ export const AuthorizedLayout: React.FC = () => {
     location.pathname.startsWith('/portal/categories') ||
     location.pathname.startsWith('/portal/inventory') ||
     location.pathname.startsWith('/portal/orders') ||
+    location.pathname.startsWith('/portal/main-store') ||
+    location.pathname.startsWith('/portal/seller-orders') ||
+    location.pathname.startsWith('/portal/order-workflow') ||
+    location.pathname.startsWith('/portal/tasks') ||
+    location.pathname.startsWith('/portal/pickup-tasks') ||
+    location.pathname.startsWith('/portal/bulk-deliveries') ||
     location.pathname.startsWith('/portal/billing') ||
     location.pathname.startsWith('/portal/reviews') ||
     location.pathname.startsWith('/portal/discounts') ||
@@ -896,6 +978,7 @@ export const AuthorizedLayout: React.FC = () => {
     location.pathname.startsWith('/portal/user-roles') ||
     location.pathname.startsWith('/portal/menus') ||
     location.pathname.startsWith('/portal/tag-setup') ||
+    location.pathname.startsWith('/portal/territory-hierarchy') ||
     location.pathname.startsWith('/portal/my-orders') ||
     location.pathname.startsWith('/portal/cancelled-orders') ||
     location.pathname.startsWith('/portal/my-payments');

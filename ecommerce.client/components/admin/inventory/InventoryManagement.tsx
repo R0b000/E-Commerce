@@ -41,7 +41,7 @@ export const InventoryManagement: React.FC = () => {
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(50);
 
   // Adjust Stock Modal State
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);

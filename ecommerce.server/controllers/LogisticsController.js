@@ -59,6 +59,16 @@ logisticsRouter.patch(
   }
 );
 
+logisticsRouter.post(
+  '/pickup-tasks/submit-hub',
+  authenticateToken,
+  requireRole('admin', 'manager', 'pickup_rider'),
+  async (req, res) => {
+    const result = await logisticsService.submitCollectedToMainStore(req.body, req.user);
+    res.status(result.statusCode || 200).json(result);
+  }
+);
+
 // Bulk Delivery Batches (Delivery Rider, Admin, Manager)
 logisticsRouter.get(
   '/delivery-batches',
@@ -76,6 +86,28 @@ logisticsRouter.patch(
   requireRole('admin', 'manager', 'delivery_rider'),
   async (req, res) => {
     const result = await logisticsService.updateDeliveryBatchStatus(req.params.id, req.body);
+    res.status(result.statusCode || 200).json(result);
+  }
+);
+
+// Unified Operational Task Board (New, Pending, Completed, Overdue)
+logisticsRouter.get(
+  '/tasks',
+  authenticateToken,
+  requireRole('admin', 'manager', 'seller', 'pickup_rider', 'delivery_rider', 'support'),
+  async (req, res) => {
+    const result = await logisticsService.getAllTasks(req.query, req.user);
+    res.status(result.statusCode || 200).json(result);
+  }
+);
+
+// 5-Stage Required Order Workflow
+logisticsRouter.get(
+  '/workflow',
+  authenticateToken,
+  requireRole('admin', 'manager', 'seller', 'support', 'customer'),
+  async (req, res) => {
+    const result = await logisticsService.getOrderWorkflow(req.query, req.user);
     res.status(result.statusCode || 200).json(result);
   }
 );

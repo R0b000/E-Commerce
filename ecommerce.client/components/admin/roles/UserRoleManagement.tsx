@@ -43,7 +43,7 @@ export const UserRoleManagement: React.FC = () => {
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(50);
 
   // Modal State for granting role access
   const [targetUser, setTargetUser] = useState<Customer | null>(null);

@@ -38,11 +38,14 @@ import SystemSetupPage from '../components/admin/setup/SystemSetupPage';
 import PaymentSetupPage from '../components/admin/setup/PaymentSetupPage';
 import MailSetupPage from '../components/admin/setup/MailSetupPage';
 import TagSetupPage from '../components/admin/setup/TagSetupPage';
+import TerritoryHierarchyPage from '../components/admin/setup/TerritoryHierarchyPage';
 import MyOrdersPage from '../components/admin/orders/MyOrdersPage';
 import CancelledOrdersPage from '../components/admin/orders/CancelledOrdersPage';
 import MyPaymentsPage from '../components/admin/billing/MyPaymentsPage';
 import MainStoreHubPage from '../components/admin/orders/MainStoreHubPage';
 import SellerOrdersPage from '../components/admin/orders/SellerOrdersPage';
+import OrderWorkflowPage from '../components/admin/orders/OrderWorkflowPage';
+import TasksPage from '../components/admin/orders/TasksPage';
 import PickupTasksPage from '../components/admin/orders/PickupTasksPage';
 import BulkDeliveriesPage from '../components/admin/orders/BulkDeliveriesPage';
 
@@ -145,9 +148,13 @@ export const EcommerceRoutes: RouteConfig = {
         { path: 'payment-setup', element: PaymentSetupPage },
         { path: 'mail-setup', element: MailSetupPage },
         { path: 'tag-setup', element: TagSetupPage },
+        { path: 'territory-hierarchy', element: TerritoryHierarchyPage },
         { path: 'my-orders', element: MyOrdersPage },
         { path: 'cancelled-orders', element: CancelledOrdersPage },
         { path: 'main-store', element: MainStoreHubPage },
+        { path: 'seller-orders', element: SellerOrdersPage },
+        { path: 'order-workflow', element: OrderWorkflowPage },
+        { path: 'tasks', element: TasksPage },
         { path: 'pickup-tasks', element: PickupTasksPage },
         { path: 'bulk-deliveries', element: BulkDeliveriesPage },
         { path: 'my-payments', element: MyPaymentsPage },

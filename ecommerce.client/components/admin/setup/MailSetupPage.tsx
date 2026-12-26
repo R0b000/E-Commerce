@@ -13,7 +13,7 @@ import {
 import { Breadcrumb, Tag } from 'antd';
 import { ecommerceService } from '../../../services/EcommerceAPIService';
 import { useToast } from '../../../context/ToastContext';
-import { AppInput, AppSelect, AppButton } from 'shared-components';
+import { AppInput, AppSelect, AppButton, FormSetupSkeleton } from 'shared-components';
 
 interface MailSetupConfig {
   id: string;
@@ -162,11 +162,7 @@ export const MailSetupPage: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className="w-full h-full flex items-center justify-center min-h-0">
-        <LoadingOutlined className="text-2xl text-[#0096C7]" spin />
-      </div>
-    );
+    return <FormSetupSkeleton />;
   }
 
   return (
