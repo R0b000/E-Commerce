@@ -1,6 +1,15 @@
 import { User } from "../models/database/User";
 
-export type Role = 'admin' | 'seller' | 'customer' | 'user' | 'support' | 'manager' | (string & {});
+export type Role =
+  | 'admin'
+  | 'seller'
+  | 'customer'
+  | 'user'
+  | 'support'
+  | 'manager'
+  | 'pickup_rider'
+  | 'delivery_rider'
+  | (string & {});
 
 export interface VendorProfile {
   vendorName?: string;

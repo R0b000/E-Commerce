@@ -46,7 +46,7 @@ export const BillingManagement: React.FC = () => {
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(50);
   const [totalInvoices, setTotalInvoices] = useState(0);
 
   // View / Print Invoice Modal State
@@ -732,14 +732,14 @@ export const BillingManagement: React.FC = () => {
             </div>
 
             {/* Line Items Table */}
-            <div className="border border-slate-200 rounded-xl overflow-hidden">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-100/80 text-slate-600 font-semibold text-[11px]">
+            <div className="border border-slate-200 rounded-md overflow-hidden">
+              <table className="kiran-role-table app-table w-full text-left text-xs">
+                <thead>
                   <tr>
                     <th className="py-2.5 px-3">Item Description</th>
-                    <th className="py-2.5 px-3 text-center">Qty</th>
-                    <th className="py-2.5 px-3 text-right">Unit Rate</th>
-                    <th className="py-2.5 px-3 text-right">Amount</th>
+                    <th className="py-2.5 px-3 !text-center">Qty</th>
+                    <th className="py-2.5 px-3 !text-right">Unit Rate</th>
+                    <th className="py-2.5 px-3 !text-right">Amount</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">

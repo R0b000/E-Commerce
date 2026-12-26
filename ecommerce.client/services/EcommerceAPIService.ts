@@ -116,7 +116,7 @@ export class EcommerceAPIService {
     return res.data;
   }
 
-  async updateOrderItemHubStatus(id: string, payload: { productId?: string; hubStatus: string }) {
+  async updateOrderItemHubStatus(id: string, payload: { productId?: string; sellerId?: string; hubStatus: string }) {
     const res = await axiosConfig.patch<{ success: boolean; data: Order; messages?: string[] }>(
       `/ecommerce/orders/${id}/item-hub-status`,
       payload
@@ -141,6 +141,90 @@ export class EcommerceAPIService {
     }
   ) {
     const res = await axiosConfig.patch<{ success: boolean; data: Order; messages?: string[] }>(`/ecommerce/orders/${id}/edit`, payload);
+    return res.data;
+  }
+
+  // Logistics & Main Store Hub
+  async getMainStoreOverview(params?: { hubStage?: string; search?: string }) {
+    const res = await axiosConfig.get<{ success: boolean; data: any }>('/ecommerce/logistics/main-store', { params });
+    return res.data;
+  }
+
+  async getSellerWiseOrders(params?: { status?: string; sellerId?: string; search?: string }) {
+    const res = await axiosConfig.get<{ success: boolean; data: any; messages?: string[] }>(
+      '/ecommerce/logistics/seller-orders',
+      { params }
+    );
+    return res.data;
+  }
+
+  async dispatchBulkOrders(payload: { orderIds: string[]; deliveryRiderId?: string; area?: string; notes?: string }) {
+    const res = await axiosConfig.post<{ success: boolean; data: any; messages?: string[] }>(
+      '/ecommerce/logistics/main-store/dispatch-bulk',
+      payload
+    );
+    return res.data;
+  }
+
+  async getPickupTasks(params?: { status?: string; area?: string; mainStoreId?: string; lat?: number; lng?: number }) {
+    const res = await axiosConfig.get<{
+      success: boolean;
+      data: {
+        tasks: any[];
+        hubLocation?: { id?: string; name: string; address: string; areaName?: string; lat: number; lng: number };
+        areaHubs?: { id: string; code: string; name: string; areaName: string; districtName: string; address: string; lat: number; lng: number }[];
+        riderOrigin?: { lat: number; lng: number };
+        routeSummary?: { stopsCount: number; totalRouteKm: number; lastLegToHubKm: number };
+      };
+    }>('/ecommerce/logistics/pickup-tasks', { params });
+    return res.data;
+  }
+
+  async updatePickupTaskStatus(
+    taskId: string,
+    payload: { status?: string; pickupPin?: string; assignedRiderId?: string; estimatedPickupWindow?: string }
+  ) {
+    const res = await axiosConfig.patch<{ success: boolean; data: any; messages?: string[] }>(
+      `/ecommerce/logistics/pickup-tasks/${taskId}/status`,
+      payload
+    );
+    return res.data;
+  }
+
+  async submitCollectedToMainStore(payload: { taskIds?: string[] }) {
+    const res = await axiosConfig.post<{ success: boolean; data: { count: number; updatedTaskIds: string[] }; messages?: string[] }>(
+      '/ecommerce/logistics/pickup-tasks/submit-hub',
+      payload
+    );
+    return res.data;
+  }
+
+  async getDeliveryBatches(params?: { status?: string }) {
+    const res = await axiosConfig.get<{ success: boolean; data: { batches: any[] } }>('/ecommerce/logistics/delivery-batches', { params });
+    return res.data;
+  }
+
+  async updateDeliveryBatchStatus(batchId: string, payload: { status: string; orderId?: string }) {
+    const res = await axiosConfig.patch<{ success: boolean; data: any; messages?: string[] }>(
+      `/ecommerce/logistics/delivery-batches/${batchId}/status`,
+      payload
+    );
+    return res.data;
+  }
+
+  async getAllTasks(params?: { status?: string; taskType?: string; search?: string }) {
+    const res = await axiosConfig.get<{ success: boolean; data: { tasks: any[]; summary: any }; messages?: string[] }>(
+      '/ecommerce/logistics/tasks',
+      { params }
+    );
+    return res.data;
+  }
+
+  async getOrderWorkflow(params?: { stage?: string; search?: string }) {
+    const res = await axiosConfig.get<{ success: boolean; data: { orders: any[]; summary: any }; messages?: string[] }>(
+      '/ecommerce/logistics/workflow',
+      { params }
+    );
     return res.data;
   }
 
@@ -304,6 +388,35 @@ export class EcommerceAPIService {
     const res = await axiosConfig.put<{ success: boolean; data: any; messages?: string[] }>(
       `/ecommerce/payment-setup/${gateway}`,
       payload
+    );
+    return res.data;
+  }
+
+  // Mail Setup (SMTP — credentials encrypted in DB, shown masked)
+  async getMailSetup() {
+    const res = await axiosConfig.get<{ success: boolean; data: any }>('/ecommerce/mail-setup');
+    return res.data;
+  }
+
+  async updateMailSetup(payload: Record<string, any>) {
+    const res = await axiosConfig.put<{ success: boolean; data: any; messages?: string[] }>(
+      '/ecommerce/mail-setup',
+      payload
+    );
+    return res.data;
+  }
+
+  async setMailSetupStatus(enabled: boolean) {
+    const res = await axiosConfig.put<{ success: boolean; data: any; messages?: string[] }>(
+      '/ecommerce/mail-setup/status',
+      { enabled }
+    );
+    return res.data;
+  }
+
+  async verifyMailSetup() {
+    const res = await axiosConfig.post<{ success: boolean; data: any; messages?: string[] }>(
+      '/ecommerce/mail-setup/verify'
     );
     return res.data;
   }
@@ -695,6 +808,73 @@ export class EcommerceAPIService {
       success: boolean;
       messages?: string[];
     }>(`/ecommerce/banners/${id}/click`);
+    return res.data;
+  }
+
+  // Area & Main Store Territory Hierarchy
+  async getTerritoryHierarchy() {
+    const res = await axiosConfig.get<{
+      success: boolean;
+      data: {
+        sellerAssignments: any[];
+        districts: any[];
+        areas: any[];
+        mainStores: any[];
+        salesOfficers: string[];
+        riders: any[];
+        municipalitiesByDistrict?: Record<string, { name: string; wards: number; lat: number; lng: number }[]>;
+      };
+    }>('/ecommerce/territory/hierarchy');
+    return res.data;
+  }
+
+  async createDistrict(payload: any) {
+    const res = await axiosConfig.post('/ecommerce/territory/districts', payload);
+    return res.data;
+  }
+
+  async updateDistrict(id: string, payload: any) {
+    const res = await axiosConfig.put(`/ecommerce/territory/districts/${id}`, payload);
+    return res.data;
+  }
+
+  async deleteDistrict(id: string) {
+    const res = await axiosConfig.delete(`/ecommerce/territory/districts/${id}`);
+    return res.data;
+  }
+
+  async createArea(payload: any) {
+    const res = await axiosConfig.post('/ecommerce/territory/areas', payload);
+    return res.data;
+  }
+
+  async updateArea(id: string, payload: any) {
+    const res = await axiosConfig.put(`/ecommerce/territory/areas/${id}`, payload);
+    return res.data;
+  }
+
+  async deleteArea(id: string) {
+    const res = await axiosConfig.delete(`/ecommerce/territory/areas/${id}`);
+    return res.data;
+  }
+
+  async createMainStore(payload: any) {
+    const res = await axiosConfig.post('/ecommerce/territory/main-stores', payload);
+    return res.data;
+  }
+
+  async updateMainStore(id: string, payload: any) {
+    const res = await axiosConfig.put(`/ecommerce/territory/main-stores/${id}`, payload);
+    return res.data;
+  }
+
+  async deleteMainStore(id: string) {
+    const res = await axiosConfig.delete(`/ecommerce/territory/main-stores/${id}`);
+    return res.data;
+  }
+
+  async assignSellerToArea(sellerId: string, payload: { areaId: string; salesOfficer?: string }) {
+    const res = await axiosConfig.patch(`/ecommerce/territory/sellers/${sellerId}/assign-area`, payload);
     return res.data;
   }
 }

@@ -45,7 +45,7 @@ export const CategoryManagement: React.FC = () => {
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(50);
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);

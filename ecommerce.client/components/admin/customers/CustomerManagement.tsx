@@ -127,7 +127,7 @@ export const CustomerManagement: React.FC<CustomerManagementProps> = ({ mode: pr
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(50);
   const [form] = Form.useForm();
   const selectedRole = Form.useWatch('role', form);
   const { showToast } = useToast();

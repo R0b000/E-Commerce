@@ -46,7 +46,7 @@ export const TagSetupPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(50);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingTag, setEditingTag] = useState<ProductTagItem | null>(null);

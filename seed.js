@@ -37,6 +37,18 @@ async function seedData() {
       { code: 'pages:categories', name: 'Categories Page', module: 'Catalog', description: 'Manage department classifications' },
       { code: 'pages:orders', name: 'Orders Page', module: 'Orders', description: 'Access order fulfillment and customer transactions' },
       { code: 'orders:update_status', name: 'Update Order Status', module: 'Orders', description: 'Update dispatch tracking numbers and order state' },
+      { code: 'pages:main_store', name: 'Main Store Hub Page', module: 'Orders', description: 'Access Main Store hub & order dispatch control' },
+      { code: 'main_store:read', name: 'View Main Store Hub', module: 'Orders', description: 'View incoming seller items and hub readiness' },
+      { code: 'main_store:edit', name: 'Manage & Dispatch Main Store Orders', module: 'Orders', description: 'Receive hub items and dispatch ready orders' },
+      { code: 'pages:seller_orders', name: 'Seller Orders Page', module: 'Orders', description: 'Access seller-wise order fulfillment status' },
+      { code: 'seller_orders:read', name: 'View Seller Orders', module: 'Orders', description: 'View order items grouped by seller' },
+      { code: 'seller_orders:update_status', name: 'Update Seller Order Status', module: 'Orders', description: 'Confirm orders and mark items ready for rider pickup' },
+      { code: 'pages:pickup_tasks', name: 'Pickup Tasks Page', module: 'Orders', description: 'Access rider pickup tasks for seller ready items' },
+      { code: 'pickup_tasks:read', name: 'View Pickup Tasks', module: 'Orders', description: 'View available and assigned seller pickup tasks' },
+      { code: 'pickup_tasks:edit', name: 'Update Pickup Tasks', module: 'Orders', description: 'Claim, pick up, and drop seller items at Main Store' },
+      { code: 'pages:bulk_deliveries', name: 'Bulk Deliveries Page', module: 'Orders', description: 'Access dispatched customer delivery batches' },
+      { code: 'bulk_deliveries:read', name: 'View Bulk Deliveries', module: 'Orders', description: 'View dispatched delivery batches' },
+      { code: 'bulk_deliveries:edit', name: 'Update Bulk Deliveries', module: 'Orders', description: 'Start and complete customer batch deliveries' },
       { code: 'pages:customers', name: 'Customer Directory', module: 'Directory', description: 'View registered shopper profiles' },
       { code: 'pages:roles', name: 'Role Management', module: 'Access Control', description: 'Manage customer and seller role permissions' },
       { code: 'pages:permissions', name: 'Permission Management', module: 'Access Control', description: 'Grant special user permissions and create permissions' },
@@ -59,6 +71,9 @@ async function seedData() {
           'products:delete',
           'pages:orders',
           'orders:update_status',
+          'pages:seller_orders',
+          'seller_orders:read',
+          'seller_orders:update_status',
         ],
         isSystem: true,
       },
@@ -70,6 +85,47 @@ async function seedData() {
           'store:browse',
           'orders:view_own',
         ],
+        isSystem: true,
+      },
+      {
+        name: 'manager',
+        label: 'Store & Inventory Manager',
+        description: 'Supervise Main Store Hub, seller readiness, pickups, dispatches, and inventory.',
+        permissions: [
+          'pages:dashboard',
+          'pages:products',
+          'products:create',
+          'products:edit',
+          'pages:categories',
+          'orders:read',
+          'orders:update_status',
+          'pages:main_store',
+          'main_store:read',
+          'main_store:edit',
+          'pages:seller_orders',
+          'seller_orders:read',
+          'seller_orders:update_status',
+          'pages:pickup_tasks',
+          'pickup_tasks:read',
+          'pickup_tasks:edit',
+          'pages:bulk_deliveries',
+          'bulk_deliveries:read',
+          'bulk_deliveries:edit',
+        ],
+        isSystem: false,
+      },
+      {
+        name: 'pickup_rider',
+        label: 'Pickup Rider (Seller to Main Store)',
+        description: 'Collect packed items from sellers and deliver them to the Main Store Hub.',
+        permissions: ['pages:pickup_tasks', 'pickup_tasks:read', 'pickup_tasks:edit', 'orders:read', 'dashboard:view'],
+        isSystem: true,
+      },
+      {
+        name: 'delivery_rider',
+        label: 'Delivery Rider (Bulk Hub to Customer)',
+        description: 'Deliver dispatched bulk order batches from the Main Store Hub to customers.',
+        permissions: ['pages:bulk_deliveries', 'bulk_deliveries:read', 'bulk_deliveries:edit', 'orders:read', 'dashboard:view'],
         isSystem: true,
       },
       {
@@ -97,9 +153,17 @@ async function seedData() {
 
       // 3. Order (Parent Menu)
       { menuId: 11, name: 'Order', menuNameNepali: 'अर्डर', path: '/portal/orders', icon: 'receipt_long', order: 3, parentId: null, isSinglePage: false, isPrimary: true, isNotParent: false, isNotChild: true, roles: ['admin', 'seller', 'support', 'manager'], isActive: true },
-      { menuId: 12, name: 'Orders', menuNameNepali: 'अर्डर सूची', path: '/portal/orders', icon: 'receipt_long', order: 1, parentId: 11, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'seller', 'support', 'manager'], isActive: true },
-      { menuId: 13, name: 'Billing', menuNameNepali: 'बिलिङ', path: '/portal/billing', icon: 'receipt', order: 2, parentId: 11, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'seller', 'support', 'manager'], isActive: true },
-      { menuId: 14, name: 'Customer Reviews', menuNameNepali: 'ग्राहक समीक्षाहरू', path: '/portal/reviews', icon: 'star', order: 3, parentId: 11, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'support', 'seller'], isActive: true },
+      { menuId: 16, name: 'Main Store', menuNameNepali: 'मुख्य स्टोर', path: '/portal/main-store', icon: 'store', order: 1, parentId: 11, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'manager'], isActive: true },
+      { menuId: 19, name: 'Seller Orders', menuNameNepali: 'बिक्रेता अर्डर स्थिति', path: '/portal/seller-orders', icon: 'storefront', order: 2, parentId: 11, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'seller', 'manager'], isActive: true },
+      { menuId: 26, name: 'Order Workflow', menuNameNepali: 'अर्डर कार्यप्रवाह', path: '/portal/order-workflow', icon: 'account_tree', order: 3, parentId: 11, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'manager', 'seller', 'support'], isActive: true },
+      { menuId: 13, name: 'Billing', menuNameNepali: 'बिलिङ', path: '/portal/billing', icon: 'receipt', order: 4, parentId: 11, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'seller', 'support', 'manager'], isActive: true },
+      { menuId: 14, name: 'Customer Reviews', menuNameNepali: 'ग्राहक समीक्षाहरू', path: '/portal/reviews', icon: 'star', order: 5, parentId: 11, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'support', 'seller'], isActive: true },
+
+      // 3B. Task (Parent Menu for Riders & Operational Tasks)
+      { menuId: 20, name: 'Task', menuNameNepali: 'कार्य', path: '/portal/tasks', icon: 'task_alt', order: 4, parentId: null, isSinglePage: false, isPrimary: true, isNotParent: false, isNotChild: true, roles: ['admin', 'manager', 'seller', 'support', 'pickup_rider', 'delivery_rider'], isActive: true },
+      { menuId: 25, name: 'All Tasks', menuNameNepali: 'सबै कार्यहरू', path: '/portal/tasks', icon: 'task_alt', order: 1, parentId: 20, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'manager', 'seller', 'support', 'pickup_rider', 'delivery_rider'], isActive: true },
+      { menuId: 17, name: 'Orders Pickup', menuNameNepali: 'अर्डर पिकअप', path: '/portal/pickup-tasks', icon: 'local_shipping', order: 2, parentId: 20, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'manager', 'pickup_rider'], isActive: true },
+      { menuId: 18, name: 'MainStore Final Pick', menuNameNepali: 'मुख्य स्टोर फाइनल पिक', path: '/portal/bulk-deliveries', icon: 'inventory_2', order: 3, parentId: 20, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'manager', 'delivery_rider'], isActive: true },
 
       // 4. Marketing (Parent Menu)
       { menuId: 4, name: 'Marketing', menuNameNepali: 'बजार व्यवस्थापन', path: '/portal/discounts', icon: 'tune', order: 4, parentId: null, isSinglePage: false, isPrimary: false, isNotParent: false, isNotChild: true, roles: ['admin', 'manager'], isActive: true },
@@ -125,11 +189,13 @@ async function seedData() {
       { menuId: 63, name: 'Notifications', menuNameNepali: 'सूचनाहरू', path: '/portal/notifications', icon: 'notifications', order: 3, parentId: 60, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'seller', 'support', 'manager', 'customer', 'user'], isActive: true },
 
       // 8. Setup (Parent Menu)
-      { menuId: 70, name: 'Setup', menuNameNepali: 'सेटअप', path: '/portal/roles', icon: 'tune', order: 8, parentId: null, isSinglePage: false, isPrimary: false, isNotParent: false, isNotChild: true, roles: ['admin'], isActive: true },
+      { menuId: 70, name: 'Setup', menuNameNepali: 'सेटअप', path: '/portal/roles', icon: 'tune', order: 8, parentId: null, isSinglePage: false, isPrimary: false, isNotParent: false, isNotChild: true, roles: ['admin', 'manager'], isActive: true },
       { menuId: 102, name: 'Designation Setup', menuNameNepali: 'पद सेटअप', path: '/portal/roles', icon: 'admin_panel_settings', order: 1, parentId: 70, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
       { menuId: 71, name: 'System Setup', menuNameNepali: 'प्रणाली सेटअप', path: '/portal/system-setup', icon: 'tune', order: 4, parentId: 70, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
       { menuId: 72, name: 'Payment Setup', menuNameNepali: 'भुक्तानी सेटअप', path: '/portal/payment-setup', icon: 'receipt', order: 5, parentId: 70, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
       { menuId: 73, name: 'Tag Setup', menuNameNepali: 'ट्याग सेटअप', path: '/portal/tag-setup', icon: 'tag', order: 6, parentId: 70, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
+      { menuId: 74, name: 'Mail Setup', menuNameNepali: 'मेल सेटअप', path: '/portal/mail-setup', icon: 'mail', order: 7, parentId: 70, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin'], isActive: true },
+      { menuId: 75, name: 'Area & Store Hierarchy', menuNameNepali: 'क्षेत्र तथा स्टोर पदानुक्रम', path: '/portal/territory-hierarchy', icon: 'account_tree', order: 8, parentId: 70, isSinglePage: true, isPrimary: false, isChild: true, isNotParent: true, isNotChild: false, roles: ['admin', 'manager'], isActive: true },
 
       // 9. Report (Parent Menu)
       { menuId: 80, name: 'Report', menuNameNepali: 'रिपोर्ट', path: '/portal/reports/sales-review', icon: 'analytics', order: 9, parentId: null, isSinglePage: false, isPrimary: false, isNotParent: false, isNotChild: true, roles: ['admin', 'seller', 'manager'], isActive: true },
@@ -144,10 +210,12 @@ async function seedData() {
     const sellerPassword = await bcrypt.hash('seller123', 10);
     const customerPassword = await bcrypt.hash('customer123', 10);
 
-    // Ensure Admin
+    // Ensure Admin (with multi-role switcher support for testing)
     let adminUser = await User.findOne({ email: 'admin@store.com' });
+    const allAdminSwitchRoles = ['admin', 'manager', 'seller', 'pickup_rider', 'delivery_rider', 'support', 'customer'];
     if (adminUser) {
       adminUser.role = 'admin';
+      adminUser.roles = allAdminSwitchRoles;
       adminUser.password = adminPassword;
       adminUser.customPermissions = [];
       await adminUser.save();
@@ -158,10 +226,63 @@ async function seedData() {
         email: 'admin@store.com',
         password: adminPassword,
         role: 'admin',
+        roles: allAdminSwitchRoles,
         isActive: true,
         customPermissions: [],
       });
     }
+
+    // Ensure Store Manager
+    const managerPassword = await bcrypt.hash('manager123', 10);
+    await User.findOneAndUpdate(
+      { email: 'manager@store.com' },
+      {
+        $set: {
+          firstName: 'Suman',
+          lastName: 'Adhikari',
+          email: 'manager@store.com',
+          password: managerPassword,
+          role: 'manager',
+          isActive: true,
+        },
+      },
+      { upsert: true, new: true }
+    );
+
+    // Ensure Pickup Rider & Delivery Rider test accounts
+    const riderPassword = await bcrypt.hash('rider123', 10);
+    await User.findOneAndUpdate(
+      { email: 'pickup.rider@store.com' },
+      {
+        $set: {
+          firstName: 'Ramesh',
+          lastName: 'Tamang',
+          email: 'pickup.rider@store.com',
+          password: riderPassword,
+          role: 'pickup_rider',
+          serviceArea: 'Kathmandu',
+          phone: '9800000011',
+          isActive: true,
+        },
+      },
+      { upsert: true, new: true }
+    );
+    await User.findOneAndUpdate(
+      { email: 'delivery.rider@store.com' },
+      {
+        $set: {
+          firstName: 'Bikash',
+          lastName: 'Shrestha',
+          email: 'delivery.rider@store.com',
+          password: riderPassword,
+          role: 'delivery_rider',
+          serviceArea: 'Kathmandu',
+          phone: '9800000022',
+          isActive: true,
+        },
+      },
+      { upsert: true, new: true }
+    );
 
     // Ensure Primary Seller
     let sellerUser = await User.findOne({ email: 'seller@store.com' });

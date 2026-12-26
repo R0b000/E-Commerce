@@ -51,7 +51,11 @@ export interface OrderItem {
   price: number;
   quantity: number;
   image: string;
-  seller?: { _id: string; firstName: string; lastName: string; email: string } | string;
+  seller?: { _id: string; firstName: string; lastName: string; email: string; vendorProfile?: { vendorName?: string; businessLocation?: string } } | string;
+  sellerConfirmed?: boolean;
+  sellerConfirmedAt?: string;
+  packedAt?: string;
+  hubStatus?: 'pending' | 'confirmed_by_seller' | 'packed_by_seller' | 'sent_to_hub' | 'received_at_hub' | 'final_packed';
 }
 
 export interface ShippingAddress {
@@ -89,6 +93,9 @@ export interface Order {
   cancellationRemarks?: string;
   cancelledAt?: string;
   sellerEarnings?: number;
+  hubStage?: 'awaiting_sellers' | 'collecting' | 'ready_at_hub' | 'dispatched' | 'delivered';
+  hubConfirmedAt?: string;
+  dispatchedAt?: string;
   createdAt: string;
   updatedAt: string;
 }

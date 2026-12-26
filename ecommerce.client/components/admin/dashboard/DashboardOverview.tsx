@@ -45,6 +45,14 @@ import { SellersMapPanel } from './SellersMapPanel';
 export const DashboardOverview: React.FC = () => {
   const { user } = useAuth();
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
+  const [taskItems, setTaskItems] = useState<any[]>([]);
+  const [taskSummary, setTaskSummary] = useState<{
+    total?: number;
+    new?: number;
+    pending?: number;
+    completed?: number;
+    overdue?: number;
+  }>({});
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -59,10 +67,19 @@ export const DashboardOverview: React.FC = () => {
     else setLoading(true);
 
     try {
-      const res = await ecommerceService.getDashboardMetrics();
+      const [res, tasksRes] = await Promise.all([
+        ecommerceService.getDashboardMetrics(),
+        userRole && !['customer', 'user'].includes(userRole)
+          ? ecommerceService.getAllTasks().catch(() => null)
+          : Promise.resolve(null),
+      ]);
       if (res.success && res.data) {
         setMetrics(res.data);
         if (isManual) showToast('Dashboard analytics updated', 'success');
+      }
+      if (tasksRes && tasksRes.success && tasksRes.data) {
+        setTaskItems(tasksRes.data.tasks || []);
+        setTaskSummary(tasksRes.data.summary || {});
       }
     } catch (err: any) {
       showToast(err.response?.data?.messages?.[0] || 'Failed to load dashboard data', 'error');
@@ -281,7 +298,7 @@ export const DashboardOverview: React.FC = () => {
               </div>
 
               <Link
-                to="/portal/orders"
+                to="/portal/my-orders"
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-50 text-[#0284c7] hover:bg-blue-100 font-semibold text-xs border border-blue-100 transition-colors"
               >
                 <span>View all ({summary.totalOrders})</span>
@@ -289,15 +306,15 @@ export const DashboardOverview: React.FC = () => {
               </Link>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+            <div className="overflow-x-auto rounded-md border border-slate-200/80">
+              <table className="kiran-role-table app-table w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-100 text-[12px] font-medium text-slate-400 uppercase tracking-wider pb-2">
-                    <th className="pb-3 font-medium">Order #</th>
-                    <th className="pb-3 font-medium">Items</th>
-                    <th className="pb-3 font-medium">Total</th>
-                    <th className="pb-3 font-medium">Status</th>
-                    <th className="pb-3 font-medium text-right">Action</th>
+                  <tr>
+                    <th className="py-2.5 px-4">Order #</th>
+                    <th className="py-2.5 px-4">Items</th>
+                    <th className="py-2.5 px-4">Total</th>
+                    <th className="py-2.5 px-4">Status</th>
+                    <th className="py-2.5 px-4 !text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -801,24 +818,24 @@ export const DashboardOverview: React.FC = () => {
             </div>
 
             <Link
-              to="/portal/orders"
+              to="/portal/order-workflow"
               className="inline-flex items-center gap-1.5 self-start sm:self-auto px-3.5 py-1.5 rounded-xl bg-sky-50 text-[#0096c7] hover:bg-sky-100 font-semibold text-xs border border-sky-200 transition-colors shadow-2xs"
             >
-              <span>View all ({summary.totalOrders})</span>
+              <span>Order Workflow ({summary.totalOrders})</span>
               <ArrowRightOutlined className="text-[10px]" />
             </Link>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <div className="overflow-x-auto rounded-md border border-slate-200/80">
+            <table className="kiran-role-table app-table w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200/80 text-[11px] font-bold text-slate-400 uppercase tracking-wider pb-2">
-                  <th className="pb-3">Order Number</th>
-                  <th className="pb-3">Customer</th>
-                  <th className="pb-3">Items</th>
-                  <th className="pb-3">Amount</th>
-                  <th className="pb-3">Status</th>
-                  <th className="pb-3 text-right">Map Tracker</th>
+                <tr>
+                  <th className="py-2.5 px-4">Order Number</th>
+                  <th className="py-2.5 px-4">Customer</th>
+                  <th className="py-2.5 px-4">Items</th>
+                  <th className="py-2.5 px-4">Amount</th>
+                  <th className="py-2.5 px-4">Status</th>
+                  <th className="py-2.5 px-4 !text-right">Map Tracker</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -948,10 +965,139 @@ export const DashboardOverview: React.FC = () => {
         </div>
       </div>
 
+      {/* =========================================================================
+          6. User Task Assignment & Operations Queue (New, Pending, Completed, Overdue)
+         ========================================================================= */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-base font-bold text-slate-900 tracking-tight">
+              User Tasks &amp; Operations Queue
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              See which seller, rider, or store operator owns each active task across the workflow.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { key: 'new', label: 'New', count: taskSummary.new || 0, cls: 'bg-sky-50 text-[#0096C7] border-sky-200' },
+              { key: 'pending', label: 'Pending', count: taskSummary.pending || 0, cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+              { key: 'overdue', label: 'Overdue', count: taskSummary.overdue || 0, cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+              { key: 'completed', label: 'Completed', count: taskSummary.completed || 0, cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+            ].map((pill) => (
+              <Link
+                key={pill.key}
+                to={`/portal/tasks?status=${pill.key}`}
+                className={`px-3 py-1 rounded-full border text-xs font-bold transition hover:opacity-85 ${pill.cls}`}
+              >
+                {pill.label}: {pill.count}
+              </Link>
+            ))}
+
+            <Link
+              to="/portal/tasks"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0096C7] text-white hover:bg-[#0083ae] font-semibold text-xs transition-colors shadow-2xs"
+            >
+              <span>All Tasks ({taskSummary.total || 0})</span>
+              <ArrowRightOutlined className="text-[10px]" />
+            </Link>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto rounded-md border border-slate-200/80">
+          <table className="kiran-role-table app-table w-full text-left text-xs">
+            <thead>
+              <tr>
+                <th className="py-2.5 px-4">Assigned User</th>
+                <th className="py-2.5 px-4">Task Type</th>
+                <th className="py-2.5 px-4">Task &amp; Order</th>
+                <th className="py-2.5 px-4">SLA / Due</th>
+                <th className="py-2.5 px-4">Status</th>
+                <th className="py-2.5 px-4 !text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {taskItems.length > 0 ? (
+                taskItems.slice(0, 8).map((task) => {
+                  const statusColor =
+                    task.status === 'overdue'
+                      ? 'red'
+                      : task.status === 'new'
+                        ? 'blue'
+                        : task.status === 'pending'
+                          ? 'gold'
+                          : 'green';
+                  const roleLabel =
+                    task.assigneeRole === 'seller'
+                      ? 'Seller'
+                      : task.assigneeRole === 'pickup_rider'
+                        ? 'Pickup Rider'
+                        : task.assigneeRole === 'delivery_rider'
+                          ? 'Delivery Rider'
+                          : 'Main Store';
+                  return (
+                    <tr key={task.id} className="hover:bg-sky-50/50 transition-colors">
+                      <td className="py-3">
+                        <div className="flex items-center gap-2">
+                          <span className="w-6 h-6 rounded-full bg-sky-50 text-[#0096C7] flex items-center justify-center font-bold text-[10px]">
+                            {(task.assigneeName || 'U').charAt(0).toUpperCase()}
+                          </span>
+                          <div>
+                            <div className="font-semibold text-slate-800">{task.assigneeName}</div>
+                            <div className="text-[10px] text-slate-400">{roleLabel}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-3 font-medium text-slate-700">{task.taskTypeLabel}</td>
+                      <td className="py-3">
+                        <div className="font-semibold text-slate-800">{task.title}</div>
+                        <div className="text-[10px] font-mono text-[#0096C7]">
+                          {task.orderNumber ? `#${task.orderNumber}` : task.taskCode}
+                        </div>
+                      </td>
+                      <td className="py-3 text-slate-500 whitespace-nowrap">
+                        {task.dueAt
+                          ? new Date(task.dueAt).toLocaleString('en-US', {
+                              month: 'short',
+                              day: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })
+                          : '—'}
+                      </td>
+                      <td className="py-3">
+                        <Tag color={statusColor} className="m-0 capitalize font-semibold text-[10px]">
+                          {task.status}
+                        </Tag>
+                      </td>
+                      <td className="py-3 text-right">
+                        <Link
+                          to={task.actionPath || '/portal/tasks'}
+                          className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#0096C7] border border-sky-200 text-xs font-semibold transition-colors inline-flex items-center gap-1"
+                        >
+                          Open <ArrowRightOutlined className="text-[10px]" />
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan={6} className="py-6 text-center text-slate-400">
+                    No active tasks found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       {/* Admin-Only: Registered Sellers Map */}
       {userRole === 'admin' && <SellersMapPanel />}
 
-      {/* Live Order GPS Tracking Map Modal */}
+      {/* Live Order Step-Wise Progress Modal */}
       {selectedOrder && (
         <OrderMapTracker
           order={selectedOrder}

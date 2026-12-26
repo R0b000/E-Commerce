@@ -74,7 +74,7 @@ class RbacService {
           isPrimary: true,
           isNotParent: true,
           isNotChild: true,
-          roles: ['admin', 'seller', 'support', 'manager'],
+          roles: ['admin', 'seller', 'support', 'manager', 'pickup_rider', 'delivery_rider'],
           isActive: true,
         },
 
@@ -176,13 +176,13 @@ class RbacService {
           roles: ['admin', 'seller', 'support', 'manager'],
           isActive: true,
         },
-        // 3.1 Order Submenus
+        // 3.1 Order Submenus (Legacy "Orders" menuId: 12 replaced by Main Store + Seller Orders)
         {
-          menuId: 12,
-          name: 'Orders',
+          menuId: 16,
+          name: 'Main Store',
           menuNameNepali: '',
-          path: '/portal/orders',
-          icon: 'receipt_long',
+          path: '/portal/main-store',
+          icon: 'store',
           order: 1,
           parentId: 11,
           isSinglePage: true,
@@ -190,7 +190,39 @@ class RbacService {
           isChild: true,
           isNotParent: true,
           isNotChild: false,
-          roles: ['admin', 'seller', 'support', 'manager'],
+          roles: ['admin', 'manager'],
+          isActive: true,
+        },
+        {
+          menuId: 19,
+          name: 'Seller Orders',
+          menuNameNepali: '',
+          path: '/portal/seller-orders',
+          icon: 'storefront',
+          order: 2,
+          parentId: 11,
+          isSinglePage: true,
+          isPrimary: false,
+          isChild: true,
+          isNotParent: true,
+          isNotChild: false,
+          roles: ['admin', 'seller', 'manager'],
+          isActive: true,
+        },
+        {
+          menuId: 26,
+          name: 'Order Workflow',
+          menuNameNepali: '',
+          path: '/portal/order-workflow',
+          icon: 'account_tree',
+          order: 3,
+          parentId: 11,
+          isSinglePage: true,
+          isPrimary: false,
+          isChild: true,
+          isNotParent: true,
+          isNotChild: false,
+          roles: ['admin', 'manager', 'seller', 'support'],
           isActive: true,
         },
         {
@@ -199,7 +231,7 @@ class RbacService {
           menuNameNepali: '',
           path: '/portal/billing',
           icon: 'receipt',
-          order: 2,
+          order: 4,
           parentId: 11,
           isSinglePage: true,
           isPrimary: false,
@@ -215,7 +247,7 @@ class RbacService {
           menuNameNepali: '',
           path: '/portal/reviews',
           icon: 'star',
-          order: 3,
+          order: 5,
           parentId: 11,
           isSinglePage: true,
           isPrimary: false,
@@ -231,7 +263,7 @@ class RbacService {
           menuNameNepali: '',
           path: '/portal/cancelled-orders',
           icon: 'cancel',
-          order: 4,
+          order: 6,
           parentId: 11,
           isSinglePage: true,
           isPrimary: false,
@@ -239,6 +271,71 @@ class RbacService {
           isNotParent: true,
           isNotChild: false,
           roles: ['admin', 'seller', 'support', 'manager'],
+          isActive: true,
+        },
+
+        // 3B. Task (Parent Menu for Riders & Operational Tasks)
+        {
+          menuId: 20,
+          name: 'Task',
+          menuNameNepali: '',
+          path: '/portal/tasks',
+          icon: 'task_alt',
+          order: 4,
+          parentId: null,
+          isSinglePage: false,
+          isPrimary: true,
+          isNotParent: false,
+          isNotChild: true,
+          roles: ['admin', 'manager', 'seller', 'support', 'pickup_rider', 'delivery_rider'],
+          isActive: true,
+        },
+        {
+          menuId: 25,
+          name: 'All Tasks',
+          menuNameNepali: '',
+          path: '/portal/tasks',
+          icon: 'task_alt',
+          order: 1,
+          parentId: 20,
+          isSinglePage: true,
+          isPrimary: false,
+          isChild: true,
+          isNotParent: true,
+          isNotChild: false,
+          roles: ['admin', 'manager', 'seller', 'support', 'pickup_rider', 'delivery_rider'],
+          isActive: true,
+        },
+        {
+          menuId: 17,
+          name: 'Orders Pickup',
+          menuNameNepali: '',
+          path: '/portal/pickup-tasks',
+          icon: 'local_shipping',
+          order: 2,
+          parentId: 20,
+          isSinglePage: true,
+          isPrimary: false,
+          isChild: true,
+          isNotParent: true,
+          isNotChild: false,
+          roles: ['admin', 'manager', 'pickup_rider'],
+          isActive: true,
+        },
+        {
+          menuId: 18,
+          name: 'MainStore Final Pick',
+          menuNameNepali: '',
+          path: '/portal/bulk-deliveries',
+          icon: 'inventory_2',
+          order: 3,
+          parentId: 20,
+          isSinglePage: true,
+          isPrimary: false,
+          isChild: true,
+          isNotParent: true,
+          isNotChild: false,
+          roles: ['admin', 'manager', 'delivery_rider'],
           isActive: true,
         },
 
@@ -502,7 +599,7 @@ class RbacService {
           isPrimary: false,
           isNotParent: false,
           isNotChild: true,
-          roles: ['admin'],
+          roles: ['admin', 'manager'],
           isActive: true,
         },
         // 8.1 Setup Submenus
@@ -568,6 +665,38 @@ class RbacService {
           isNotParent: true,
           isNotChild: false,
           roles: ['admin'],
+          isActive: true,
+        },
+        {
+          menuId: 74,
+          name: 'Mail Setup',
+          menuNameNepali: 'मेल सेटअप',
+          path: '/portal/mail-setup',
+          icon: 'mail',
+          order: 7,
+          parentId: 70,
+          isSinglePage: true,
+          isPrimary: false,
+          isChild: true,
+          isNotParent: true,
+          isNotChild: false,
+          roles: ['admin'],
+          isActive: true,
+        },
+        {
+          menuId: 75,
+          name: 'Area & Store Hierarchy',
+          menuNameNepali: 'क्षेत्र तथा स्टोर पदानुक्रम',
+          path: '/portal/territory-hierarchy',
+          icon: 'account_tree',
+          order: 8,
+          parentId: 70,
+          isSinglePage: true,
+          isPrimary: false,
+          isChild: true,
+          isNotParent: true,
+          isNotChild: false,
+          roles: ['admin', 'manager'],
           isActive: true,
         },
         // 9. Report (Parent Menu)
@@ -659,6 +788,120 @@ class RbacService {
           { upsert: true, new: true }
         );
       }
+
+      // Retire legacy Orders submenu (menuId: 12) and ensure Order + Task menu hierarchy & role permissions stay synced
+      await Menu.updateOne({ menuId: 12 }, { $set: { isActive: false } });
+      await Menu.updateOne(
+        { menuId: 11 },
+        { $set: { order: 3, roles: ['admin', 'seller', 'support', 'manager'], isActive: true } }
+      );
+      await Menu.updateOne(
+        { menuId: 16 },
+        { $set: { name: 'Main Store', order: 1, parentId: 11, isActive: true, roles: ['admin', 'manager'] } }
+      );
+      await Menu.updateOne(
+        { menuId: 19 },
+        { $set: { name: 'Seller Orders', order: 2, parentId: 11, isActive: true, roles: ['admin', 'seller', 'manager'] } }
+      );
+      await Menu.updateOne(
+        { menuId: 26 },
+        { $set: { name: 'Order Workflow', path: '/portal/order-workflow', order: 3, parentId: 11, isActive: true, roles: ['admin', 'manager', 'seller', 'support'] } }
+      );
+      await Menu.updateOne({ menuId: 13 }, { $set: { order: 4, parentId: 11 } });
+      await Menu.updateOne({ menuId: 14 }, { $set: { order: 5, parentId: 11 } });
+      await Menu.updateOne({ menuId: 15 }, { $set: { order: 6, parentId: 11 } });
+
+      // Task parent menu (menuId: 20) holding All Tasks (25), Orders Pickup (17), and MainStore Final Pick (18)
+      await Menu.updateOne(
+        { menuId: 20 },
+        { $set: { name: 'Task', path: '/portal/tasks', order: 4, parentId: null, isActive: true, roles: ['admin', 'manager', 'seller', 'support', 'pickup_rider', 'delivery_rider'] } }
+      );
+      await Menu.updateOne(
+        { menuId: 25 },
+        { $set: { name: 'All Tasks', path: '/portal/tasks', order: 1, parentId: 20, isActive: true, roles: ['admin', 'manager', 'seller', 'support', 'pickup_rider', 'delivery_rider'] } }
+      );
+      await Menu.updateOne(
+        { menuId: 17 },
+        { $set: { name: 'Orders Pickup', order: 2, parentId: 20, isActive: true, roles: ['admin', 'manager', 'pickup_rider'] } }
+      );
+      await Menu.updateOne(
+        { menuId: 18 },
+        { $set: { name: 'MainStore Final Pick', order: 3, parentId: 20, isActive: true, roles: ['admin', 'manager', 'delivery_rider'] } }
+      );
+
+      const logisticsPermissions = [
+        { code: 'pages:main_store', name: 'Main Store Page', module: 'Orders', description: 'Access Main Store hub & order dispatch control' },
+        { code: 'main_store:read', name: 'View Main Store', module: 'Orders', description: 'View incoming seller items and hub readiness' },
+        { code: 'main_store:edit', name: 'Manage & Dispatch Main Store Orders', module: 'Orders', description: 'Receive hub items and dispatch ready orders' },
+        { code: 'pages:seller_orders', name: 'Seller Orders Page', module: 'Orders', description: 'Access seller-wise order fulfillment status' },
+        { code: 'seller_orders:read', name: 'View Seller Orders', module: 'Orders', description: 'View order items grouped by seller' },
+        { code: 'seller_orders:update_status', name: 'Update Seller Order Status', module: 'Orders', description: 'Confirm orders and mark items ready for rider pickup' },
+        { code: 'pages:order_workflow', name: 'Order Workflow Page', module: 'Orders', description: 'View 5-stage order fulfillment workflow' },
+        { code: 'order_workflow:read', name: 'View Order Workflow', module: 'Orders', description: 'Inspect step-by-step order workflow status' },
+        { code: 'pages:tasks', name: 'All Tasks Page', module: 'Task', description: 'Access operational task board (New, Pending, Completed, Overdue)' },
+        { code: 'tasks:read', name: 'View All Tasks', module: 'Task', description: 'View user-assigned operational tasks' },
+        { code: 'pages:pickup_tasks', name: 'Orders Pickup Page', module: 'Task', description: 'Access rider pickup tasks for seller ready items' },
+        { code: 'pickup_tasks:read', name: 'View Orders Pickup', module: 'Task', description: 'View available and assigned seller pickup tasks' },
+        { code: 'pickup_tasks:edit', name: 'Update Orders Pickup', module: 'Task', description: 'Claim, pick up, and drop seller items at Main Store' },
+        { code: 'pages:bulk_deliveries', name: 'MainStore Final Pick Page', module: 'Task', description: 'Access dispatched customer delivery batches from Main Store' },
+        { code: 'bulk_deliveries:read', name: 'View MainStore Final Pick', module: 'Task', description: 'View dispatched delivery batches' },
+        { code: 'bulk_deliveries:edit', name: 'Update MainStore Final Pick', module: 'Task', description: 'Start and complete customer batch deliveries' },
+        { code: 'pages:territory_hierarchy', name: 'Area & Store Hierarchy Setup', module: 'Setup', description: 'Configure District, Area, Area Main Stores, SO, and Seller assignment' },
+        { code: 'territory_hierarchy:manage', name: 'Manage Territory Hierarchy', module: 'Setup', description: 'Create/edit Districts, Areas, Main Stores, SO mapping, and Seller Areas' },
+      ];
+      for (const p of logisticsPermissions) {
+        await Permission.findOneAndUpdate({ code: p.code }, { $setOnInsert: p }, { upsert: true });
+      }
+
+      await Role.updateOne(
+        { name: 'admin' },
+        { $addToSet: { permissions: { $each: logisticsPermissions.map((p) => p.code) } } }
+      );
+      await Role.updateOne(
+        { name: 'seller' },
+        { $addToSet: { permissions: { $each: ['pages:seller_orders', 'seller_orders:read', 'seller_orders:update_status', 'pages:order_workflow', 'order_workflow:read', 'pages:tasks', 'tasks:read'] } } }
+      );
+      await Role.updateOne(
+        { name: 'support' },
+        { $addToSet: { permissions: { $each: ['pages:order_workflow', 'order_workflow:read', 'pages:tasks', 'tasks:read'] } } }
+      );
+      await Role.updateOne(
+        { name: 'manager' },
+        {
+          $addToSet: {
+            permissions: {
+              $each: [
+                'pages:seller_orders',
+                'seller_orders:read',
+                'seller_orders:update_status',
+                'pages:order_workflow',
+                'order_workflow:read',
+                'pages:main_store',
+                'main_store:read',
+                'main_store:edit',
+                'pages:tasks',
+                'tasks:read',
+                'pages:pickup_tasks',
+                'pickup_tasks:read',
+                'pickup_tasks:edit',
+                'pages:bulk_deliveries',
+                'bulk_deliveries:read',
+                'bulk_deliveries:edit',
+                'pages:territory_hierarchy',
+                'territory_hierarchy:manage',
+              ],
+            },
+          },
+        }
+      );
+      await Role.updateOne(
+        { name: 'pickup_rider' },
+        { $addToSet: { permissions: { $each: ['pages:tasks', 'tasks:read', 'pages:pickup_tasks', 'pickup_tasks:read', 'pickup_tasks:edit', 'orders:read', 'dashboard:view'] } } }
+      );
+      await Role.updateOne(
+        { name: 'delivery_rider' },
+        { $addToSet: { permissions: { $each: ['pages:tasks', 'tasks:read', 'pages:bulk_deliveries', 'bulk_deliveries:read', 'bulk_deliveries:edit', 'orders:read', 'dashboard:view'] } } }
+      );
 
       await redisService.delByPattern('ecommerce:menus:*');
     } catch (err) {
@@ -804,7 +1047,7 @@ class RbacService {
 
       // Filter out empty parent categories if user has no access to any of its children
       const finalRoots = roots.filter((root) => {
-        if (['Account', 'Accounts', 'Logs', 'Setting'].includes(root.name) && (!root.subItems || root.subItems.length === 0)) {
+        if (['Order', 'Task', 'Account', 'Accounts', 'Logs', 'Setting'].includes(root.name) && (!root.subItems || root.subItems.length === 0)) {
           return false;
         }
         return true;
@@ -993,7 +1236,7 @@ class RbacService {
           name: 'seller',
           label: 'Store Seller / Vendor',
           description: 'Manage own store products, inventory, order fulfillment and vendor metrics',
-          permissions: ['products:read', 'products:create', 'products:edit', 'products:delete', 'orders:read', 'orders:update_status', 'dashboard:view'],
+          permissions: ['products:read', 'products:create', 'products:edit', 'products:delete', 'orders:read', 'orders:update_status', 'pages:seller_orders', 'seller_orders:read', 'seller_orders:update_status', 'dashboard:view'],
           isSystem: true,
         },
         {
@@ -1014,8 +1257,22 @@ class RbacService {
           name: 'manager',
           label: 'Store & Inventory Manager',
           description: 'Supervise product catalog, manage stock levels, review categories and fulfillment',
-          permissions: ['products:read', 'products:create', 'products:edit', 'categories:read', 'categories:manage', 'orders:read', 'orders:update_status', 'orders:tracking', 'inventory:adjust'],
+          permissions: ['products:read', 'products:create', 'products:edit', 'categories:read', 'categories:manage', 'orders:read', 'orders:update_status', 'orders:tracking', 'inventory:adjust', 'pages:main_store', 'main_store:read', 'pages:seller_orders', 'seller_orders:read', 'seller_orders:update_status', 'pages:pickup_tasks', 'pages:bulk_deliveries'],
           isSystem: false,
+        },
+        {
+          name: 'pickup_rider',
+          label: 'Pickup Rider (Seller to Main Store)',
+          description: 'Collect packed items from sellers by area and deliver them to the Main Store Hub',
+          permissions: ['pages:pickup_tasks', 'pickup_tasks:read', 'orders:read', 'dashboard:view'],
+          isSystem: true,
+        },
+        {
+          name: 'delivery_rider',
+          label: 'Delivery Rider (Bulk Hub to Customer)',
+          description: 'Deliver dispatched bulk order batches from the Main Store Hub to customers',
+          permissions: ['pages:bulk_deliveries', 'bulk_deliveries:read', 'orders:read', 'dashboard:view'],
+          isSystem: true,
         },
       ];
 

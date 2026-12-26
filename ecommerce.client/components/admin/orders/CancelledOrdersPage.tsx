@@ -26,7 +26,7 @@ export const CancelledOrdersPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(50);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
   const loadCancelledOrders = async (manual = false) => {

@@ -59,7 +59,7 @@ export const BannerManagement: React.FC = () => {
   const [positionFilter, setPositionFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
+  const [limit, setLimit] = useState(50);
   const [total, setTotal] = useState(0);
 
   const [stats, setStats] = useState<BannerStats>({

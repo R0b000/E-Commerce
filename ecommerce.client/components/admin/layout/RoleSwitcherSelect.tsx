@@ -9,11 +9,13 @@ export interface RoleOption {
 }
 
 export const ROLE_OPTIONS: RoleOption[] = [
-  { key: 'admin', label: 'Super Admin', defaultPage: '/portal' },
-  { key: 'manager', label: 'Store Manager', defaultPage: '/portal/inventory' },
-  { key: 'support', label: 'Customer Support', defaultPage: '/portal/orders' },
-  { key: 'customer', label: 'Customer', defaultPage: '/portal' },
-  { key: 'seller', label: 'Seller / Vendor', defaultPage: '/portal' },
+  { key: 'admin', label: 'Super Admin', defaultPage: '/portal/main-store' },
+  { key: 'manager', label: 'Store Manager', defaultPage: '/portal/main-store' },
+  { key: 'seller', label: 'Seller / Vendor', defaultPage: '/portal/seller-orders' },
+  { key: 'pickup_rider', label: 'Pickup Rider', defaultPage: '/portal/pickup-tasks' },
+  { key: 'delivery_rider', label: 'Delivery Rider', defaultPage: '/portal/bulk-deliveries' },
+  { key: 'support', label: 'Customer Support', defaultPage: '/portal/main-store' },
+  { key: 'customer', label: 'Customer', defaultPage: '/portal/my-orders' },
 ];
 
 interface RoleSwitcherSelectProps {

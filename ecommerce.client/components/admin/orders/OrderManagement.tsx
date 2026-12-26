@@ -6,7 +6,6 @@ import {
   SyncOutlined,
   UserOutlined,
   EnvironmentOutlined,
-  CompassOutlined,
   LeftOutlined,
   RightOutlined,
   DownOutlined,
@@ -46,7 +45,7 @@ export const OrderManagement: React.FC = () => {
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(50);
 
   // Detail Modal
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -296,7 +295,7 @@ export const OrderManagement: React.FC = () => {
                       >
                         <td className="py-4 px-6 font-mono text-xs font-semibold text-[#0096C7] group-hover:underline align-middle">
                           <div className="flex items-center gap-1.5">
-                            <CompassOutlined className="text-slate-400 group-hover:text-[#0096c7]" />
+                            <EyeOutlined className="text-slate-400 group-hover:text-[#0096c7]" />
                             <span>{order.orderNumber}</span>
                           </div>
                         </td>
@@ -363,14 +362,14 @@ export const OrderManagement: React.FC = () => {
                         <td className="py-4 px-6 text-center">
                           <div className="flex items-center justify-center gap-2" onClick={(e) => e.stopPropagation()}>
                             {canTrackOrders ? (
-                              <AppButton
-                                size="small"
-                                type="primary"
-                                icon={<CompassOutlined />}
+                              <button
+                                type="button"
                                 onClick={() => openOrderDetail(order)}
-                                style={{ backgroundColor: '#0096c7' }}
-                                title="Track & Map"
-                              />
+                                title="View Order Details"
+                                className="w-8 h-8 rounded-lg bg-[#0096c7] hover:bg-[#007ba3] text-white inline-flex items-center justify-center transition cursor-pointer shadow-xs"
+                              >
+                                <EyeOutlined className="text-sm" />
+                              </button>
                             ) : (
                               <span className="text-[10px] text-slate-400 font-mono">No Access</span>
                             )}

@@ -35,7 +35,7 @@ import {
 import { Breadcrumb, Spin, Modal } from 'antd';
 import { ecommerceService } from '../../../services/EcommerceAPIService';
 import { useToast } from '../../../context/ToastContext';
-import { AppInput, AppSelect, AppButton, AppImageUpload } from 'shared-components';
+import { AppInput, AppSelect, AppButton, AppImageUpload, AppSkeleton } from 'shared-components';
 import { LocationPickerMap } from '../../store/LocationPickerMap';
 
 interface SystemSetupForm {
@@ -357,8 +357,19 @@ export const SystemSetupPage: React.FC = () => {
 
         {/* Step Form Body */}
         {loading ? (
-          <div className="flex-1 flex items-center justify-center p-12">
-            <Spin size="large" />
+          <div className="flex-1 p-6 space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div key={idx} className="space-y-2">
+                  <AppSkeleton height="11px" className="w-28" />
+                  <AppSkeleton height="38px" className="w-full" rounded="lg" />
+                </div>
+              ))}
+            </div>
+            <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
+              <AppSkeleton height="36px" className="w-28" rounded="lg" />
+              <AppSkeleton height="36px" className="w-32 bg-[#0096C7]/20" rounded="lg" />
+            </div>
           </div>
         ) : (
           <form onSubmit={handleSaveAndNext} className="flex-1 flex flex-col justify-between p-6 space-y-6">

@@ -25,6 +25,7 @@ import {
   StatusBadge,
   TableSkeleton,
 } from 'shared-components';
+import { OrderMapTracker } from './OrderMapTracker';
 
 export const MyOrdersPage: React.FC = () => {
   const { user } = useAuth();
@@ -34,7 +35,7 @@ export const MyOrdersPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(50);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
   // Edit Order State (only allowed when paymentStatus !== 'paid' and orderStatus is pending/processing)
@@ -517,61 +518,13 @@ export const MyOrdersPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Order Details Modal */}
-      <AppModal
-        open={Boolean(selectedOrder)}
-        title={selectedOrder ? `Order #${selectedOrder.orderNumber}` : 'Order Details'}
-        onCancel={() => setSelectedOrder(null)}
-        footer={null}
-        width={560}
-      >
-        {selectedOrder && (
-          <div className="space-y-4 pt-2">
-            <div className="flex items-center justify-between text-xs bg-slate-50 p-3 rounded-xl">
-              <div>
-                <div className="text-slate-500">Order Status</div>
-                <div className="mt-1">
-                  <StatusBadge status={selectedOrder.orderStatus} />
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="text-slate-500">Payment</div>
-                <Tag color={selectedOrder.paymentStatus === 'paid' ? 'success' : 'warning'} className="mt-1 m-0 uppercase font-bold text-[10px]">
-                  {selectedOrder.paymentStatus} ({selectedOrder.paymentMethod})
-                </Tag>
-              </div>
-            </div>
-
-            <div className="space-y-2 max-h-60 overflow-y-auto">
-              {selectedOrder.items?.map((item, idx) => (
-                <div key={idx} className="flex items-center justify-between p-2.5 border border-slate-100 rounded-xl">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <img
-                      src={item.image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=100'}
-                      alt={item.name}
-                      className="w-10 h-10 rounded-lg object-cover bg-slate-100 shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-900 truncate">{item.name}</div>
-                      <div className="text-[11px] text-slate-500">
-                        Qty: {item.quantity} × ${(item.price || 0).toFixed(2)}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="text-xs font-bold text-slate-900 shrink-0">
-                    ${((item.price || 0) * (item.quantity || 1)).toFixed(2)}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-sm font-bold text-slate-900">
-              <span>Total</span>
-              <span>${(selectedOrder.totalAmount || 0).toFixed(2)}</span>
-            </div>
-          </div>
-        )}
-      </AppModal>
+      {/* Step-Wise Order Details Modal */}
+      {selectedOrder && (
+        <OrderMapTracker
+          order={selectedOrder}
+          onClose={() => setSelectedOrder(null)}
+        />
+      )}
 
       {/* Edit Unpaid Order Modal */}
       <AppModal

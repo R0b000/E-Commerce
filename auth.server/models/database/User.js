@@ -17,6 +17,12 @@ const VendorProfileSchema = new mongoose.Schema(
   {
     vendorName: { type: String, trim: true, default: '' },
     businessLocation: { type: String, trim: true, default: '' },
+    district: { type: String, trim: true, default: '' },
+    areaId: { type: mongoose.Schema.Types.ObjectId, ref: 'TerritoryArea', default: null },
+    areaName: { type: String, trim: true, default: '' },
+    mainStoreId: { type: mongoose.Schema.Types.ObjectId, ref: 'MainStoreHub', default: null },
+    mainStoreName: { type: String, trim: true, default: '' },
+    salesOfficer: { type: String, trim: true, default: '' },
     latitude: { type: Number, default: null },
     longitude: { type: Number, default: null },
     phone: { type: String, trim: true, default: '' },
@@ -107,6 +113,15 @@ const UserSchema = new mongoose.Schema(
     vendorProfile: {
       type: VendorProfileSchema,
       default: null,
+    },
+    serviceArea: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    serviceAreas: {
+      type: [String],
+      default: [],
     },
     fidoCredentials: {
       type: [FidoCredentialSchema],
