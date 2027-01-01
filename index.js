@@ -17,10 +17,12 @@ const PORT = config.port || process.env.PORT || 5001;
 
 app.use(
   helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
     contentSecurityPolicy: {
       directives: {
         ...helmet.contentSecurityPolicy.getDefaultDirectives(),
         'img-src': ["'self'", 'data:', 'https:'],
+        'upgrade-insecure-requests': null,
       },
     },
   })

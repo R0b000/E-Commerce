@@ -18,6 +18,7 @@ interface AreaMapPickerProps {
   centerLng: number;
   radiusKm?: number;
   zones?: MapZoneItem[];
+  shops?: { id: string; name: string; lat: number; lng: number }[];
   selectedZoneId?: string;
   onSelectPoint?: (lat: number, lng: number, suggestedLabel?: string) => void;
   onSelectZone?: (zone: MapZoneItem) => void;
@@ -29,6 +30,7 @@ export const AreaMapPicker: React.FC<AreaMapPickerProps> = ({
   centerLng,
   radiusKm = 2.5,
   zones = [],
+  shops = [],
   selectedZoneId,
   onSelectPoint,
   onSelectZone,
@@ -139,6 +141,20 @@ export const AreaMapPicker: React.FC<AreaMapPickerProps> = ({
       if (onSelectZone) {
         circle.on('click', () => onSelectZone(z));
       }
+    }
+
+    // Render all shops on the map so no shop is left uncovered
+    for (const s of shops) {
+      if (typeof s.lat !== 'number' || typeof s.lng !== 'number') continue;
+      L.circleMarker([s.lat, s.lng], {
+        radius: 5,
+        color: '#ffffff',
+        weight: 1.5,
+        fillColor: '#8b5cf6',
+        fillOpacity: 0.95,
+      })
+        .addTo(group)
+        .bindTooltip(`<div style="font-size:11px;font-weight:700;">Shop: ${s.name}</div>`, { direction: 'top' });
     }
 
     // Active draggable target point & coverage circle when picking point

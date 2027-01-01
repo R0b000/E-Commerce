@@ -371,10 +371,9 @@ export const PublicLayout: React.FC = () => {
                   </Badge>
                 </button>
 
-                {/* Sign In Button */}
+                {/* Account / Sign In */}
                 <Link to="/login">
-                  <AppButton size="middle" className="rounded-lg">
-                    Sign In
+                  <AppButton size="middle" className="rounded-lg" icon={<UserOutlined />}>
                   </AppButton>
                 </Link>
               </>

@@ -24,19 +24,31 @@ import { useToast } from '../../../context/ToastContext';
 import { AppTable, AppButton, AppInput, AppSelect, TableSkeleton } from 'shared-components';
 import { AreaMapPicker, MapZoneItem } from './AreaMapPicker';
 
-type HierarchyTab = 'sellers' | 'districts' | 'areas' | 'main_stores' | 'so_mapping';
+type HierarchyTab = 'sellers' | 'districts' | 'areas' | 'main_stores' | 'so_mapping' | 'riders';
 
 const RIGHT_SETUP_MENUS: { key: HierarchyTab; label: string; icon: React.ReactNode }[] = [
-  { key: 'sellers', label: 'Seller Area Setup', icon: <ShopOutlined /> },
+  { key: 'so_mapping', label: 'SO Setup', icon: <TeamOutlined /> },
   { key: 'areas', label: 'Area Setup', icon: <BranchesOutlined /> },
   { key: 'main_stores', label: 'Main Store Setup', icon: <InboxOutlined /> },
-  { key: 'so_mapping', label: 'SO & Rider Setup', icon: <TeamOutlined /> },
+  { key: 'riders', label: 'Rider Setup', icon: <TeamOutlined /> },
 ];
+
+const generateAreaCode = (name: string) => {
+  const clean = (name || 'AREA')
+    .replace(/[^a-zA-Z0-9\s]/g, '')
+    .trim()
+    .split(/\s+/)
+    .map((w) => w.slice(0, 3).toUpperCase())
+    .join('')
+    .slice(0, 6) || 'ZONE';
+  const suffix = String(Math.floor(10 + Math.random() * 90));
+  return `AREA-${clean}-${suffix}`;
+};
 
 export const TerritoryHierarchyPage: React.FC = () => {
   const { showToast } = useToast();
 
-  const [activeTab, setActiveTab] = useState<HierarchyTab>('sellers');
+  const [activeTab, setActiveTab] = useState<HierarchyTab>('areas');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -195,7 +207,7 @@ export const TerritoryHierarchyPage: React.FC = () => {
       });
     }
 
-    if (activeTab === 'areas' || activeTab === 'so_mapping') {
+    if (activeTab === 'areas' || activeTab === 'so_mapping' || activeTab === 'riders') {
       return areas.filter((a) => {
         if (statusFilter === 'active' && a.isActive === false) return false;
         if (statusFilter === 'inactive' && a.isActive !== false) return false;
@@ -382,19 +394,52 @@ export const TerritoryHierarchyPage: React.FC = () => {
 
   const handleSaveArea = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!areaForm.districtId || !areaForm.name.trim()) {
-      showToast('District and Area name are required', 'error');
+    if (!areaForm.name.trim()) {
+      showToast('Area name is required', 'error');
       return;
     }
+
+    const newLat = Number(areaForm.centerLat) || 27.7172;
+    const newLng = Number(areaForm.centerLng) || 85.324;
+    const newRadius = Number(areaForm.radiusKm) || 2.5;
+
+    // Reject if coordinates overlap with an existing area's circle
+    const toRad = (deg: number) => (deg * Math.PI) / 180;
+    const haversineKm = (lat1: number, lng1: number, lat2: number, lng2: number) => {
+      const R = 6371;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
+
+    const overlapping = areas.find((a) => {
+      if (areaModal?.id && a.id === areaModal.id) return false;
+      const aLat = Number(a.centerLat);
+      const aLng = Number(a.centerLng);
+      if (!aLat || !aLng) return false;
+      const distKm = haversineKm(newLat, newLng, aLat, aLng);
+      const aRadius = Number(a.radiusKm) || 2.5;
+      return distKm < Math.max(0.3, (newRadius + aRadius) * 0.5);
+    });
+
+    if (overlapping) {
+      showToast(`Area coordinates overlap with existing area "${overlapping.name}". Please choose another zone.`, 'error');
+      return;
+    }
+
     setSaving(true);
     try {
       const payload = {
         ...areaForm,
-        centerLat: Number(areaForm.centerLat) || 27.7172,
-        centerLng: Number(areaForm.centerLng) || 85.324,
-        radiusKm: Number(areaForm.radiusKm) || 2.5,
-        latitude: Number(areaForm.latitude) || Number(areaForm.centerLat) || 27.7172,
-        longitude: Number(areaForm.longitude) || Number(areaForm.centerLng) || 85.324,
+        districtId: areaForm.districtId || districts[0]?.id || '',
+        centerLat: newLat,
+        centerLng: newLng,
+        radiusKm: newRadius,
+        latitude: Number(areaForm.latitude) || newLat,
+        longitude: Number(areaForm.longitude) || newLng,
       };
       const res = areaModal?.id
         ? await ecommerceService.updateArea(areaModal.id, payload)
@@ -715,7 +760,7 @@ export const TerritoryHierarchyPage: React.FC = () => {
                     <th className="py-2.5 px-4 !text-right">Action</th>
                   </tr>
                 )}
-                {activeTab === 'so_mapping' && (
+                {(activeTab === 'so_mapping' || activeTab === 'riders') && (
                   <tr>
                     <th className="py-2.5 px-3 w-12">SN</th>
                     <th className="py-2.5 px-3">Area</th>
@@ -1094,7 +1139,7 @@ export const TerritoryHierarchyPage: React.FC = () => {
       {assignSellerModal &&
         typeof document !== 'undefined' &&
         createPortal(
-          <div className="fixed inset-0 w-screen h-screen z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm p-3">
+          <div className="fixed inset-0 w-screen h-screen z-[7000] flex items-center justify-center bg-black/70 backdrop-blur-sm p-3">
             <form
               onSubmit={handleAssignSellerSubmit}
               className="w-full max-w-2xl rounded-2xl bg-white shadow-2xl overflow-hidden"
@@ -1213,7 +1258,7 @@ export const TerritoryHierarchyPage: React.FC = () => {
                         if (matched.salesOfficer && !assignSoName) setAssignSoName(matched.salesOfficer);
                       }
                     }}
-                    height="250px"
+                    height="200px"
                   />
                 </div>
               </div>
@@ -1235,7 +1280,7 @@ export const TerritoryHierarchyPage: React.FC = () => {
       {districtModal &&
         typeof document !== 'undefined' &&
         createPortal(
-          <div className="fixed inset-0 w-screen h-screen z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm p-3">
+          <div className="fixed inset-0 w-screen h-screen z-[7000] flex items-center justify-center bg-black/70 backdrop-blur-sm p-3">
             <form onSubmit={handleSaveDistrict} className="w-full max-w-md rounded-2xl bg-white shadow-2xl overflow-hidden">
               <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
                 <span className="text-sm font-bold text-slate-900">
@@ -1280,7 +1325,7 @@ export const TerritoryHierarchyPage: React.FC = () => {
       {areaModal &&
         typeof document !== 'undefined' &&
         createPortal(
-          <div className="fixed inset-0 w-screen h-screen z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm p-3">
+          <div className="fixed inset-0 w-screen h-screen z-[7000] flex items-center justify-center bg-black/70 backdrop-blur-sm p-3">
             <form onSubmit={handleSaveArea} className="w-full max-w-3xl rounded-2xl bg-white shadow-2xl overflow-hidden">
               <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
                 <div>
@@ -1299,8 +1344,9 @@ export const TerritoryHierarchyPage: React.FC = () => {
                   <CloseOutlined className="text-xs" />
                 </button>
               </div>
-              <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-5 text-xs max-h-[78vh] overflow-y-auto">
+              <div className="p-5 flex flex-col gap-4 text-xs max-h-[78vh] overflow-y-auto">
                 <div className="space-y-3">
+                  {/* Commented out District, Municipality / Local Level, and Target Wards per user request
                   <div>
                     <label className="block font-semibold text-slate-700 mb-1">District *</label>
                     <AppSelect
@@ -1316,7 +1362,9 @@ export const TerritoryHierarchyPage: React.FC = () => {
                       options={districts.map((d) => ({ label: d.name, value: d.id }))}
                     />
                   </div>
+                  */}
 
+                  {/* Commented out Municipality / Local Level & Target Wards
                   {districtMunicipalities.length > 0 && (
                     <div>
                       <label className="block font-semibold text-slate-700 mb-1">
@@ -1424,22 +1472,30 @@ export const TerritoryHierarchyPage: React.FC = () => {
                       </AppButton>
                     </div>
                   </div>
+                  */}
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block font-semibold text-slate-700 mb-1">Area Name *</label>
                       <AppInput
                         value={areaForm.name}
-                        onChange={(e) => setAreaForm((p) => ({ ...p, name: e.target.value }))}
-                        placeholder="e.g. Nagarjun North"
+                        onChange={(e) => {
+                          const nextName = e.target.value;
+                          setAreaForm((p) => ({
+                            ...p,
+                            name: nextName,
+                            code: !p.code || p.code.startsWith('AREA-') ? generateAreaCode(nextName) : p.code,
+                          }));
+                        }}
+                        placeholder="Click map or enter area name"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-slate-700 mb-1">Area Code</label>
+                      <label className="block font-semibold text-slate-700 mb-1">Area Code (Auto)</label>
                       <AppInput
                         value={areaForm.code}
                         onChange={(e) => setAreaForm((p) => ({ ...p, code: e.target.value }))}
-                        placeholder="Auto if blank"
+                        placeholder="Auto-generated"
                       />
                     </div>
                   </div>
@@ -1447,18 +1503,32 @@ export const TerritoryHierarchyPage: React.FC = () => {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block font-semibold text-slate-700 mb-1">Sales Officer (SO)</label>
-                      <AppInput
+                      <AppSelect
                         value={areaForm.salesOfficer}
-                        onChange={(e) => setAreaForm((p) => ({ ...p, salesOfficer: e.target.value }))}
-                        placeholder="e.g. Alok Mallik"
+                        getPopupContainer={(trigger) => trigger.parentElement || document.body}
+                        onChange={(val) => {
+                          const selectedSo = String(val || '');
+                          const matchedArea = areas.find((a) => a.salesOfficer === selectedSo && a.salesOfficerPhone);
+                          setAreaForm((p) => ({
+                            ...p,
+                            salesOfficer: selectedSo,
+                            salesOfficerPhone: matchedArea?.salesOfficerPhone || p.salesOfficerPhone || '',
+                          }));
+                        }}
+                        options={[
+                          { label: 'Select Sales Officer...', value: '' },
+                          ...Array.from(new Set([...salesOfficers, ...areas.map((a) => a.salesOfficer).filter(Boolean)])).map(
+                            (so) => ({ label: so, value: so })
+                          ),
+                        ]}
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-slate-700 mb-1">SO Phone</label>
+                      <label className="block font-semibold text-slate-700 mb-1">SO Phone (Auto-filled)</label>
                       <AppInput
                         value={areaForm.salesOfficerPhone}
                         onChange={(e) => setAreaForm((p) => ({ ...p, salesOfficerPhone: e.target.value }))}
-                        placeholder="98xxxxxxxx"
+                        placeholder="Auto-filled from SO"
                       />
                     </div>
                   </div>
@@ -1511,7 +1581,6 @@ export const TerritoryHierarchyPage: React.FC = () => {
                     radiusKm={areaForm.radiusKm}
                     zones={areas
                       .filter((a) => !areaModal.id || a.id !== areaModal.id)
-                      .filter((a) => !areaForm.districtId || String(a.districtId) === String(areaForm.districtId))
                       .map((a) => ({
                         id: a.id,
                         name: a.name,
@@ -1521,6 +1590,14 @@ export const TerritoryHierarchyPage: React.FC = () => {
                         centerLng: Number(a.centerLng) || 85.324,
                         radiusKm: Number(a.radiusKm) || 2.5,
                         coveredWards: Array.isArray(a.coveredWards) ? a.coveredWards : [],
+                      }))}
+                    shops={sellerAssignments
+                      .filter((s) => (s.latitude ?? s.lat) && (s.longitude ?? s.lng))
+                      .map((s) => ({
+                        id: s.id || s.sellerId || s.storeName,
+                        name: s.storeName || s.sellerName || 'Shop',
+                        lat: Number(s.latitude ?? s.lat),
+                        lng: Number(s.longitude ?? s.lng),
                       }))}
                     onSelectPoint={(lat, lng, suggestedLabel) => {
                       setAreaForm((p) => ({
@@ -1569,8 +1646,8 @@ export const TerritoryHierarchyPage: React.FC = () => {
       {hubModal &&
         typeof document !== 'undefined' &&
         createPortal(
-          <div className="fixed inset-0 w-screen h-screen z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm p-3">
-            <form onSubmit={handleSaveMainStore} className="w-full max-w-lg rounded-2xl bg-white shadow-2xl overflow-hidden">
+          <div className="fixed inset-0 w-screen h-screen z-[7000] flex items-center justify-center bg-black/70 backdrop-blur-sm p-3">
+            <form onSubmit={handleSaveMainStore} className="w-full max-w-2xl rounded-2xl bg-white shadow-2xl overflow-hidden">
               <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
                 <span className="text-sm font-bold text-slate-900">
                   {hubModal.id ? 'Edit Main Store Hub' : 'Add Area Main Store Hub'}
@@ -1616,6 +1693,33 @@ export const TerritoryHierarchyPage: React.FC = () => {
                     <AppInput value={hubForm.longitude} onChange={(e) => setHubForm((p) => ({ ...p, longitude: e.target.value }))} />
                   </div>
                 </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Pick Main Store Location on Area Map</label>
+                  <AreaMapPicker
+                    centerLat={Number(hubForm.latitude) || 27.7172}
+                    centerLng={Number(hubForm.longitude) || 85.324}
+                    radiusKm={0.5}
+                    selectedZoneId={hubForm.areaId}
+                    zones={areas.map((a) => ({
+                      id: a.id,
+                      name: a.name,
+                      districtName: a.districtName,
+                      mainStoreName: a.mainStoreName,
+                      centerLat: Number(a.centerLat) || 27.7172,
+                      centerLng: Number(a.centerLng) || 85.324,
+                      radiusKm: Number(a.radiusKm) || 2.5,
+                      coveredWards: Array.isArray(a.coveredWards) ? a.coveredWards : [],
+                    }))}
+                    onSelectPoint={(lat, lng) => {
+                      setHubForm((p) => ({
+                        ...p,
+                        latitude: String(lat),
+                        longitude: String(lng),
+                      }));
+                    }}
+                    height="200px"
+                  />
+                </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block font-semibold text-slate-700 mb-1">Hub Manager / SO</label>
@@ -1640,7 +1744,7 @@ export const TerritoryHierarchyPage: React.FC = () => {
       {soModal &&
         typeof document !== 'undefined' &&
         createPortal(
-          <div className="fixed inset-0 w-screen h-screen z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm p-3">
+          <div className="fixed inset-0 w-screen h-screen z-[7000] flex items-center justify-center bg-black/70 backdrop-blur-sm p-3">
             <form onSubmit={handleSaveSoMapping} className="w-full max-w-md rounded-2xl bg-white shadow-2xl overflow-hidden">
               <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
                 <div>
@@ -1660,7 +1764,24 @@ export const TerritoryHierarchyPage: React.FC = () => {
               <div className="p-5 space-y-3 text-xs">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">Sales Officer (SO) Name</label>
-                  <AppInput value={soForm.salesOfficer} onChange={(e) => setSoForm((p) => ({ ...p, salesOfficer: e.target.value }))} />
+                  <AppSelect
+                    value={soForm.salesOfficer}
+                    onChange={(val) => {
+                      const selectedSo = String(val || '');
+                      const matchedArea = areas.find((a) => a.salesOfficer === selectedSo && a.salesOfficerPhone);
+                      setSoForm((p) => ({
+                        ...p,
+                        salesOfficer: selectedSo,
+                        salesOfficerPhone: matchedArea?.salesOfficerPhone || p.salesOfficerPhone || '',
+                      }));
+                    }}
+                    options={[
+                      { label: 'Select Sales Officer...', value: '' },
+                      ...Array.from(new Set([...salesOfficers, ...areas.map((a) => a.salesOfficer).filter(Boolean)])).map(
+                        (so) => ({ label: so, value: so })
+                      ),
+                    ]}
+                  />
                 </div>
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">SO Phone</label>

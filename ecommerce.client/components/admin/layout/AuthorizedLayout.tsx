@@ -314,7 +314,25 @@ export const AuthorizedLayout: React.FC = () => {
     try {
       const res = await ecommerceService.getUserMenus(roleToFetch);
       if (res.success && res.data && res.data.menus) {
-        setDynamicMenus(res.data.menus);
+        const cleanedMenus: MenuItem[] = res.data.menus.map((m: MenuItem) => ({
+          ...m,
+          subItems: m.subItems?.filter((s) => s.path !== '/portal/territory-hierarchy'),
+        }));
+        const hasTopHierarchy = cleanedMenus.some(
+          (m) => m.path === '/portal/territory-hierarchy' && (!m.subItems || m.subItems.length === 0)
+        );
+        if (!hasTopHierarchy) {
+          cleanedMenus.push({
+            _id: 'hierarchy-menu',
+            name: 'Hierarchy',
+            path: '/portal/territory-hierarchy',
+            icon: 'account_tree',
+            order: 8,
+            roles: ['admin', 'manager'],
+            isActive: true,
+          });
+        }
+        setDynamicMenus(cleanedMenus);
       }
     } catch {
       // Fallback
@@ -329,15 +347,18 @@ export const AuthorizedLayout: React.FC = () => {
     }
   }, [userRole, token]);
 
-  // Auto-expand parent menus when a subItem's route is active
+  // Auto-expand active parent menu on route change (accordion: collapse others)
   useEffect(() => {
     if (dynamicMenus.length > 0) {
-      setExpandedMenus((prev) => {
-        const next = { ...prev };
+      setExpandedMenus(() => {
+        const next: Record<string, boolean> = {};
         dynamicMenus.forEach((m) => {
-          if (m.subItems && m.subItems.some((s) => location.pathname === s.path || (s.path !== '/portal' && location.pathname.startsWith(s.path)))) {
-            next[m.name] = true;
-          }
+          const hasActiveSub =
+            m.subItems &&
+            m.subItems.some(
+              (s) => location.pathname === s.path || (s.path !== '/portal' && location.pathname.startsWith(s.path))
+            );
+          next[m.name] = Boolean(hasActiveSub);
         });
         return next;
       });
@@ -1164,10 +1185,14 @@ export const AuthorizedLayout: React.FC = () => {
               const handleItemClick = (e: React.MouseEvent) => {
                 if (hasSub) {
                   e.preventDefault();
-                  setExpandedMenus((prev) => ({
-                    ...prev,
-                    [item.name]: !isOpen,
-                  }));
+                  setExpandedMenus(() => {
+                    const next: Record<string, boolean> = {};
+                    dynamicMenus.forEach((m) => {
+                      next[m.name] = false;
+                    });
+                    next[item.name] = !isOpen;
+                    return next;
+                  });
                 } else {
                   setSidebarOpen(false);
                 }

@@ -283,14 +283,31 @@ export const TasksPage: React.FC = () => {
         />
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <h1 className="text-base font-bold text-slate-900 tracking-tight whitespace-nowrap flex items-center gap-2">
-            {layoutView === 'board' ? (
-              <AppstoreOutlined className="text-[#0096C7]" />
-            ) : (
-              <CalendarOutlined className="text-[#0096C7]" />
-            )}
-            <span>{layoutView === 'board' ? 'Task Board' : 'Task Calendar'}</span>
-          </h1>
+          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl w-fit">
+            {[
+              { key: 'board', label: 'Task Board', icon: <AppstoreOutlined /> },
+              { key: 'calendar', label: 'Schedule Calendar', icon: <CalendarOutlined /> },
+            ].map((v) => {
+              const isActive = layoutView === v.key;
+              return (
+                <button
+                  key={v.key}
+                  type="button"
+                  onClick={() => setLayoutView(v.key as 'board' | 'calendar')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border-0 text-xs font-semibold transition-all cursor-pointer ${
+                    isActive
+                      ? 'bg-gradient-to-r from-[#0284c7] to-[#0369a1] text-white shadow-xs'
+                      : 'bg-transparent text-slate-700 hover:text-[#0096C7] hover:bg-white/70'
+                  }`}
+                >
+                  <span className={`text-xs shrink-0 ${isActive ? 'text-white' : 'text-[#0284c7]'}`}>
+                    {v.icon}
+                  </span>
+                  <span className="whitespace-nowrap">{v.label}</span>
+                </button>
+              );
+            })}
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="w-full sm:w-[210px]">
@@ -324,108 +341,9 @@ export const TasksPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Two-Column Borderless Sidebar + Workspace Container */}
-      <div className="flex-1 min-h-0 flex flex-col lg:flex-row items-stretch gap-3 sm:gap-4 overflow-hidden">
-        {/* Left Borderless Sidebar Menu */}
-        <aside className="w-full lg:w-[225px] shrink-0 bg-white rounded-2xl shadow-xs p-2.5 flex flex-col gap-3 overflow-y-auto">
-          <div className="grid grid-cols-2 lg:grid-cols-1 gap-1">
-            {[
-              { key: 'board', label: 'Task Board', icon: <AppstoreOutlined /> },
-              { key: 'calendar', label: 'Schedule Calendar', icon: <CalendarOutlined /> },
-            ].map((v) => {
-              const isActive = layoutView === v.key;
-              return (
-                <button
-                  key={v.key}
-                  type="button"
-                  onClick={() => setLayoutView(v.key as 'board' | 'calendar')}
-                  className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl border-0 text-xs font-semibold transition-all cursor-pointer text-left ${
-                    isActive
-                      ? 'bg-gradient-to-r from-[#0284c7] to-[#0369a1] text-white shadow-xs'
-                      : 'bg-transparent text-slate-700 hover:text-[#0096C7] hover:bg-sky-50/70'
-                  }`}
-                >
-                  <span className={`text-sm shrink-0 ${isActive ? 'text-white' : 'text-[#0284c7]'}`}>
-                    {v.icon}
-                  </span>
-                  <span className="truncate">{v.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1">
-            {[
-              {
-                key: 'all',
-                label: 'All Tasks',
-                count: summary.total ?? tasks.length,
-                icon: <InboxOutlined />,
-                isActive: enabledStatuses.new && enabledStatuses.pending && enabledStatuses.overdue && enabledStatuses.completed,
-                onClick: () => setEnabledStatuses({ new: true, pending: true, overdue: true, completed: true }),
-              },
-              {
-                key: 'new',
-                label: 'New Queue',
-                count: summary.new ?? tasks.filter((t) => t.status === 'new').length,
-                icon: <RocketOutlined />,
-                isActive: enabledStatuses.new && !enabledStatuses.pending && !enabledStatuses.overdue && !enabledStatuses.completed,
-                onClick: () => setEnabledStatuses({ new: true, pending: false, overdue: false, completed: false }),
-              },
-              {
-                key: 'pending',
-                label: 'In Progress',
-                count: summary.pending ?? tasks.filter((t) => t.status === 'pending').length,
-                icon: <ThunderboltFilled />,
-                isActive: !enabledStatuses.new && enabledStatuses.pending && !enabledStatuses.overdue && !enabledStatuses.completed,
-                onClick: () => setEnabledStatuses({ new: false, pending: true, overdue: false, completed: false }),
-              },
-              {
-                key: 'overdue',
-                label: 'Overdue SLA',
-                count: summary.overdue ?? tasks.filter((t) => t.status === 'overdue').length,
-                icon: <WarningFilled />,
-                isActive: !enabledStatuses.new && !enabledStatuses.pending && enabledStatuses.overdue && !enabledStatuses.completed,
-                onClick: () => setEnabledStatuses({ new: false, pending: false, overdue: true, completed: false }),
-              },
-              {
-                key: 'completed',
-                label: 'Completed',
-                count: summary.completed ?? tasks.filter((t) => t.status === 'completed').length,
-                icon: <CheckCircleFilled />,
-                isActive: !enabledStatuses.new && !enabledStatuses.pending && !enabledStatuses.overdue && enabledStatuses.completed,
-                onClick: () => setEnabledStatuses({ new: false, pending: false, overdue: false, completed: true }),
-              },
-            ].map((q) => (
-              <button
-                key={q.key}
-                type="button"
-                onClick={() => {
-                  q.onClick();
-                }}
-                className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border-0 text-xs font-semibold transition-all cursor-pointer text-left ${
-                  q.isActive
-                    ? 'bg-sky-50 text-[#0096C7] shadow-2xs'
-                    : 'bg-transparent text-slate-700 hover:text-[#0096C7] hover:bg-sky-50/60'
-                }`}
-              >
-                <span className="flex items-center gap-2 min-w-0 truncate">
-                  <span className="text-xs shrink-0 text-[#0284c7]">{q.icon}</span>
-                  <span className="truncate">{q.label}</span>
-                </span>
-                <span
-                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${
-                    q.isActive ? 'bg-[#0096C7] text-white' : 'bg-slate-100 text-slate-600'
-                  }`}
-                >
-                  {q.count}
-                </span>
-              </button>
-            ))}
-          </div>
-        </aside>
-
-        {/* Right Borderless Active View Pane */}
+      {/* Main Full-Width Workspace Container */}
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+        {/* Borderless Active View Pane */}
         <div className="flex-1 min-w-0 h-full bg-white rounded-2xl shadow-xs overflow-hidden flex flex-col p-3">
       {/* VIEW A: MEISTERTASK-STYLE 5-COLUMN KANBAN BOARD */}
       {layoutView === 'board' ? (
